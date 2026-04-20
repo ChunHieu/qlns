@@ -18,3 +18,10 @@
 - `GET http://localhost:8080/identity/ping`
 - `GET http://localhost:8080/hrm/ping`
 
+## Frontend (React)
+- Folder: `frontend/`
+- Chạy:
+  - `npm install`
+  - `npm run dev`
+- Mặc định gọi API qua `VITE_API_BASE_URL` (xem `frontend/.env.example`)
+

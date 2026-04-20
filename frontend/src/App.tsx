@@ -1,8 +1,8 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { AppLayout } from './components/AppLayout'
 import { RequireAuth } from './components/RequireAuth'
-import { DashboardPage } from './pages/DashboardPage'
-import { LoginPage } from './pages/LoginPage'
+import { DashboardPage } from './pages/DashboardPage.tsx'
+import { LoginPage } from './pages/LoginPage.tsx'
 
 export default function App() {
   return (
