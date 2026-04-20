@@ -47,3 +47,13 @@ management:
       exposure:
         include: health,info
 
+app:
+  security:
+    jwt:
+      secret: "change-me-local-secret-change-me-local-secret"
+      whitelistPrefixes:
+        - /actuator
+        - /identity/auth
+        - /identity/ping
+        - /hrm/ping
+
