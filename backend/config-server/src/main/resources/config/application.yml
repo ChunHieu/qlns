@@ -1,0 +1,10 @@
+spring:
+  jackson:
+    time-zone: Asia/Ho_Chi_Minh
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
