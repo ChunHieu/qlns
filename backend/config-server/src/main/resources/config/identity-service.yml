@@ -23,6 +23,7 @@ eureka:
 app:
   security:
     jwt:
-      secret: "change-me-local-secret"
+      # NOTE: HS256 cần secret đủ dài (>= 32 bytes) để tránh lỗi runtime.
+      secret: "change-me-local-secret-change-me-local-secret"
       accessTokenMinutes: 60
 
