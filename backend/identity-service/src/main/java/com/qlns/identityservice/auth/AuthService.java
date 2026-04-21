@@ -4,6 +4,7 @@ import com.qlns.identityservice.security.JwtService;
 import com.qlns.identityservice.user.UserEntity;
 import com.qlns.identityservice.user.UserRepository;
 import java.util.Optional;
+import javax.transaction.Transactional;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -33,6 +34,17 @@ public class AuthService {
     String role = mapRole(user.getQuyen());
     String token = jwtService.generateAccessToken(user.getId(), user.getNhanVienId(), user.getTenDangNhap(), role);
     return new LoginResult(token, role, user.getId(), user.getNhanVienId());
+  }
+
+  @Transactional
+  public void setPasswordByUsername(String username, String newPassword) {
+    Optional<UserEntity> userOpt = userRepository.findByTenDangNhap(username);
+    if (userOpt.isEmpty()) {
+      throw new NotFoundException("Không tìm thấy user theo TenDangNhap");
+    }
+    UserEntity user = userOpt.get();
+    user.setMatKhau(passwordEncoder.encode(newPassword));
+    userRepository.save(user);
   }
 
   private String mapRole(Integer quyen) {

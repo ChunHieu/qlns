@@ -29,9 +29,9 @@
 ## 2) Kiến trúc microservices 
 ### 2.1 Config Server
 - [ ] **Tạo `config-server`** (Spring Cloud Config Server)
-- [ ] **Repo config** (git local/remote): `application.yml` hoặc `application.properties`, `{service}.yml`, `{service}-{profile}.yml`
+- [ ] **Repo config (local-only)**:  `application.properties`
 - [ ] **Bootstrap config**: services đọc config từ config-server khi start
-- [ ] **Profile**: `local`, `dev`, `prod`
+- [ ] **Không dùng profile**: chỉ 1 cấu hình local
 
 ### 2.2 Eureka Server
 - [ ] **Tạo `discovery-server`** (Eureka)
@@ -42,7 +42,7 @@
 - [ ] **Route tối đa 2 nhánh**:
   - [ ] `/identity/**` → `identity-service`
   - [ ] `/hrm/**` → `hrm-service`
-- [ ] **CORS** cho React origin (local + prod)
+- [ ] **CORS** cho React origin (local)
 - [ ] **Global error handling**: trả lỗi JSON thống nhất
 - [ ] **JWT filter** (ở gateway) + skip whitelist endpoints
 

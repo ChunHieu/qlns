@@ -27,3 +27,6 @@ app:
       secret: "change-me-local-secret-change-me-local-secret"
       accessTokenMinutes: 60
 
+  dev:
+    setupKey: "dev-setup-key"
+

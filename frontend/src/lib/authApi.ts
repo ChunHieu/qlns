@@ -12,6 +12,14 @@ export async function login(username: string, password: string): Promise<LoginRe
   return res.data
 }
 
+export async function devSetPassword(username: string, newPassword: string, devKey: string): Promise<void> {
+  await api.post(
+    '/identity/auth/dev/set-password',
+    { username, newPassword },
+    { headers: { 'X-Dev-Key': devKey } },
+  )
+}
+
 export async function getIdentityMe(): Promise<unknown> {
   const res = await api.get('/identity/me')
   return res.data
