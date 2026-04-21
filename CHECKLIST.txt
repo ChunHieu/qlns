@@ -1,0 +1,191 @@
+## Checklist build HRM microservices (React + Spring Boot)
+
+> Mục tiêu: website quản lý nhân sự theo DB hiện có, FE ReactJS, BE Spring Boot microservices ổn định gồm Gateway, Eureka, Config + **tối đa 2 service nghiệp vụ** đấu vào Gateway:
+> - **Identity service**: login + quản lý người dùng/quyền
+> - **HRM/Core service**: toàn bộ nghiệp vụ còn lại
+>
+---
+
+## 0) Chuẩn bị repo / chuẩn hoá cấu trúc
+- [ ] **Tạo cấu trúc thư mục**: `backend/` (microservices), `frontend/` (react), `docs/`
+- [ ] **Chuẩn hoá naming**: artifactId, groupId, package base, port ranges, service-id
+- [ ] **.env local** (không commit secrets): DB URL, user/pass, JWT secret
+- [ ] **Chọn cách build**: Maven hay Gradle (khuyến nghị Maven cho Spring Cloud)
+- [ ] **Chọn Java/Spring versions**: Java 17+; Spring Boot + Spring Cloud tương thích
+
+---
+
+## 1) Database (MySQL) theo schema hiện có
+- [ ] **Import schema/data** vào MySQL từ file `database.mysql.sql`
+- [ ] **Chuẩn charset/collation**: `utf8mb4` (đã set trong script)
+- [ ] **Tạo user riêng** cho app + quyền cần thiết
+- [ ] **Xác nhận quan hệ FK**: cascade đúng ý nghiệp vụ (cẩn thận delete cascade)
+- [ ] **Index rà soát**: query hay dùng (nhân viên theo phòng ban, hợp đồng, lương…)
+- [ ] **Migration strategy**:
+  - [ ] Option A: dùng Flyway/Liquibase
+
+---
+
+## 2) Kiến trúc microservices 
+### 2.1 Config Server
+- [ ] **Tạo `config-server`** (Spring Cloud Config Server)
+- [ ] **Repo config** (git local/remote): `application.yml` hoặc `application.properties`, `{service}.yml`, `{service}-{profile}.yml`
+- [ ] **Bootstrap config**: services đọc config từ config-server khi start
+- [ ] **Profile**: `local`, `dev`, `prod`
+
+### 2.2 Eureka Server
+- [ ] **Tạo `discovery-server`** (Eureka)
+- [ ] **Các service register** + health check OK
+
+### 2.3 API Gateway
+- [ ] **Tạo `api-gateway`** (Spring Cloud Gateway)
+- [ ] **Route tối đa 2 nhánh**:
+  - [ ] `/identity/**` → `identity-service`
+  - [ ] `/hrm/**` → `hrm-service`
+- [ ] **CORS** cho React origin (local + prod)
+- [ ] **Global error handling**: trả lỗi JSON thống nhất
+- [ ] **JWT filter** (ở gateway) + skip whitelist endpoints
+
+### 2.4 Observability & Resilience 
+- [ ] **Actuator** cho tất cả service
+- [ ] **Centralized logging** (ít nhất format log chuẩn, traceId)
+- [ ] **OpenAPI/Swagger** (ưu tiên mỗi service, gateway chỉ route)
+- [ ] **Resilience4j**: timeout/retry/circuit breaker (tối thiểu cho call cross-service)
+
+---
+
+## 3) Hợp đồng API + Auth flow (làm sớm để FE chạy)
+- [ ] **Chốt auth model**:
+  - [ ] JWT access token (+ refresh token nếu cần)
+  - [ ] Roles/permissions: ví dụ `ADMIN`, `HR`, `MANAGER`, `EMPLOYEE`
+- [ ] **Chuẩn response format**:
+  - [ ] success: `{ data, meta }`
+  - [ ] error: `{ code, message, details }`
+- [ ] **Chuẩn pagination/sort/filter**: query params thống nhất
+- [ ] **Chuẩn validation**: Bean Validation + error mapping
+
+---
+
+## 4) Services nghiệp vụ (tối đa 2 service đấu Gateway)
+
+### 4.1 Identity Service (login + user/role)
+> Scope: authn/authz + quản lý người dùng. Không nhét nghiệp vụ HR vào đây.
+- [ ] **Auth endpoints**:
+  - [ ] login (username/password)
+  - [ ] refresh token (nếu có)
+  - [ ] logout/revoke (tuỳ level)
+- [ ] **Password hashing**: BCrypt
+- [ ] **Token claims**: userId, roles (và scope/permissions nếu làm)
+- [ ] **User management**:
+  - [ ] CRUD user (map DB `NguoiDung` nếu dùng chung DB)
+  - [ ] reset/đổi mật khẩu
+  - [ ] khoá/mở tài khoản
+- [ ] **Role/permission**:
+  - [ ] mô hình role tối thiểu (`ADMIN`, `HR`, `MANAGER`, `EMPLOYEE`)
+  - [ ] endpoint gán role cho user
+- [ ] **Swagger**: mô tả rõ request/response + error codes
+
+### 4.2 HRM/Core Service (toàn bộ nghiệp vụ còn lại)
+> Map theo DB: `NhanVien`, `NguoiDung`, (liên quan `HopDong`, `CongTac`, `Luong`…)
+- [ ] **Entity/DTO mapping** chuẩn (đừng expose entity trực tiếp)
+- [ ] **CRUD nhân viên** (`NhanVien`):
+  - [ ] create/update/delete/list/detail
+  - [ ] upload avatar (nếu có) + lưu path
+- [ ] **Liên kết nhân viên ↔ user**:
+  - [ ] chỉ lưu `NhanVienID`/`NguoiDungID` theo thiết kế
+  - [ ] không xử lý login ở HRM service
+- [ ] **Search/filter**:
+  - [ ] theo phòng ban, chức vụ, tên, email, CCCD, trạng thái…
+- [ ] **Các nghiệp vụ “đinh”**:
+  - [ ] hợp đồng (`HopDong`) theo nhân viên
+  - [ ] công tác (`CongTac`) theo nhân viên
+  - [ ] lương (`Luong`) theo nhân viên (đang có nhiều ID liên kết)
+
+### 4.3 Danh mục/phòng ban (gộp vào HRM service)
+> Map theo DB: `PhongBan`, `ChucVu`, `BangCap`, `ChuyenMon`, `DanToc`, `TonGiao`, `TrinhDo`, `QuocTich`, `PhuCap`, `KhoanTru`, `KhenThuong`…
+- [ ] **CRUD phòng ban** (`PhongBan`)
+- [ ] **CRUD chức vụ** (`ChucVu`)
+- [ ] **CRUD danh mục**:
+  - [ ] `BangCap`, `ChuyenMon`, `DanToc`, `TonGiao`, `TrinhDo`, `QuocTich`
+  - [ ] `PhuCap`, `KhoanTru`, `KhenThuong`
+- [ ] **Endpoint phục vụ dropdown FE**: `/lookups/*` trả gọn nhẹ
+- [ ] **Admin nghiệp vụ** (nếu có): thống kê, duyệt, export...
+
+---
+
+## 5) Giao tiếp giữa services
+- [ ] **Chọn style**:
+  - [ ] REST (OpenFeign) cho call sync
+  - [ ] Event (Kafka/Rabbit) nếu cần async (không bắt buộc giai đoạn đầu)
+- [ ] **Service discovery**: gọi qua service-id (Eureka)
+- [ ] **Timeout & fallback** rõ ràng (resilience4j)
+
+---
+
+## 6) ReactJS Frontend (FE)
+### 6.1 Setup nền
+- [ ] **Khởi tạo React** (Vite + TS khuyến nghị)
+- [ ] **UI kit**: Ant Design / MUI / Tailwind (chọn 1)
+- [ ] **Router**: React Router
+- [ ] **State**: React Query (data fetching) + Zustand/Redux (nếu cần global)
+- [ ] **Axios client**:
+  - [ ] baseURL = gateway
+  - [ ] interceptor attach token
+  - [ ] refresh token flow (nếu có)
+
+### 6.2 Màn hình core
+- [ ] **Login**
+- [ ] **Dashboard**
+- [ ] **Nhân viên**: list + filter + detail + create/edit
+- [ ] **Phòng ban / chức vụ / danh mục**: CRUD
+- [ ] **Hợp đồng** theo nhân viên
+- [ ] **Công tác** theo nhân viên
+- [ ] **Lương**: list theo nhân viên/tháng (tuỳ scope)
+- [ ] **Admin**: quản lý user/quyền
+
+### 6.3 UX/Quality
+- [ ] **Guard route theo role**
+- [ ] **Form validation** (yup/zod)
+- [ ] **Table pagination/sort**
+- [ ] **Empty/loading/error state** chuẩn
+
+---
+
+## 7) Security (đừng để tới cuối)
+- [ ] **JWT validation** tại gateway
+- [ ] **Method security** tại service (`@PreAuthorize`)
+- [ ] **CORS** đúng domain
+- [ ] **Rate limit** (tối thiểu login)
+- [ ] **Không log secrets** + che token trong log
+
+---
+
+## 8) Chạy local
+- [ ] **MySQL local**:
+  - [ ] tạo DB + import `database.mysql.sql`
+  - [ ] tạo user/password cho app
+- [ ] **Ports** :
+  - [ ] `config-server`: 8888
+  - [ ] `discovery-server`: 8761
+  - [ ] `api-gateway`: 8080
+  - [ ] `identity-service`: 9001
+  - [ ] `hrm-service`: 9002
+- [ ] **Thứ tự chạy**:
+  - [ ] start `config-server`
+  - [ ] start `discovery-server`
+  - [ ] start `api-gateway`
+  - [ ] start `identity-service`
+  - [ ] start `hrm-service`
+- [ ] **Smoke test nhanh**:
+  - [ ] gọi `GET /actuator/health` của từng service
+  - [ ] login qua `/identity/auth/login` (hoặc path bạn chốt) và call thử API HRM qua gateway
+
+---
+
+## 9) Testing tối thiểu (để “ổn định”)
+- [ ] **Unit test**: service logic quan trọng
+- [ ] **Integration test**: repository + controller
+- [ ] **Contract smoke test**: gọi gateway endpoints chính
+
+
+
