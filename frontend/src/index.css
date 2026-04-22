@@ -127,6 +127,127 @@ code {
   gap: 16px;
 }
 
+/* App shell */
+.appShell {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: 260px 1fr;
+}
+
+.sidebar {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  padding: 18px 14px;
+  border-right: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(11, 16, 32, 0.72);
+  backdrop-filter: blur(12px);
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: 14px;
+}
+
+.sidebarBrand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 10px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.brandDot {
+  width: 12px;
+  height: 12px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--primary), var(--primary2));
+  box-shadow: 0 0 0 4px rgba(110, 231, 255, 0.12);
+}
+
+.sidebarNav {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+}
+
+.navSection {
+  margin-top: 10px;
+  padding: 6px 10px;
+  font-size: 12px;
+  letter-spacing: 0.5px;
+  color: var(--muted);
+  text-transform: uppercase;
+}
+
+.navItem {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 10px;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  color: rgba(255, 255, 255, 0.86);
+  background: transparent;
+}
+
+.navItem:hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.navItem.active {
+  border-color: rgba(110, 231, 255, 0.28);
+  background: linear-gradient(90deg, rgba(110, 231, 255, 0.12), rgba(167, 139, 250, 0.08));
+}
+
+.sidebarFooter {
+  padding-top: 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.appMain {
+  min-width: 0;
+}
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(11, 16, 32, 0.55);
+  backdrop-filter: blur(12px);
+}
+
+.topbarInner {
+  padding: 16px 22px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.topbarTitle {
+  font-weight: 900;
+  letter-spacing: 0.2px;
+}
+
+.mainContent {
+  padding: 22px;
+  max-width: 1200px;
+}
+
+@media (max-width: 900px) {
+  .appShell {
+    grid-template-columns: 1fr;
+  }
+  .sidebar {
+    position: relative;
+    height: auto;
+  }
+  .mainContent {
+    padding: 18px 16px 40px;
+  }
+}
+
 /* Login page */
 .loginShell {
   min-height: 100vh;
