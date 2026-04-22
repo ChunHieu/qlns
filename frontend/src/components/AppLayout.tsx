@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { clearAccessToken, getRole } from '../lib/token'
+import { ToastProvider } from './toast'
 
 function ChevronDown() {
   return (
@@ -32,6 +33,7 @@ export function AppLayout() {
   const [meOpen, setMeOpen] = useState(section === 'me')
 
   return (
+    <ToastProvider>
     <div className="appShell">
       <aside className="sidebar">
         <div className="sidebarBrand">
@@ -213,6 +215,7 @@ export function AppLayout() {
         </main>
       </div>
     </div>
+    </ToastProvider>
   )
 }
 
