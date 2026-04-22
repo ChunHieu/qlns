@@ -49,14 +49,46 @@ public class AuthService {
 
   private String mapRole(Integer quyen) {
     // Skeleton mapping. Điều chỉnh theo nghiệp vụ của bạn.
-    if (quyen == null) return "EMPLOYEE";
-    return switch (quyen) {
-      case 1 -> "ADMIN";
-      case 2 -> "HR";
-      default -> "EMPLOYEE";
-    };
+    if (quyen == null) {
+      return "EMPLOYEE";
+    }
+    if (quyen == 1) {
+      return "ADMIN";
+    }
+    if (quyen == 2) {
+      return "HR";
+    }
+    return "EMPLOYEE";
   }
 
-  public record LoginResult(String accessToken, String role, Integer userId, Integer nhanVienId) {}
+  public static class LoginResult {
+    private final String accessToken;
+    private final String role;
+    private final Integer userId;
+    private final Integer nhanVienId;
+
+    public LoginResult(String accessToken, String role, Integer userId, Integer nhanVienId) {
+      this.accessToken = accessToken;
+      this.role = role;
+      this.userId = userId;
+      this.nhanVienId = nhanVienId;
+    }
+
+    public String getAccessToken() {
+      return accessToken;
+    }
+
+    public String getRole() {
+      return role;
+    }
+
+    public Integer getUserId() {
+      return userId;
+    }
+
+    public Integer getNhanVienId() {
+      return nhanVienId;
+    }
+  }
 }
 

@@ -167,7 +167,7 @@
 - [ ] **Ports** :
   - [ ] `config-server`: 8888
   - [ ] `discovery-server`: 8761
-  - [ ] `api-gateway`: 8080
+  - [ ] `api-gateway`: 8787
   - [ ] `identity-service`: 9001
   - [ ] `hrm-service`: 9002
 - [ ] **Thứ tự chạy**:

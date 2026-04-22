@@ -24,13 +24,75 @@ public class AuthController {
 
   @PostMapping("/login")
   public ResponseEntity<LoginResponse> login(@Valid @RequestBody LoginRequest req) {
-    AuthService.LoginResult result = authService.login(req.username(), req.password());
-    return ResponseEntity.ok(new LoginResponse(result.accessToken(), result.role(), result.userId(), result.nhanVienId()));
+    AuthService.LoginResult result = authService.login(req.getUsername(), req.getPassword());
+    return ResponseEntity.ok(new LoginResponse(
+        result.getAccessToken(),
+        result.getRole(),
+        result.getUserId(),
+        result.getNhanVienId()
+    ));
   }
 
-  public record LoginRequest(@NotBlank String username, @NotBlank String password) {}
+  public static class LoginRequest {
+    @NotBlank
+    private String username;
 
-  public record LoginResponse(String accessToken, String role, Integer userId, Integer nhanVienId) {}
+    @NotBlank
+    private String password;
+
+    public LoginRequest() {}
+
+    public LoginRequest(String username, String password) {
+      this.username = username;
+      this.password = password;
+    }
+
+    public String getUsername() {
+      return username;
+    }
+
+    public void setUsername(String username) {
+      this.username = username;
+    }
+
+    public String getPassword() {
+      return password;
+    }
+
+    public void setPassword(String password) {
+      this.password = password;
+    }
+  }
+
+  public static class LoginResponse {
+    private final String accessToken;
+    private final String role;
+    private final Integer userId;
+    private final Integer nhanVienId;
+
+    public LoginResponse(String accessToken, String role, Integer userId, Integer nhanVienId) {
+      this.accessToken = accessToken;
+      this.role = role;
+      this.userId = userId;
+      this.nhanVienId = nhanVienId;
+    }
+
+    public String getAccessToken() {
+      return accessToken;
+    }
+
+    public String getRole() {
+      return role;
+    }
+
+    public Integer getUserId() {
+      return userId;
+    }
+
+    public Integer getNhanVienId() {
+      return nhanVienId;
+    }
+  }
 
   @PostMapping("/dev/set-password")
   public ResponseEntity<?> devSetPassword(
@@ -40,12 +102,51 @@ public class AuthController {
     if (devKey == null || !devKey.equals(devProperties.getSetupKey())) {
       return ResponseEntity.status(403).body(new ErrorResponse("Forbidden"));
     }
-    authService.setPasswordByUsername(req.username(), req.newPassword());
+    authService.setPasswordByUsername(req.getUsername(), req.getNewPassword());
     return ResponseEntity.ok().build();
   }
 
-  public record DevSetPasswordRequest(@NotBlank String username, @NotBlank String newPassword) {}
+  public static class DevSetPasswordRequest {
+    @NotBlank
+    private String username;
 
-  public record ErrorResponse(String message) {}
+    @NotBlank
+    private String newPassword;
+
+    public DevSetPasswordRequest() {}
+
+    public DevSetPasswordRequest(String username, String newPassword) {
+      this.username = username;
+      this.newPassword = newPassword;
+    }
+
+    public String getUsername() {
+      return username;
+    }
+
+    public void setUsername(String username) {
+      this.username = username;
+    }
+
+    public String getNewPassword() {
+      return newPassword;
+    }
+
+    public void setNewPassword(String newPassword) {
+      this.newPassword = newPassword;
+    }
+  }
+
+  public static class ErrorResponse {
+    private final String message;
+
+    public ErrorResponse(String message) {
+      this.message = message;
+    }
+
+    public String getMessage() {
+      return message;
+    }
+  }
 }
 

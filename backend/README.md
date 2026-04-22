@@ -3,7 +3,7 @@
 ### Modules
 - `config-server` (8888)
 - `discovery-server` (Eureka - 8761)
-- `api-gateway` (8080)
+- `api-gateway` (8787)
 - `identity-service` (9001)
 - `hrm-service` (9002)
 
@@ -44,8 +44,8 @@ Nếu bạn chỉ bấm Run trong IntelliJ
   api-gateway
   identity-service
   hrm-service
-- `GET http://localhost:8080/identity/ping`
-- `GET http://localhost:8080/hrm/ping`
+- `GET http://localhost:8787/identity/ping`
+- `GET http://localhost:8787/hrm/ping`
 
 ## Frontend (React)
 - Folder: `frontend/`

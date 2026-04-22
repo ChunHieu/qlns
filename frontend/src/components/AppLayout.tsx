@@ -30,7 +30,7 @@ export function AppLayout() {
               />
               <div style={{ fontWeight: 800, letterSpacing: 0.2 }}>QLNS</div>
               <div className="muted" style={{ fontSize: 13 }}>
-                Gateway: <code>8080</code> • Identity: <code>9001</code> • HRM: <code>9002</code>
+                Gateway: <code>8787</code> • Identity: <code>9001</code> • HRM: <code>9002</code>
               </div>
             </div>
             <div className="row">

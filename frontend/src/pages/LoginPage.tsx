@@ -34,44 +34,27 @@ export function LoginPage() {
   }
 
   return (
-    <div className="container" style={{ padding: '56px 0' }}>
-      <div
-        className="card"
-        style={{
-          maxWidth: 520,
-          margin: '0 auto',
-          padding: 22,
-        }}
-      >
+    <div className="loginShell">
+      <div className="card loginCard">
         <div className="stack12" style={{ marginBottom: 12 }}>
-          <div style={{ fontSize: 14, color: 'var(--muted)', fontWeight: 700, letterSpacing: 0.6 }}>
-            QLNS • Identity Service
-          </div>
+          <div className="loginBadge">QLNS • Identity Service</div>
           <div style={{ fontSize: 28, fontWeight: 900, lineHeight: 1.12 }}>Đăng nhập</div>
-          <div className="muted">
-            FE gọi Gateway <code>{import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8080'}</code> →{' '}
-            <code>/identity/auth/login</code>
-          </div>
         </div>
 
         <form className="stack12" onSubmit={onSubmit}>
           <div className="stack8">
-            <label className="muted" style={{ fontSize: 13 }}>
-              Tên đăng nhập (DB: <code>NguoiDung.TenDangNhap</code>)
-            </label>
+            <label className="muted" style={{ fontSize: 13 }}>Tên đăng nhập</label>
             <input
               className="input"
               value={username}
               onChange={(e) => setUsername(e.target.value)}
-              placeholder="Ví dụ: Nguyễn Trọng Lễ"
+              placeholder="Nhập tên đăng nhập"
               autoComplete="username"
             />
           </div>
 
           <div className="stack8">
-            <label className="muted" style={{ fontSize: 13 }}>
-              Mật khẩu (DB: BCrypt trong <code>NguoiDung.MatKhau</code>)
-            </label>
+            <label className="muted" style={{ fontSize: 13 }}>Mật khẩu</label>
             <input
               className="input"
               value={password}
@@ -102,10 +85,6 @@ export function LoginPage() {
           <button className="btn btnPrimary" disabled={!canSubmit || loading} type="submit">
             {loading ? 'Đang đăng nhập...' : 'Đăng nhập'}
           </button>
-
-          <div className="muted" style={{ fontSize: 13 }}>
-            Tip: nếu bạn chưa có mật khẩu rõ ràng trong DB seed, mình sẽ thêm endpoint seed/reset password cho dev.
-          </div>
         </form>
       </div>
     </div>
