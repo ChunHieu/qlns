@@ -72,10 +72,28 @@ code {
   border-radius: 12px;
   cursor: pointer;
   font-weight: 600;
+  transition: transform 140ms ease, box-shadow 140ms ease, background 140ms ease, border-color 140ms ease;
 }
 
 .btn:hover {
   background: rgba(255, 255, 255, 0.12);
+  transform: translateY(-1px);
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.35);
+}
+
+.btn:active {
+  transform: translateY(0px);
+  box-shadow: none;
+}
+
+.btn:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.btn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 4px rgba(110, 231, 255, 0.14);
 }
 
 .btnPrimary {
@@ -147,6 +165,22 @@ code {
   gap: 14px;
 }
 
+.sidebar::before {
+  content: '';
+  position: absolute;
+  inset: -40px -40px auto -40px;
+  height: 240px;
+  background: radial-gradient(220px 140px at 30% 40%, rgba(110, 231, 255, 0.18), transparent 60%),
+    radial-gradient(260px 180px at 70% 30%, rgba(167, 139, 250, 0.16), transparent 60%);
+  filter: blur(0px);
+  pointer-events: none;
+  opacity: 0.9;
+}
+
+.sidebar > * {
+  position: relative;
+}
+
 .sidebarBrand {
   display: flex;
   align-items: center;
@@ -171,15 +205,6 @@ code {
   align-content: start;
 }
 
-.navSection {
-  margin-top: 10px;
-  padding: 6px 10px;
-  font-size: 12px;
-  letter-spacing: 0.5px;
-  color: var(--muted);
-  text-transform: uppercase;
-}
-
 .navItem {
   display: flex;
   align-items: center;
@@ -189,15 +214,76 @@ code {
   border: 1px solid transparent;
   color: rgba(255, 255, 255, 0.86);
   background: transparent;
+  transition: transform 140ms ease, background 140ms ease, border-color 140ms ease;
+  position: relative;
 }
 
 .navItem:hover {
   background: rgba(255, 255, 255, 0.06);
+  transform: translateX(2px);
 }
 
 .navItem.active {
   border-color: rgba(110, 231, 255, 0.28);
   background: linear-gradient(90deg, rgba(110, 231, 255, 0.12), rgba(167, 139, 250, 0.08));
+}
+
+.navItem.active::before {
+  content: '';
+  position: absolute;
+  left: -8px;
+  top: 8px;
+  bottom: 8px;
+  width: 3px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(110, 231, 255, 0.9), rgba(167, 139, 250, 0.9));
+}
+
+.navGroup {
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  background: rgba(255, 255, 255, 0.03);
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+.navGroupHeader {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 10px;
+  background: transparent;
+  border: 0;
+  color: rgba(255, 255, 255, 0.86);
+  cursor: pointer;
+  font-weight: 800;
+  transition: background 140ms ease, transform 140ms ease;
+}
+
+.navGroupHeader:hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.navGroupChevron {
+  width: 16px;
+  height: 16px;
+  opacity: 0.8;
+  transition: transform 160ms ease;
+}
+
+.navGroupHeader[data-open='true'] .navGroupChevron {
+  transform: rotate(180deg);
+}
+
+.navGroupBody {
+  display: grid;
+  gap: 4px;
+  padding: 8px;
+}
+
+.navItemSmall {
+  padding: 9px 10px;
+  border-radius: 12px;
 }
 
 .sidebarFooter {

@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { login } from '../lib/authApi'
-import { setAccessToken } from '../lib/token'
+import { setAccessToken, setSession } from '../lib/token'
 
 type LocationState = { from?: string } | null
 
@@ -24,6 +24,7 @@ export function LoginPage() {
     try {
       const res = await login(username.trim(), password)
       setAccessToken(res.accessToken)
+      setSession({ role: res.role, userId: res.userId, nhanVienId: res.nhanVienId })
       nav(from, { replace: true })
     } catch (err: any) {
       const msg = err?.response?.data?.message ?? err?.message ?? 'Login thất bại'

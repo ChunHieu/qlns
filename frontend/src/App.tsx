@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { AppLayout } from './components/AppLayout'
 import { RequireAuth } from './components/RequireAuth'
+import { RequireRole } from './components/RequireRole.tsx'
 import { DashboardPage } from './pages/DashboardPage.tsx'
 import { LoginPage } from './pages/LoginPage.tsx'
 import { DepartmentsPage } from './pages/DepartmentsPage.tsx'
@@ -8,6 +9,7 @@ import { EmployeesPage } from './pages/EmployeesPage.tsx'
 import { PositionsPage } from './pages/PositionsPage.tsx'
 import { ContractsPage } from './pages/ContractsPage.tsx'
 import { PayrollPage } from './pages/PayrollPage.tsx'
+import { PlaceholderPage } from './pages/PlaceholderPage'
 
 export default function App() {
   return (
@@ -23,11 +25,189 @@ export default function App() {
       >
         <Route index element={<Navigate to="/dashboard" replace />} />
         <Route path="dashboard" element={<DashboardPage />} />
-        <Route path="hrm/employees" element={<EmployeesPage />} />
-        <Route path="hrm/departments" element={<DepartmentsPage />} />
-        <Route path="hrm/positions" element={<PositionsPage />} />
-        <Route path="hrm/contracts" element={<ContractsPage />} />
-        <Route path="hrm/payroll" element={<PayrollPage />} />
+
+        {/* Admin / Manager */}
+        <Route
+          path="hrm/employees"
+          element={
+            <RequireRole allow={['ADMIN', 'MANAGER']}>
+              <EmployeesPage />
+            </RequireRole>
+          }
+        />
+        <Route
+          path="hrm/departments"
+          element={
+            <RequireRole allow={['ADMIN', 'MANAGER']}>
+              <DepartmentsPage />
+            </RequireRole>
+          }
+        />
+        <Route
+          path="hrm/degrees"
+          element={
+            <RequireRole allow={['ADMIN', 'MANAGER']}>
+              <PlaceholderPage title="Bằng cấp" />
+            </RequireRole>
+          }
+        />
+        <Route
+          path="hrm/positions"
+          element={
+            <RequireRole allow={['ADMIN', 'MANAGER']}>
+              <PositionsPage />
+            </RequireRole>
+          }
+        />
+        <Route
+          path="hrm/specializations"
+          element={
+            <RequireRole allow={['ADMIN', 'MANAGER']}>
+              <PlaceholderPage title="Chuyên môn" />
+            </RequireRole>
+          }
+        />
+        <Route
+          path="hrm/education-levels"
+          element={
+            <RequireRole allow={['ADMIN', 'MANAGER']}>
+              <PlaceholderPage title="Trình độ" />
+            </RequireRole>
+          }
+        />
+
+        {/* Manager-only */}
+        <Route
+          path="hrm/ethnicities"
+          element={
+            <RequireRole allow={['MANAGER']}>
+              <PlaceholderPage title="Dân tộc" />
+            </RequireRole>
+          }
+        />
+        <Route
+          path="hrm/nationalities"
+          element={
+            <RequireRole allow={['MANAGER']}>
+              <PlaceholderPage title="Quốc tịch" />
+            </RequireRole>
+          }
+        />
+        <Route
+          path="hrm/religions"
+          element={
+            <RequireRole allow={['MANAGER']}>
+              <PlaceholderPage title="Tôn giáo" />
+            </RequireRole>
+          }
+        />
+
+        <Route
+          path="hrm/payroll"
+          element={
+            <RequireRole allow={['ADMIN', 'MANAGER']}>
+              <PayrollPage />
+            </RequireRole>
+          }
+        />
+        <Route
+          path="hrm/allowances"
+          element={
+            <RequireRole allow={['MANAGER']}>
+              <PlaceholderPage title="Phụ cấp" />
+            </RequireRole>
+          }
+        />
+        <Route
+          path="hrm/deductions"
+          element={
+            <RequireRole allow={['MANAGER']}>
+              <PlaceholderPage title="Khoản trừ" />
+            </RequireRole>
+          }
+        />
+        <Route
+          path="hrm/rewards"
+          element={
+            <RequireRole allow={['ADMIN', 'MANAGER']}>
+              <PlaceholderPage title="Khen thưởng" />
+            </RequireRole>
+          }
+        />
+        <Route
+          path="hrm/work-time"
+          element={
+            <RequireRole allow={['ADMIN', 'MANAGER']}>
+              <PlaceholderPage title="Thời gian làm việc" />
+            </RequireRole>
+          }
+        />
+        <Route
+          path="admin/users"
+          element={
+            <RequireRole allow={['ADMIN']}>
+              <PlaceholderPage title="Tài khoản người dùng" />
+            </RequireRole>
+          }
+        />
+        <Route
+          path="hrm/contracts"
+          element={
+            <RequireRole allow={['ADMIN', 'MANAGER']}>
+              <ContractsPage />
+            </RequireRole>
+          }
+        />
+        <Route
+          path="hrm/business-trips"
+          element={
+            <RequireRole allow={['ADMIN', 'MANAGER']}>
+              <PlaceholderPage title="Lịch công tác" />
+            </RequireRole>
+          }
+        />
+        <Route
+          path="reports"
+          element={
+            <RequireRole allow={['ADMIN', 'MANAGER']}>
+              <PlaceholderPage title="Thống kê" />
+            </RequireRole>
+          }
+        />
+
+        {/* User-only */}
+        <Route
+          path="me/profile"
+          element={
+            <RequireRole allow={['USER']}>
+              <PlaceholderPage title="Thông tin cá nhân" />
+            </RequireRole>
+          }
+        />
+        <Route
+          path="me/payroll"
+          element={
+            <RequireRole allow={['USER']}>
+              <PlaceholderPage title="Thông tin lương" />
+            </RequireRole>
+          }
+        />
+        <Route
+          path="me/business-trips"
+          element={
+            <RequireRole allow={['USER']}>
+              <PlaceholderPage title="Lịch công tác" />
+            </RequireRole>
+          }
+        />
+        <Route
+          path="me/account"
+          element={
+            <RequireRole allow={['USER']}>
+              <PlaceholderPage title="Tài khoản" />
+            </RequireRole>
+          }
+        />
       </Route>
       <Route path="*" element={<Navigate to="/dashboard" replace />} />
     </Routes>
