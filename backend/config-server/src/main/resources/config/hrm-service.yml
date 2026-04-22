@@ -5,9 +5,9 @@ spring:
   application:
     name: hrm-service
   datasource:
-    url: jdbc:mysql://localhost:3306/QLNS?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Ho_Chi_Minh
+    url: jdbc:mysql://localhost:3318/QLNS_MiCRO?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Ho_Chi_Minh
     username: root
-    password: root
+    password:
   jpa:
     hibernate:
       ddl-auto: none
