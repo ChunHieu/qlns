@@ -27,17 +27,11 @@
 ---
 
 ## 2) Kiến trúc microservices 
-### 2.1 Config Server
-- [ ] **Tạo `config-server`** (Spring Cloud Config Server)
-- [ ] **Repo config (local-only)**:  `application.properties`
-- [ ] **Bootstrap config**: services đọc config từ config-server khi start
-- [ ] **Không dùng profile**: chỉ 1 cấu hình local
-
-### 2.2 Eureka Server
+### 2.1 Eureka Server
 - [ ] **Tạo `discovery-server`** (Eureka)
 - [ ] **Các service register** + health check OK
 
-### 2.3 API Gateway
+### 2.2 API Gateway
 - [ ] **Tạo `api-gateway`** (Spring Cloud Gateway)
 - [ ] **Route tối đa 2 nhánh**:
   - [ ] `/identity/**` → `identity-service`
@@ -165,13 +159,11 @@
   - [ ] tạo DB + import `database.mysql.sql`
   - [ ] tạo user/password cho app
 - [ ] **Ports** :
-  - [ ] `config-server`: 8888
   - [ ] `discovery-server`: 8761
   - [ ] `api-gateway`: 8787
   - [ ] `identity-service`: 9001
   - [ ] `hrm-service`: 9002
 - [ ] **Thứ tự chạy**:
-  - [ ] start `config-server`
   - [ ] start `discovery-server`
   - [ ] start `api-gateway`
   - [ ] start `identity-service`

@@ -13,7 +13,6 @@
   <description>QLNS backend microservices (Java 11, Spring Cloud)</description>
 
   <modules>
-    <module>config-server</module>
     <module>discovery-server</module>
     <module>api-gateway</module>
     <module>identity-service</module>

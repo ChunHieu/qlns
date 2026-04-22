@@ -1,18 +1,16 @@
 ## Backend (Java 11 + Maven) - chạy local
 
 ### Modules
-- `config-server` (8888)
 - `discovery-server` (Eureka - 8761)
 - `api-gateway` (8787)
 - `identity-service` (9001)
 - `hrm-service` (9002)
 
 ### Run order
-1) `config-server`
-2) `discovery-server`
-3) `api-gateway`
-4) `identity-service`
-5) `hrm-service`
+1) `discovery-server`
+2) `api-gateway`
+3) `identity-service`
+4) `hrm-service`
 
 ### Test nhanh qua Gateway
 Terminal : mvn spring-boot:run
@@ -27,19 +25,18 @@ Nếu bạn chỉ bấm Run trong IntelliJ
 
   Tạo Run config riêng cho từng service:
   Run → Edit Configurations… → + → Spring Boot
-  Tạo lần lượt: config-server, discovery-server, api-gateway, identity-service, hrm-service
+  Tạo lần lượt: discovery-server, api-gateway, identity-service, hrm-service
   Mỗi config chọn đúng Main class của module tương ứng
   Tạo cấu hình chạy chung:
   Run → Edit Configurations… → + → Compound
 
-  Add 5 cấu hình ở trên vào Compound
+  Add các cấu hình ở trên vào Compound
 
-  Bấm Run là IntelliJ sẽ mở 5 tab console và chạy cùng lúc
+  Bấm Run là IntelliJ sẽ mở nhiều tab console và chạy cùng lúc
 
-  Thứ tự: để ổn định, bạn cho config-server + discovery-server đứng trước. (Gateway + 2 service có thể start sau; nếu start cùng lúc mà fail do chưa thấy config/eureka thì cứ bấm rerun 2 service đó.)
+  Thứ tự: để ổn định, bạn cho discovery-server đứng trước. (Gateway + 2 service có thể start sau.)
 
 #Thứ tự start (chuẩn)
-  config-server
   discovery-server
   api-gateway
   identity-service
