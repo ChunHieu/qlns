@@ -27,8 +27,26 @@ public class AuthService {
     }
 
     UserEntity user = userOpt.get();
-    if (!passwordEncoder.matches(password, user.getMatKhau())) {
-      throw new UnauthorizedException("Sai tên đăng nhập hoặc mật khẩu");
+    String storedHash = user.getMatKhau();
+    if (storedHash == null || storedHash.trim().isEmpty()) {
+      throw new UnauthorizedException("Tài khoản chưa được thiết lập mật khẩu");
+    }
+
+    try {
+      if (!passwordEncoder.matches(password, storedHash)) {
+        throw new UnauthorizedException("Sai tên đăng nhập hoặc mật khẩu");
+      }
+    } catch (IllegalArgumentException ex) {
+      // e.g. stored hash invalid format or raw password null
+      throw new UnauthorizedException("Tài khoản chưa được thiết lập mật khẩu");
+    }
+
+    if (user.getNhanVienId() == null) {
+      throw new UnauthorizedException("Tài khoản chưa được gán nhân viên");
+    }
+
+    if (user.getQuyen() == null) {
+      throw new UnauthorizedException("Tài khoản chưa được gán quyền");
     }
 
     String role = mapRole(user.getQuyen());
