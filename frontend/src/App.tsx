@@ -5,6 +5,7 @@ import { RequireRole } from './components/RequireRole.tsx'
 import { DashboardPage } from './pages/DashboardPage.tsx'
 import { LoginPage } from './pages/LoginPage.tsx'
 import { DepartmentsPage } from './pages/DepartmentsPage.tsx'
+import { DegreesPage } from './pages/DegreesPage.tsx'
 import { EmployeesPage } from './pages/EmployeesPage.tsx'
 import { PositionsPage } from './pages/PositionsPage.tsx'
 import { ContractsPage } from './pages/ContractsPage.tsx'
@@ -47,7 +48,7 @@ export default function App() {
           path="hrm/degrees"
           element={
             <RequireRole allow={['ADMIN', 'MANAGER']}>
-              <PlaceholderPage title="Bằng cấp" />
+              <DegreesPage />
             </RequireRole>
           }
         />

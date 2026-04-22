@@ -1,5 +1,6 @@
 package com.qlns.hrmservice.employee;
 
+import com.qlns.hrmservice.shared.CodeGenerator;
 import com.qlns.hrmservice.web.NotFoundException;
 import java.time.LocalDateTime;
 import javax.validation.Valid;
@@ -26,9 +27,11 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/employees")
 public class EmployeeController {
   private final EmployeeRepository repo;
+  private final CodeGenerator codes;
 
-  public EmployeeController(EmployeeRepository repo) {
+  public EmployeeController(EmployeeRepository repo, CodeGenerator codes) {
     this.repo = repo;
+    this.codes = codes;
   }
 
   @GetMapping
@@ -48,9 +51,15 @@ public class EmployeeController {
     return EmployeeDto.fromEntity(e);
   }
 
+  @GetMapping("/next-code")
+  public NextCodeDto nextCode() {
+    return new NextCodeDto(codes.nextNhanVienCode());
+  }
+
   @PostMapping
   public ResponseEntity<EmployeeDto> create(@Valid @RequestBody UpsertEmployeeRequest req) {
     EmployeeEntity e = new EmployeeEntity();
+    e.setMaNv(codes.nextNhanVienCode());
     apply(e, req);
     EmployeeEntity saved = repo.save(e);
     return ResponseEntity.status(HttpStatus.CREATED).body(EmployeeDto.fromEntity(saved));
@@ -74,7 +83,6 @@ public class EmployeeController {
   }
 
   private void apply(EmployeeEntity e, UpsertEmployeeRequest req) {
-    e.setMaNv(req.maNv);
     e.setTenNv(req.tenNv);
     e.setHinhAnh(req.hinhAnh);
     e.setNgaySinh(req.ngaySinh);
@@ -97,10 +105,6 @@ public class EmployeeController {
   }
 
   public static class UpsertEmployeeRequest {
-    @NotBlank
-    @Size(max = 100)
-    public String maNv;
-
     @NotBlank
     @Size(max = 100)
     public String tenNv;
@@ -215,6 +219,14 @@ public class EmployeeController {
       d.quocTichId = e.getQuocTichId();
       d.tonGiaoId = e.getTonGiaoId();
       return d;
+    }
+  }
+
+  public static class NextCodeDto {
+    public String code;
+
+    public NextCodeDto(String code) {
+      this.code = code;
     }
   }
 }

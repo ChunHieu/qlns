@@ -2,7 +2,6 @@ package com.qlns.hrmservice.department;
 
 import com.qlns.hrmservice.web.NotFoundException;
 import javax.validation.Valid;
-import javax.validation.constraints.NotBlank;
 import javax.validation.constraints.Size;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -18,14 +17,17 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import com.qlns.hrmservice.shared.CodeGenerator;
 
 @RestController
 @RequestMapping("/departments")
 public class DepartmentController {
   private final DepartmentRepository repo;
+  private final CodeGenerator codes;
 
-  public DepartmentController(DepartmentRepository repo) {
+  public DepartmentController(DepartmentRepository repo, CodeGenerator codes) {
     this.repo = repo;
+    this.codes = codes;
   }
 
   @GetMapping
@@ -45,10 +47,16 @@ public class DepartmentController {
     return DepartmentDto.fromEntity(d);
   }
 
+  @GetMapping("/next-code")
+  public NextCodeDto nextCode() {
+    return new NextCodeDto(codes.nextPhongBanCode());
+  }
+
   @PostMapping
   public ResponseEntity<DepartmentDto> create(@Valid @RequestBody UpsertDepartmentRequest req) {
     DepartmentEntity d = new DepartmentEntity();
-    apply(d, req);
+    d.setMaPhongBan(codes.nextPhongBanCode());
+    d.setTenPhongBan(req.tenPhongBan);
     DepartmentEntity saved = repo.save(d);
     return ResponseEntity.status(HttpStatus.CREATED).body(DepartmentDto.fromEntity(saved));
   }
@@ -56,7 +64,7 @@ public class DepartmentController {
   @PutMapping("/{id}")
   public DepartmentDto update(@PathVariable("id") Integer id, @Valid @RequestBody UpsertDepartmentRequest req) {
     DepartmentEntity d = repo.findById(id).orElseThrow(() -> new NotFoundException("Không tìm thấy phòng ban"));
-    apply(d, req);
+    d.setTenPhongBan(req.tenPhongBan);
     DepartmentEntity saved = repo.save(d);
     return DepartmentDto.fromEntity(saved);
   }
@@ -70,16 +78,7 @@ public class DepartmentController {
     return ResponseEntity.noContent().build();
   }
 
-  private void apply(DepartmentEntity d, UpsertDepartmentRequest req) {
-    d.setMaPhongBan(req.maPhongBan);
-    d.setTenPhongBan(req.tenPhongBan);
-  }
-
   public static class UpsertDepartmentRequest {
-    @NotBlank
-    public String maPhongBan;
-
-    @NotBlank
     @Size(max = 100)
     public String tenPhongBan;
   }
@@ -95,6 +94,14 @@ public class DepartmentController {
       dto.maPhongBan = d.getMaPhongBan();
       dto.tenPhongBan = d.getTenPhongBan();
       return dto;
+    }
+  }
+
+  public static class NextCodeDto {
+    public String code;
+
+    public NextCodeDto(String code) {
+      this.code = code;
     }
   }
 }

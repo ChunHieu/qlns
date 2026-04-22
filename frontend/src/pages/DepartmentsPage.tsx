@@ -4,7 +4,6 @@ import { createDepartment, deleteDepartment, listDepartments, updateDepartment }
 import { useToast } from '../components/toast'
 
 const emptyForm: UpsertDepartment = {
-  maPhongBan: '',
   tenPhongBan: '',
 }
 
@@ -56,7 +55,7 @@ export function DepartmentsPage() {
 
   function startEdit(d: Department) {
     setEditing(d)
-    setForm({ maPhongBan: d.maPhongBan, tenPhongBan: d.tenPhongBan })
+    setForm({ tenPhongBan: d.tenPhongBan })
     setOpen(true)
   }
 
@@ -213,16 +212,6 @@ export function DepartmentsPage() {
 
             <div className="row" style={{ alignItems: 'stretch', gap: 16, flexWrap: 'wrap' }}>
               <div className="stack12" style={{ flex: '1 1 360px' }}>
-                <div className="stack8">
-                  <label className="muted" style={{ fontSize: 13 }}>
-                    Mã phòng ban
-                  </label>
-                  <input
-                    className="input"
-                    value={form.maPhongBan}
-                    onChange={(e) => setForm((s) => ({ ...s, maPhongBan: e.target.value }))}
-                  />
-                </div>
                 <div className="stack8">
                   <label className="muted" style={{ fontSize: 13 }}>
                     Tên phòng ban

@@ -24,6 +24,8 @@ export type Employee = {
   tonGiaoId: number
 }
 
+export type NextCodeResponse = { code: string }
+
 export type Page<T> = {
   content: T[]
   totalElements: number
@@ -41,6 +43,11 @@ export async function listEmployees(params: {
 }): Promise<Page<Employee>> {
   const res = await api.get<Page<Employee>>('/hrm/employees', { params })
   return res.data
+}
+
+export async function getNextEmployeeCode(): Promise<string> {
+  const res = await api.get<NextCodeResponse>('/hrm/employees/next-code')
+  return res.data.code
 }
 
 export async function createEmployee(payload: UpsertEmployee): Promise<Employee> {
