@@ -55,5 +55,27 @@ public class CodeGenerator {
     int next = (max == null ? 0 : max) + 1;
     return String.format("MNV%04d", next);
   }
+
+  @Transactional(readOnly = true)
+  public String nextChuyenMonCode() {
+    Integer max = jdbc.queryForObject(
+        "select max(cast(substring(MaChuyenMon, 4) as unsigned)) " +
+            "from chuyenmon where MaChuyenMon like 'MCM%'",
+        Integer.class
+    );
+    int next = (max == null ? 0 : max) + 1;
+    return String.format("MCM%04d", next);
+  }
+
+  @Transactional(readOnly = true)
+  public String nextTrinhDoCode() {
+    Integer max = jdbc.queryForObject(
+        "select max(cast(substring(MaTrinhDo, 4) as unsigned)) " +
+            "from trinhdo where MaTrinhDo like 'MTD%'",
+        Integer.class
+    );
+    int next = (max == null ? 0 : max) + 1;
+    return String.format("MTD%04d", next);
+  }
 }
 

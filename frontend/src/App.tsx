@@ -11,6 +11,8 @@ import { PositionsPage } from './pages/PositionsPage.tsx'
 import { ContractsPage } from './pages/ContractsPage.tsx'
 import { PayrollPage } from './pages/PayrollPage.tsx'
 import { PlaceholderPage } from './pages/PlaceholderPage'
+import { SpecializationsPage } from './pages/SpecializationsPage.tsx'
+import { EducationLevelsPage } from './pages/EducationLevelsPage.tsx'
 
 export default function App() {
   return (
@@ -64,7 +66,7 @@ export default function App() {
           path="hrm/specializations"
           element={
             <RequireRole allow={['ADMIN', 'MANAGER']}>
-              <PlaceholderPage title="Chuyên môn" />
+              <SpecializationsPage />
             </RequireRole>
           }
         />
@@ -72,7 +74,7 @@ export default function App() {
           path="hrm/education-levels"
           element={
             <RequireRole allow={['ADMIN', 'MANAGER']}>
-              <PlaceholderPage title="Trình độ" />
+              <EducationLevelsPage />
             </RequireRole>
           }
         />
