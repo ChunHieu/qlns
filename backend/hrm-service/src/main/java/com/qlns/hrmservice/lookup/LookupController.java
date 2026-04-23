@@ -40,6 +40,12 @@ public class LookupController {
     if (t.equals("trinhdo")) return new Sql("select ID as id, TenTrinhDo as name from trinhdo order by TenTrinhDo");
     if (t.equals("quoctich")) return new Sql("select ID as id, TenQuocTich as name from quoctich order by TenQuocTich");
     if (t.equals("tongiao")) return new Sql("select ID as id, TenTonGiao as name from tongiao order by TenTonGiao");
+    if (t.equals("nhanvien")) return new Sql("select ID as id, TenNV as name from nhanvien order by TenNV");
+    if (t.equals("phucap")) return new Sql("select ID as id, TenPhuCap as name from phucap order by TenPhuCap");
+    if (t.equals("khoantru")) return new Sql("select ID as id, TenKhoanTru as name from khoantru order by TenKhoanTru");
+    if (t.equals("khenthuong")) return new Sql("select ID as id, LyDoKhenThuong as name from khenthuong order by LyDoKhenThuong");
+    if (t.equals("luongcoban")) return new Sql("select ID as id, TenLuongCoBan as name from luongcoban order by TenLuongCoBan");
+    if (t.equals("thoigianlamviec")) return new Sql("select ID as id, cast(SoNgayCong as char) as name from thoigianlamviec order by ID desc");
     throw new IllegalArgumentException("Unsupported lookup type");
   }
 

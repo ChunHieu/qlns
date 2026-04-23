@@ -77,5 +77,16 @@ public class CodeGenerator {
     int next = (max == null ? 0 : max) + 1;
     return String.format("MTD%04d", next);
   }
+
+  @Transactional(readOnly = true)
+  public String nextKhenThuongCode() {
+    Integer max = jdbc.queryForObject(
+        "select max(cast(substring(MaKhenThuong, 4) as unsigned)) " +
+            "from khenthuong where MaKhenThuong like 'MKT%'",
+        Integer.class
+    );
+    int next = (max == null ? 0 : max) + 1;
+    return String.format("MKT%04d", next);
+  }
 }
 
