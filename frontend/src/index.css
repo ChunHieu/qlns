@@ -203,6 +203,10 @@ code {
   display: grid;
   gap: 6px;
   align-content: start;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 6px;
 }
 
 .navItem {
