@@ -1,0 +1,44 @@
+package com.qlns.hrmservice.worktime;
+
+import javax.persistence.Column;
+import javax.persistence.Entity;
+import javax.persistence.GeneratedValue;
+import javax.persistence.GenerationType;
+import javax.persistence.Id;
+import javax.persistence.Table;
+
+@Entity
+@Table(name = "thoigianlamviec")
+public class WorkTimeEntity {
+  @Id
+  @GeneratedValue(strategy = GenerationType.IDENTITY)
+  @Column(name = "ID")
+  private Integer id;
+
+  @Column(name = "NhanVienID", nullable = false)
+  private Integer nhanVienId;
+
+  @Column(name = "SoNgayCong", nullable = false)
+  private Integer soNgayCong;
+
+  public Integer getId() {
+    return id;
+  }
+
+  public Integer getNhanVienId() {
+    return nhanVienId;
+  }
+
+  public void setNhanVienId(Integer nhanVienId) {
+    this.nhanVienId = nhanVienId;
+  }
+
+  public Integer getSoNgayCong() {
+    return soNgayCong;
+  }
+
+  public void setSoNgayCong(Integer soNgayCong) {
+    this.soNgayCong = soNgayCong;
+  }
+}
+

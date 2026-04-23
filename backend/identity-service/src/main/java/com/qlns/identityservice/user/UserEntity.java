@@ -8,7 +8,7 @@ import javax.persistence.Id;
 import javax.persistence.Table;
 
 @Entity
-@Table(name = "NguoiDung")
+@Table(name = "nguoidung")
 public class UserEntity {
   @Id
   @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -17,6 +17,15 @@ public class UserEntity {
 
   @Column(name = "NhanVienID", nullable = false)
   private Integer nhanVienId;
+
+  @Column(name = "EmailID")
+  private String emailId;
+
+  @Column(name = "SDTID")
+  private String sdtId;
+
+  @Column(name = "DiaChiID")
+  private String diaChiId;
 
   @Column(name = "TenDangNhap", nullable = false, length = 50)
   private String tenDangNhap;
@@ -37,6 +46,30 @@ public class UserEntity {
 
   public void setNhanVienId(Integer nhanVienId) {
     this.nhanVienId = nhanVienId;
+  }
+
+  public String getEmailId() {
+    return emailId;
+  }
+
+  public void setEmailId(String emailId) {
+    this.emailId = emailId;
+  }
+
+  public String getSdtId() {
+    return sdtId;
+  }
+
+  public void setSdtId(String sdtId) {
+    this.sdtId = sdtId;
+  }
+
+  public String getDiaChiId() {
+    return diaChiId;
+  }
+
+  public void setDiaChiId(String diaChiId) {
+    this.diaChiId = diaChiId;
   }
 
   public String getTenDangNhap() {

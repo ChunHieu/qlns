@@ -14,6 +14,8 @@ import { PlaceholderPage } from './pages/PlaceholderPage'
 import { SpecializationsPage } from './pages/SpecializationsPage.tsx'
 import { EducationLevelsPage } from './pages/EducationLevelsPage.tsx'
 import { RewardsPage } from './pages/RewardsPage.tsx'
+import { WorkTimePage } from './pages/WorkTimePage.tsx'
+import { AdminUsersPage } from './pages/AdminUsersPage.tsx'
 
 export default function App() {
   return (
@@ -142,7 +144,7 @@ export default function App() {
           path="hrm/work-time"
           element={
             <RequireRole allow={['ADMIN', 'MANAGER']}>
-              <PlaceholderPage title="Thời gian làm việc" />
+              <WorkTimePage />
             </RequireRole>
           }
         />
@@ -150,7 +152,7 @@ export default function App() {
           path="admin/users"
           element={
             <RequireRole allow={['ADMIN']}>
-              <PlaceholderPage title="Tài khoản người dùng" />
+              <AdminUsersPage />
             </RequireRole>
           }
         />
