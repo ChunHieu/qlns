@@ -88,5 +88,27 @@ public class CodeGenerator {
     int next = (max == null ? 0 : max) + 1;
     return String.format("MKT%04d", next);
   }
+
+  @Transactional(readOnly = true)
+  public String nextHopDongCode() {
+    Integer max = jdbc.queryForObject(
+        "select max(cast(substring(MaHopDong, 4) as unsigned)) " +
+            "from hopdong where MaHopDong like 'MHD%'",
+        Integer.class
+    );
+    int next = (max == null ? 0 : max) + 1;
+    return String.format("MHD%04d", next);
+  }
+
+  @Transactional(readOnly = true)
+  public String nextCongTacCode() {
+    Integer max = jdbc.queryForObject(
+        "select max(cast(substring(MaCongTac, 4) as unsigned)) " +
+            "from congtac where MaCongTac like 'MCT%'",
+        Integer.class
+    );
+    int next = (max == null ? 0 : max) + 1;
+    return String.format("MCT%04d", next);
+  }
 }
 

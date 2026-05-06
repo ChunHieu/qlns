@@ -1,19 +1,352 @@
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import type { Contract, UpsertContract } from '../lib/contractsApi'
+import { createContract, deleteContract, listContracts, updateContract } from '../lib/contractsApi'
+import { getLookup, type LookupItem } from '../lib/lookupsApi'
+import { useToast } from '../components/toast'
+
+function toDatetimeLocal(value?: string | null): string {
+  if (!value) return ''
+  return value.slice(0, 16)
+}
+
+function fromDatetimeLocal(value: string): string {
+  if (!value) return ''
+  return value.length === 16 ? `${value}:00` : value
+}
+
+const emptyForm: UpsertContract = {
+  nhanVienId: 0,
+  ngayVaoLam: '2024-01-01T00:00:00',
+  ngayKetThuc: '2025-01-01T00:00:00',
+  moTa: '',
+  ngayKy: '2024-01-01T00:00:00',
+}
+
 export function ContractsPage() {
+  const toast = useToast()
+  const [keyword, setKeyword] = useState('')
+  const [employeeId, setEmployeeId] = useState<string>('')
+  const [page, setPage] = useState(0)
+  const [size] = useState(10)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [data, setData] = useState<{ content: Contract[]; totalPages: number; totalElements: number }>({
+    content: [],
+    totalPages: 0,
+    totalElements: 0,
+  })
+
+  const [employees, setEmployees] = useState<LookupItem[]>([])
+  const [open, setOpen] = useState(false)
+  const [editing, setEditing] = useState<Contract | null>(null)
+  const [form, setForm] = useState<UpsertContract>(emptyForm)
+  const [saving, setSaving] = useState(false)
+
+  const load = useCallback(async () => {
+    setLoading(true)
+    setError(null)
+    try {
+      const emp = employeeId.trim() ? Number(employeeId.trim()) : undefined
+      const res = await listContracts({
+        keyword: keyword.trim() || undefined,
+        employeeId: Number.isFinite(emp as any) ? emp : undefined,
+        page,
+        size,
+      })
+      setData({ content: res.content, totalPages: res.totalPages, totalElements: res.totalElements })
+    } catch (e: any) {
+      const msg = String(e?.response?.data?.message ?? e?.message ?? 'Không tải được danh sách')
+      setError(msg)
+      toast.error('Tải danh sách thất bại', msg)
+    } finally {
+      setLoading(false)
+    }
+  }, [keyword, employeeId, page, size, toast])
+
+  useEffect(() => {
+    void load()
+  }, [load])
+
+  useEffect(() => {
+    ;(async () => {
+      try {
+        setEmployees(await getLookup('nhanvien'))
+      } catch (e: any) {
+        const msg = String(e?.response?.data?.message ?? e?.message ?? 'Không tải được danh sách nhân viên')
+        toast.error('Tải dữ liệu chọn thất bại', msg)
+      }
+    })()
+  }, [toast])
+
+  const canPrev = useMemo(() => page > 0, [page])
+  const canNext = useMemo(() => page + 1 < (data.totalPages || 0), [page, data.totalPages])
+
+  function startCreate() {
+    setEditing(null)
+    setForm({ ...emptyForm })
+    setOpen(true)
+  }
+
+  function startEdit(c: Contract) {
+    setEditing(c)
+    setForm({
+      nhanVienId: c.nhanVienId,
+      ngayVaoLam: c.ngayVaoLam,
+      ngayKetThuc: c.ngayKetThuc,
+      moTa: c.moTa ?? '',
+      ngayKy: c.ngayKy,
+    })
+    setOpen(true)
+  }
+
+  async function onSave() {
+    setSaving(true)
+    setError(null)
+    try {
+      const payload: UpsertContract = {
+        ...form,
+        moTa: form.moTa ? String(form.moTa) : null,
+        ngayVaoLam: fromDatetimeLocal(form.ngayVaoLam),
+        ngayKetThuc: fromDatetimeLocal(form.ngayKetThuc),
+        ngayKy: fromDatetimeLocal(form.ngayKy),
+      }
+      if (editing) {
+        await updateContract(editing.id, payload)
+        toast.success('Cập nhật thành công', 'Hợp đồng đã được cập nhật.')
+      } else {
+        await createContract(payload)
+        toast.success('Thêm thành công', 'Hợp đồng mới đã được tạo.')
+      }
+      setOpen(false)
+      await load()
+    } catch (e: any) {
+      const msg = String(e?.response?.data?.message ?? e?.message ?? 'Lưu thất bại')
+      setError(msg)
+      toast.error('Lưu thất bại', msg)
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  async function onDelete(id: number) {
+    if (!confirm('Xoá hợp đồng này?')) return
+    setError(null)
+    try {
+      await deleteContract(id)
+      toast.success('Đã xoá', 'Hợp đồng đã được xoá.')
+      await load()
+    } catch (e: any) {
+      const msg = String(e?.response?.data?.message ?? e?.message ?? 'Xoá thất bại')
+      setError(msg)
+      toast.error('Xoá thất bại', msg)
+    }
+  }
+
   return (
     <div className="stack16">
-      <div>
-        <div style={{ fontSize: 26, fontWeight: 900, lineHeight: 1.2 }}>Hợp đồng</div>
-        <div className="muted" style={{ marginTop: 6 }}>
-          Quản lý hợp đồng lao động.
+      <div className="row spaceBetween">
+        <div>
+          <div style={{ fontSize: 26, fontWeight: 900, lineHeight: 1.2 }}>Hợp đồng</div>
+          <div className="muted" style={{ marginTop: 6 }}>
+            Quản lý hợp đồng theo nhân viên.
+          </div>
+        </div>
+        <div className="row" style={{ gap: 10 }}>
+          <button className="btn" onClick={load} disabled={loading}>
+            {loading ? 'Đang tải...' : 'Tải lại'}
+          </button>
+          <button className="btn btnPrimary" onClick={startCreate}>
+            Thêm hợp đồng
+          </button>
         </div>
       </div>
 
       <div className="card" style={{ padding: 16 }}>
-        <div style={{ fontWeight: 800 }}>Đang chuẩn bị</div>
-        <div className="muted" style={{ marginTop: 6 }}>
-          Màn hình này sẽ hỗ trợ theo dõi hợp đồng theo nhân viên và trạng thái hiệu lực.
+        <div className="row spaceBetween" style={{ gap: 10, flexWrap: 'wrap' }}>
+          <div className="row" style={{ gap: 10, flexWrap: 'wrap', flex: '1 1 520px' }}>
+            <input
+              className="input"
+              value={keyword}
+              onChange={(e) => {
+                setKeyword(e.target.value)
+                setPage(0)
+              }}
+              placeholder="Tìm theo mã hợp đồng / mô tả..."
+              style={{ maxWidth: 420 }}
+            />
+            <input
+              className="input"
+              value={employeeId}
+              onChange={(e) => {
+                setEmployeeId(e.target.value)
+                setPage(0)
+              }}
+              placeholder="Lọc theo NhanVienID (tuỳ chọn)"
+              style={{ maxWidth: 220 }}
+            />
+            <span className="pill">Tổng: {data.totalElements}</span>
+          </div>
+          <div className="row">
+            <button className="btn" disabled={!canPrev || loading} onClick={() => setPage((p) => Math.max(0, p - 1))}>
+              Trước
+            </button>
+            <div className="muted" style={{ fontSize: 13 }}>
+              Trang {page + 1}/{Math.max(data.totalPages, 1)}
+            </div>
+            <button className="btn" disabled={!canNext || loading} onClick={() => setPage((p) => (canNext ? p + 1 : p))}>
+              Sau
+            </button>
+          </div>
+        </div>
+
+        {error ? (
+          <div className="muted" style={{ marginTop: 12, color: 'rgba(251,113,133,0.95)' }}>
+            {error}
+          </div>
+        ) : null}
+
+        <div style={{ marginTop: 12, overflow: 'auto' }}>
+          <table className="table">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Mã</th>
+                <th>Nhân viên</th>
+                <th>Ngày ký</th>
+                <th>Vào làm</th>
+                <th>Kết thúc</th>
+                <th style={{ width: 220 }}>Thao tác</th>
+              </tr>
+            </thead>
+            <tbody>
+              {data.content.length === 0 ? (
+                <tr>
+                  <td colSpan={7} className="muted">
+                    Không có dữ liệu
+                  </td>
+                </tr>
+              ) : (
+                data.content.map((c) => (
+                  <tr key={c.id}>
+                    <td>{c.id}</td>
+                    <td style={{ fontWeight: 900 }}>{c.maHopDong}</td>
+                    <td>{c.nhanVienId}</td>
+                    <td>{toDatetimeLocal(c.ngayKy)}</td>
+                    <td>{toDatetimeLocal(c.ngayVaoLam)}</td>
+                    <td>{toDatetimeLocal(c.ngayKetThuc)}</td>
+                    <td>
+                      <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
+                        <button className="btn" onClick={() => startEdit(c)}>
+                          Sửa
+                        </button>
+                        <button className="btn" onClick={() => onDelete(c.id)}>
+                          Xoá
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
         </div>
       </div>
+
+      {open ? (
+        <div className="modalOverlay" onMouseDown={() => !saving && setOpen(false)}>
+          <div className="card modalCard" onMouseDown={(e) => e.stopPropagation()}>
+            <div className="row spaceBetween" style={{ marginBottom: 12, gap: 10, flexWrap: 'wrap' }}>
+              <div style={{ fontWeight: 900, fontSize: 18 }}>{editing ? 'Cập nhật hợp đồng' : 'Thêm hợp đồng'}</div>
+              <div className="row" style={{ gap: 10 }}>
+                <button className="btn" onClick={() => setOpen(false)} disabled={saving}>
+                  Đóng
+                </button>
+                <button className="btn btnPrimary" onClick={onSave} disabled={saving}>
+                  {saving ? 'Đang lưu...' : 'Lưu'}
+                </button>
+              </div>
+            </div>
+
+            {error ? (
+              <div className="muted" style={{ marginBottom: 12, color: 'rgba(251,113,133,0.95)' }}>
+                {error}
+              </div>
+            ) : null}
+
+            <div className="stack12" style={{ maxWidth: 920 }}>
+              <div className="row" style={{ gap: 12, flexWrap: 'wrap' }}>
+                <div className="stack8" style={{ flex: '1 1 420px' }}>
+                  <label className="muted" style={{ fontSize: 13 }}>
+                    Nhân viên
+                  </label>
+                  <select
+                    className="input"
+                    value={form.nhanVienId || ''}
+                    onChange={(e) => setForm((s) => ({ ...s, nhanVienId: Number(e.target.value) }))}
+                  >
+                    <option value="" disabled>
+                      Chọn nhân viên...
+                    </option>
+                    {employees.map((it) => (
+                      <option key={it.id} value={it.id}>
+                        {it.name} (ID: {it.id})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div className="row" style={{ gap: 12, flexWrap: 'wrap' }}>
+                <div className="stack8" style={{ flex: '1 1 260px' }}>
+                  <label className="muted" style={{ fontSize: 13 }}>
+                    Ngày ký
+                  </label>
+                  <input
+                    className="input"
+                    type="datetime-local"
+                    value={toDatetimeLocal(form.ngayKy)}
+                    onChange={(e) => setForm((s) => ({ ...s, ngayKy: fromDatetimeLocal(e.target.value) }))}
+                  />
+                </div>
+                <div className="stack8" style={{ flex: '1 1 260px' }}>
+                  <label className="muted" style={{ fontSize: 13 }}>
+                    Ngày vào làm
+                  </label>
+                  <input
+                    className="input"
+                    type="datetime-local"
+                    value={toDatetimeLocal(form.ngayVaoLam)}
+                    onChange={(e) => setForm((s) => ({ ...s, ngayVaoLam: fromDatetimeLocal(e.target.value) }))}
+                  />
+                </div>
+                <div className="stack8" style={{ flex: '1 1 260px' }}>
+                  <label className="muted" style={{ fontSize: 13 }}>
+                    Ngày kết thúc
+                  </label>
+                  <input
+                    className="input"
+                    type="datetime-local"
+                    value={toDatetimeLocal(form.ngayKetThuc)}
+                    onChange={(e) => setForm((s) => ({ ...s, ngayKetThuc: fromDatetimeLocal(e.target.value) }))}
+                  />
+                </div>
+              </div>
+
+              <div className="stack8">
+                <label className="muted" style={{ fontSize: 13 }}>
+                  Mô tả
+                </label>
+                <textarea
+                  className="input"
+                  rows={5}
+                  value={String(form.moTa ?? '')}
+                  onChange={(e) => setForm((s) => ({ ...s, moTa: e.target.value }))}
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+      ) : null}
     </div>
   )
 }

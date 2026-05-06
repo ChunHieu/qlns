@@ -1,0 +1,386 @@
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import type { BusinessTrip, UpsertBusinessTrip } from '../lib/businessTripsApi'
+import { createBusinessTrip, deleteBusinessTrip, listBusinessTrips, updateBusinessTrip } from '../lib/businessTripsApi'
+import { getLookup, type LookupItem } from '../lib/lookupsApi'
+import { useToast } from '../components/toast'
+
+function toDatetimeLocal(value?: string | null): string {
+  if (!value) return ''
+  return value.slice(0, 16)
+}
+
+function fromDatetimeLocal(value: string): string {
+  if (!value) return ''
+  return value.length === 16 ? `${value}:00` : value
+}
+
+const emptyForm: UpsertBusinessTrip = {
+  nhanVienId: 0,
+  ngayBatDau: '2024-01-01T00:00:00',
+  ngayKetThuc: '2024-01-02T00:00:00',
+  diaDiem: '',
+  mucDich: '',
+  trangThai: false,
+}
+
+export function BusinessTripsPage() {
+  const toast = useToast()
+  const [keyword, setKeyword] = useState('')
+  const [employeeId, setEmployeeId] = useState<string>('')
+  const [status, setStatus] = useState<string>('') // '' | 'true' | 'false'
+  const [page, setPage] = useState(0)
+  const [size] = useState(10)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [data, setData] = useState<{ content: BusinessTrip[]; totalPages: number; totalElements: number }>({
+    content: [],
+    totalPages: 0,
+    totalElements: 0,
+  })
+
+  const [employees, setEmployees] = useState<LookupItem[]>([])
+  const [open, setOpen] = useState(false)
+  const [editing, setEditing] = useState<BusinessTrip | null>(null)
+  const [form, setForm] = useState<UpsertBusinessTrip>(emptyForm)
+  const [saving, setSaving] = useState(false)
+
+  const load = useCallback(async () => {
+    setLoading(true)
+    setError(null)
+    try {
+      const emp = employeeId.trim() ? Number(employeeId.trim()) : undefined
+      const st = status === '' ? undefined : status === 'true'
+      const res = await listBusinessTrips({
+        keyword: keyword.trim() || undefined,
+        employeeId: Number.isFinite(emp as any) ? emp : undefined,
+        status: st,
+        page,
+        size,
+      })
+      setData({ content: res.content, totalPages: res.totalPages, totalElements: res.totalElements })
+    } catch (e: any) {
+      const msg = String(e?.response?.data?.message ?? e?.message ?? 'Không tải được danh sách')
+      setError(msg)
+      toast.error('Tải danh sách thất bại', msg)
+    } finally {
+      setLoading(false)
+    }
+  }, [keyword, employeeId, status, page, size, toast])
+
+  useEffect(() => {
+    void load()
+  }, [load])
+
+  useEffect(() => {
+    ;(async () => {
+      try {
+        setEmployees(await getLookup('nhanvien'))
+      } catch (e: any) {
+        const msg = String(e?.response?.data?.message ?? e?.message ?? 'Không tải được danh sách nhân viên')
+        toast.error('Tải dữ liệu chọn thất bại', msg)
+      }
+    })()
+  }, [toast])
+
+  const canPrev = useMemo(() => page > 0, [page])
+  const canNext = useMemo(() => page + 1 < (data.totalPages || 0), [page, data.totalPages])
+
+  function startCreate() {
+    setEditing(null)
+    setForm({ ...emptyForm })
+    setOpen(true)
+  }
+
+  function startEdit(b: BusinessTrip) {
+    setEditing(b)
+    setForm({
+      nhanVienId: b.nhanVienId,
+      ngayBatDau: b.ngayBatDau,
+      ngayKetThuc: b.ngayKetThuc,
+      diaDiem: b.diaDiem,
+      mucDich: b.mucDich,
+      trangThai: Boolean(b.trangThai),
+    })
+    setOpen(true)
+  }
+
+  async function onSave() {
+    setSaving(true)
+    setError(null)
+    try {
+      const payload: UpsertBusinessTrip = {
+        ...form,
+        ngayBatDau: fromDatetimeLocal(form.ngayBatDau),
+        ngayKetThuc: fromDatetimeLocal(form.ngayKetThuc),
+        diaDiem: String(form.diaDiem ?? ''),
+        mucDich: String(form.mucDich ?? ''),
+        trangThai: Boolean(form.trangThai),
+      }
+      if (editing) {
+        await updateBusinessTrip(editing.id, payload)
+        toast.success('Cập nhật thành công', 'Lịch công tác đã được cập nhật.')
+      } else {
+        await createBusinessTrip(payload)
+        toast.success('Thêm thành công', 'Lịch công tác mới đã được tạo.')
+      }
+      setOpen(false)
+      await load()
+    } catch (e: any) {
+      const msg = String(e?.response?.data?.message ?? e?.message ?? 'Lưu thất bại')
+      setError(msg)
+      toast.error('Lưu thất bại', msg)
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  async function onDelete(id: number) {
+    if (!confirm('Xoá lịch công tác này?')) return
+    setError(null)
+    try {
+      await deleteBusinessTrip(id)
+      toast.success('Đã xoá', 'Lịch công tác đã được xoá.')
+      await load()
+    } catch (e: any) {
+      const msg = String(e?.response?.data?.message ?? e?.message ?? 'Xoá thất bại')
+      setError(msg)
+      toast.error('Xoá thất bại', msg)
+    }
+  }
+
+  return (
+    <div className="stack16">
+      <div className="row spaceBetween">
+        <div>
+          <div style={{ fontSize: 26, fontWeight: 900, lineHeight: 1.2 }}>Lịch công tác</div>
+          <div className="muted" style={{ marginTop: 6 }}>
+            Quản lý lịch công tác theo nhân viên.
+          </div>
+        </div>
+        <div className="row" style={{ gap: 10 }}>
+          <button className="btn" onClick={load} disabled={loading}>
+            {loading ? 'Đang tải...' : 'Tải lại'}
+          </button>
+          <button className="btn btnPrimary" onClick={startCreate}>
+            Thêm lịch công tác
+          </button>
+        </div>
+      </div>
+
+      <div className="card" style={{ padding: 16 }}>
+        <div className="row spaceBetween" style={{ gap: 10, flexWrap: 'wrap' }}>
+          <div className="row" style={{ gap: 10, flexWrap: 'wrap', flex: '1 1 720px' }}>
+            <input
+              className="input"
+              value={keyword}
+              onChange={(e) => {
+                setKeyword(e.target.value)
+                setPage(0)
+              }}
+              placeholder="Tìm theo mã / địa điểm / mục đích..."
+              style={{ maxWidth: 420 }}
+            />
+            <input
+              className="input"
+              value={employeeId}
+              onChange={(e) => {
+                setEmployeeId(e.target.value)
+                setPage(0)
+              }}
+              placeholder="Lọc theo NhanVienID (tuỳ chọn)"
+              style={{ maxWidth: 220 }}
+            />
+            <select
+              className="input"
+              value={status}
+              onChange={(e) => {
+                setStatus(e.target.value)
+                setPage(0)
+              }}
+              style={{ maxWidth: 200 }}
+            >
+              <option value="">Tất cả trạng thái</option>
+              <option value="false">Chưa hoàn thành</option>
+              <option value="true">Đã hoàn thành</option>
+            </select>
+            <span className="pill">Tổng: {data.totalElements}</span>
+          </div>
+          <div className="row">
+            <button className="btn" disabled={!canPrev || loading} onClick={() => setPage((p) => Math.max(0, p - 1))}>
+              Trước
+            </button>
+            <div className="muted" style={{ fontSize: 13 }}>
+              Trang {page + 1}/{Math.max(data.totalPages, 1)}
+            </div>
+            <button className="btn" disabled={!canNext || loading} onClick={() => setPage((p) => (canNext ? p + 1 : p))}>
+              Sau
+            </button>
+          </div>
+        </div>
+
+        {error ? (
+          <div className="muted" style={{ marginTop: 12, color: 'rgba(251,113,133,0.95)' }}>
+            {error}
+          </div>
+        ) : null}
+
+        <div style={{ marginTop: 12, overflow: 'auto' }}>
+          <table className="table">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Mã</th>
+                <th>Nhân viên</th>
+                <th>Bắt đầu</th>
+                <th>Kết thúc</th>
+                <th>Trạng thái</th>
+                <th style={{ width: 220 }}>Thao tác</th>
+              </tr>
+            </thead>
+            <tbody>
+              {data.content.length === 0 ? (
+                <tr>
+                  <td colSpan={7} className="muted">
+                    Không có dữ liệu
+                  </td>
+                </tr>
+              ) : (
+                data.content.map((b) => (
+                  <tr key={b.id}>
+                    <td>{b.id}</td>
+                    <td style={{ fontWeight: 900 }}>{b.maCongTac}</td>
+                    <td>{b.nhanVienId}</td>
+                    <td>{toDatetimeLocal(b.ngayBatDau)}</td>
+                    <td>{toDatetimeLocal(b.ngayKetThuc)}</td>
+                    <td>{b.trangThai ? 'Đã hoàn thành' : 'Chưa hoàn thành'}</td>
+                    <td>
+                      <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
+                        <button className="btn" onClick={() => startEdit(b)}>
+                          Sửa
+                        </button>
+                        <button className="btn" onClick={() => onDelete(b.id)}>
+                          Xoá
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {open ? (
+        <div className="modalOverlay" onMouseDown={() => !saving && setOpen(false)}>
+          <div className="card modalCard" onMouseDown={(e) => e.stopPropagation()}>
+            <div className="row spaceBetween" style={{ marginBottom: 12, gap: 10, flexWrap: 'wrap' }}>
+              <div style={{ fontWeight: 900, fontSize: 18 }}>{editing ? 'Cập nhật lịch công tác' : 'Thêm lịch công tác'}</div>
+              <div className="row" style={{ gap: 10 }}>
+                <button className="btn" onClick={() => setOpen(false)} disabled={saving}>
+                  Đóng
+                </button>
+                <button className="btn btnPrimary" onClick={onSave} disabled={saving}>
+                  {saving ? 'Đang lưu...' : 'Lưu'}
+                </button>
+              </div>
+            </div>
+
+            {error ? (
+              <div className="muted" style={{ marginBottom: 12, color: 'rgba(251,113,133,0.95)' }}>
+                {error}
+              </div>
+            ) : null}
+
+            <div className="stack12" style={{ maxWidth: 920 }}>
+              <div className="row" style={{ gap: 12, flexWrap: 'wrap' }}>
+                <div className="stack8" style={{ flex: '1 1 420px' }}>
+                  <label className="muted" style={{ fontSize: 13 }}>
+                    Nhân viên
+                  </label>
+                  <select
+                    className="input"
+                    value={form.nhanVienId || ''}
+                    onChange={(e) => setForm((s) => ({ ...s, nhanVienId: Number(e.target.value) }))}
+                  >
+                    <option value="" disabled>
+                      Chọn nhân viên...
+                    </option>
+                    {employees.map((it) => (
+                      <option key={it.id} value={it.id}>
+                        {it.name} (ID: {it.id})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="stack8" style={{ flex: '1 1 220px' }}>
+                  <label className="muted" style={{ fontSize: 13 }}>
+                    Trạng thái
+                  </label>
+                  <select
+                    className="input"
+                    value={form.trangThai ? 'true' : 'false'}
+                    onChange={(e) => setForm((s) => ({ ...s, trangThai: e.target.value === 'true' }))}
+                  >
+                    <option value="false">Chưa hoàn thành</option>
+                    <option value="true">Đã hoàn thành</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="row" style={{ gap: 12, flexWrap: 'wrap' }}>
+                <div className="stack8" style={{ flex: '1 1 260px' }}>
+                  <label className="muted" style={{ fontSize: 13 }}>
+                    Ngày bắt đầu
+                  </label>
+                  <input
+                    className="input"
+                    type="datetime-local"
+                    value={toDatetimeLocal(form.ngayBatDau)}
+                    onChange={(e) => setForm((s) => ({ ...s, ngayBatDau: fromDatetimeLocal(e.target.value) }))}
+                  />
+                </div>
+                <div className="stack8" style={{ flex: '1 1 260px' }}>
+                  <label className="muted" style={{ fontSize: 13 }}>
+                    Ngày kết thúc
+                  </label>
+                  <input
+                    className="input"
+                    type="datetime-local"
+                    value={toDatetimeLocal(form.ngayKetThuc)}
+                    onChange={(e) => setForm((s) => ({ ...s, ngayKetThuc: fromDatetimeLocal(e.target.value) }))}
+                  />
+                </div>
+              </div>
+
+              <div className="stack8">
+                <label className="muted" style={{ fontSize: 13 }}>
+                  Địa điểm
+                </label>
+                <textarea
+                  className="input"
+                  rows={3}
+                  value={String(form.diaDiem ?? '')}
+                  onChange={(e) => setForm((s) => ({ ...s, diaDiem: e.target.value }))}
+                />
+              </div>
+
+              <div className="stack8">
+                <label className="muted" style={{ fontSize: 13 }}>
+                  Mục đích
+                </label>
+                <textarea
+                  className="input"
+                  rows={4}
+                  value={String(form.mucDich ?? '')}
+                  onChange={(e) => setForm((s) => ({ ...s, mucDich: e.target.value }))}
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+      ) : null}
+    </div>
+  )
+}
+

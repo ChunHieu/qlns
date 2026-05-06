@@ -11,6 +11,7 @@ import { PositionsPage } from './pages/PositionsPage.tsx'
 import { ContractsPage } from './pages/ContractsPage.tsx'
 import { PayrollPage } from './pages/PayrollPage.tsx'
 import { PlaceholderPage } from './pages/PlaceholderPage'
+import { BusinessTripsPage } from './pages/BusinessTripsPage.tsx'
 import { SpecializationsPage } from './pages/SpecializationsPage.tsx'
 import { EducationLevelsPage } from './pages/EducationLevelsPage.tsx'
 import { RewardsPage } from './pages/RewardsPage.tsx'
@@ -168,7 +169,7 @@ export default function App() {
           path="hrm/business-trips"
           element={
             <RequireRole allow={['ADMIN', 'MANAGER']}>
-              <PlaceholderPage title="Lịch công tác" />
+              <BusinessTripsPage />
             </RequireRole>
           }
         />

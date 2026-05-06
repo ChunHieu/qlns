@@ -118,27 +118,28 @@
 
 ## 6) ReactJS Frontend (FE)
 ### 6.1 Setup nền
-- [ ] **Khởi tạo React** (Vite + TS khuyến nghị)
+- [x] **Khởi tạo React** (Vite + TS khuyến nghị)
 - [ ] **UI kit**: Ant Design / MUI / Tailwind (chọn 1)
-- [ ] **Router**: React Router
+- [x] **Router**: React Router
 - [ ] **State**: React Query (data fetching) + Zustand/Redux (nếu cần global)
-- [ ] **Axios client**:
-  - [ ] baseURL = gateway
-  - [ ] interceptor attach token
+- [x] **Axios client**:
+  - [x] baseURL = gateway
+  - [x] interceptor attach token
   - [ ] refresh token flow (nếu có)
 
 ### 6.2 Màn hình core
-- [ ] **Login**
-- [ ] **Dashboard**
-- [ ] **Nhân viên**: list + filter + detail + create/edit
-- [ ] **Phòng ban / chức vụ / danh mục**: CRUD
-- [ ] **Hợp đồng** theo nhân viên
-- [ ] **Công tác** theo nhân viên
-- [ ] **Lương**: list theo nhân viên/tháng (tuỳ scope)
-- [ ] **Admin**: quản lý user/quyền
+- [x] **Login**
+- [x] **Dashboard**
+- [x] **Nhân viên**: list + filter + detail + create/edit
+- [x] **Phòng ban / chức vụ / danh mục**: CRUD (phòng ban, chức vụ, bằng cấp, chuyên môn, trình độ, khen thưởng...)
+- [x] **Hợp đồng** theo nhân viên
+- [x] **Công tác** theo nhân viên
+- [x] **Lương**: list theo nhân viên/tháng (tuỳ scope)
+- [x] **Admin**: quản lý user/quyền (CRUD tài khoản người dùng)
+- [x] **Thời gian làm việc**: CRUD
 
 ### 6.3 UX/Quality
-- [ ] **Guard route theo role**
+- [x] **Guard route theo role**
 - [ ] **Form validation** (yup/zod)
 - [ ] **Table pagination/sort**
 - [ ] **Empty/loading/error state** chuẩn
