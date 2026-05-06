@@ -10,8 +10,11 @@ import { EmployeesPage } from './pages/EmployeesPage.tsx'
 import { PositionsPage } from './pages/PositionsPage.tsx'
 import { ContractsPage } from './pages/ContractsPage.tsx'
 import { PayrollPage } from './pages/PayrollPage.tsx'
-import { PlaceholderPage } from './pages/PlaceholderPage'
 import { BusinessTripsPage } from './pages/BusinessTripsPage.tsx'
+import { MeProfilePage } from './pages/MeProfilePage.tsx'
+import { MePayrollPage } from './pages/MePayrollPage.tsx'
+import { MeBusinessTripsPage } from './pages/MeBusinessTripsPage.tsx'
+import { MeAccountPage } from './pages/MeAccountPage.tsx'
 import { EthnicitiesPage } from './pages/EthnicitiesPage.tsx'
 import { NationalitiesPage } from './pages/NationalitiesPage.tsx'
 import { ReligionsPage } from './pages/ReligionsPage.tsx'
@@ -192,7 +195,7 @@ export default function App() {
           path="me/profile"
           element={
             <RequireRole allow={['USER']}>
-              <PlaceholderPage title="Thông tin cá nhân" />
+              <MeProfilePage />
             </RequireRole>
           }
         />
@@ -200,7 +203,7 @@ export default function App() {
           path="me/payroll"
           element={
             <RequireRole allow={['USER']}>
-              <PlaceholderPage title="Thông tin lương" />
+              <MePayrollPage />
             </RequireRole>
           }
         />
@@ -208,7 +211,7 @@ export default function App() {
           path="me/business-trips"
           element={
             <RequireRole allow={['USER']}>
-              <PlaceholderPage title="Lịch công tác" />
+              <MeBusinessTripsPage />
             </RequireRole>
           }
         />
@@ -216,7 +219,7 @@ export default function App() {
           path="me/account"
           element={
             <RequireRole allow={['USER']}>
-              <PlaceholderPage title="Tài khoản" />
+              <MeAccountPage />
             </RequireRole>
           }
         />

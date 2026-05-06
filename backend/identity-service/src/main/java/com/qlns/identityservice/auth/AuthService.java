@@ -65,6 +65,23 @@ public class AuthService {
     userRepository.save(user);
   }
 
+  @Transactional
+  public void changeOwnPassword(Integer userId, String currentPassword, String newPassword) {
+    if (newPassword == null || newPassword.length() < 6) {
+      throw new IllegalArgumentException("Mật khẩu mới tối thiểu 6 ký tự");
+    }
+    UserEntity user = userRepository.findById(userId).orElseThrow(() -> new NotFoundException("Không tìm thấy tài khoản"));
+    String storedHash = user.getMatKhau();
+    if (storedHash == null || storedHash.isBlank()) {
+      throw new UnauthorizedException("Tài khoản chưa được thiết lập mật khẩu");
+    }
+    if (!passwordEncoder.matches(currentPassword, storedHash)) {
+      throw new UnauthorizedException("Mật khẩu hiện tại không đúng");
+    }
+    user.setMatKhau(passwordEncoder.encode(newPassword));
+    userRepository.save(user);
+  }
+
   private String mapRole(Integer quyen) {
     // Skeleton mapping. Điều chỉnh theo nghiệp vụ của bạn.
     if (quyen == null) {

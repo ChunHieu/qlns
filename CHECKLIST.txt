@@ -137,6 +137,7 @@
 - [x] **Công tác** theo nhân viên
 - [x] **Lương**: list theo nhân viên/tháng (tuỳ scope)
 - [x] **Admin**: quản lý user/quyền (CRUD tài khoản người dùng)
+- [x] **Cá nhân (USER)**: hồ sơ NV (`/me/profile`), lương (`/me/payroll`), công tác (`/me/business-trips`), tài khoản + đổi MK (`/me/account`)
 - [x] **Thời gian làm việc**: CRUD
 
 ### 6.3 UX/Quality

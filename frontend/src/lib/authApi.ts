@@ -30,3 +30,22 @@ export async function getHrmMe(): Promise<unknown> {
   return res.data
 }
 
+export type MyAccount = {
+  id: number
+  nhanVienId: number
+  emailId: string | null
+  sdtId: string | null
+  diaChiId: string | null
+  tenDangNhap: string
+  quyen: number
+}
+
+export async function getMyAccount(): Promise<MyAccount> {
+  const res = await api.get<MyAccount>('/identity/me/account')
+  return res.data
+}
+
+export async function changeMyPassword(currentPassword: string, newPassword: string): Promise<void> {
+  await api.put('/identity/me/password', { currentPassword, newPassword })
+}
+
