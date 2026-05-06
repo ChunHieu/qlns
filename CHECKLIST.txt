@@ -131,7 +131,8 @@
 - [x] **Login**
 - [x] **Dashboard**
 - [x] **Nhân viên**: list + filter + detail + create/edit
-- [x] **Phòng ban / chức vụ / danh mục**: CRUD (phòng ban, chức vụ, bằng cấp, chuyên môn, trình độ, khen thưởng...)
+- [x] **Phòng ban / chức vụ / danh mục**: CRUD (phòng ban, chức vụ, bằng cấp, chuyên môn, trình độ, dân tộc, quốc tịch, tôn giáo, phụ cấp, khoản trừ, khen thưởng…)
+- [x] **Thống kê** (tổng hợp số liệu)
 - [x] **Hợp đồng** theo nhân viên
 - [x] **Công tác** theo nhân viên
 - [x] **Lương**: list theo nhân viên/tháng (tuỳ scope)

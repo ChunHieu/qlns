@@ -12,6 +12,12 @@ import { ContractsPage } from './pages/ContractsPage.tsx'
 import { PayrollPage } from './pages/PayrollPage.tsx'
 import { PlaceholderPage } from './pages/PlaceholderPage'
 import { BusinessTripsPage } from './pages/BusinessTripsPage.tsx'
+import { EthnicitiesPage } from './pages/EthnicitiesPage.tsx'
+import { NationalitiesPage } from './pages/NationalitiesPage.tsx'
+import { ReligionsPage } from './pages/ReligionsPage.tsx'
+import { AllowancesPage } from './pages/AllowancesPage.tsx'
+import { DeductionsPage } from './pages/DeductionsPage.tsx'
+import { ReportsPage } from './pages/ReportsPage.tsx'
 import { SpecializationsPage } from './pages/SpecializationsPage.tsx'
 import { EducationLevelsPage } from './pages/EducationLevelsPage.tsx'
 import { RewardsPage } from './pages/RewardsPage.tsx'
@@ -83,28 +89,27 @@ export default function App() {
           }
         />
 
-        {/* Manager-only */}
         <Route
           path="hrm/ethnicities"
           element={
-            <RequireRole allow={['MANAGER']}>
-              <PlaceholderPage title="Dân tộc" />
+            <RequireRole allow={['ADMIN', 'MANAGER']}>
+              <EthnicitiesPage />
             </RequireRole>
           }
         />
         <Route
           path="hrm/nationalities"
           element={
-            <RequireRole allow={['MANAGER']}>
-              <PlaceholderPage title="Quốc tịch" />
+            <RequireRole allow={['ADMIN', 'MANAGER']}>
+              <NationalitiesPage />
             </RequireRole>
           }
         />
         <Route
           path="hrm/religions"
           element={
-            <RequireRole allow={['MANAGER']}>
-              <PlaceholderPage title="Tôn giáo" />
+            <RequireRole allow={['ADMIN', 'MANAGER']}>
+              <ReligionsPage />
             </RequireRole>
           }
         />
@@ -120,16 +125,16 @@ export default function App() {
         <Route
           path="hrm/allowances"
           element={
-            <RequireRole allow={['MANAGER']}>
-              <PlaceholderPage title="Phụ cấp" />
+            <RequireRole allow={['ADMIN', 'MANAGER']}>
+              <AllowancesPage />
             </RequireRole>
           }
         />
         <Route
           path="hrm/deductions"
           element={
-            <RequireRole allow={['MANAGER']}>
-              <PlaceholderPage title="Khoản trừ" />
+            <RequireRole allow={['ADMIN', 'MANAGER']}>
+              <DeductionsPage />
             </RequireRole>
           }
         />
@@ -177,7 +182,7 @@ export default function App() {
           path="reports"
           element={
             <RequireRole allow={['ADMIN', 'MANAGER']}>
-              <PlaceholderPage title="Thống kê" />
+              <ReportsPage />
             </RequireRole>
           }
         />

@@ -84,7 +84,7 @@ export function AppLayout() {
                     Trình độ
                   </NavLink>
 
-                  {role === 'MANAGER' ? (
+                  {role === 'ADMIN' || role === 'MANAGER' ? (
                     <>
                       <NavLink
                         className={({ isActive }) => `navItem navItemSmall ${isActive ? 'active' : ''}`}
@@ -110,7 +110,7 @@ export function AppLayout() {
                   <NavLink className={({ isActive }) => `navItem navItemSmall ${isActive ? 'active' : ''}`} to="/hrm/payroll">
                     Lương
                   </NavLink>
-                  {role === 'MANAGER' ? (
+                  {role === 'ADMIN' || role === 'MANAGER' ? (
                     <>
                       <NavLink
                         className={({ isActive }) => `navItem navItemSmall ${isActive ? 'active' : ''}`}

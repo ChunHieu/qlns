@@ -110,5 +110,49 @@ public class CodeGenerator {
     int next = (max == null ? 0 : max) + 1;
     return String.format("MCT%04d", next);
   }
+
+  @Transactional(readOnly = true)
+  public String nextDanTocCode() {
+    Integer max = jdbc.queryForObject(
+        "select max(cast(substring(MaDanToc, 4) as unsigned)) " +
+            "from dantoc where MaDanToc like 'MDT%'",
+        Integer.class
+    );
+    int next = (max == null ? 0 : max) + 1;
+    return String.format("MDT%04d", next);
+  }
+
+  @Transactional(readOnly = true)
+  public String nextQuocTichCode() {
+    Integer max = jdbc.queryForObject(
+        "select max(cast(substring(MaQuocTich, 4) as unsigned)) " +
+            "from quoctich where MaQuocTich like 'MQT%'",
+        Integer.class
+    );
+    int next = (max == null ? 0 : max) + 1;
+    return String.format("MQT%04d", next);
+  }
+
+  @Transactional(readOnly = true)
+  public String nextTonGiaoCode() {
+    Integer max = jdbc.queryForObject(
+        "select max(cast(substring(MaTonGiao, 4) as unsigned)) " +
+            "from tongiao where MaTonGiao like 'MTG%'",
+        Integer.class
+    );
+    int next = (max == null ? 0 : max) + 1;
+    return String.format("MTG%04d", next);
+  }
+
+  @Transactional(readOnly = true)
+  public String nextKhoanTruCode() {
+    Integer max = jdbc.queryForObject(
+        "select max(cast(substring(MaKhoanTru, 5) as unsigned)) " +
+            "from khoantru where MaKhoanTru like 'MKTR%'",
+        Integer.class
+    );
+    int next = (max == null ? 0 : max) + 1;
+    return String.format("MKTR%04d", next);
+  }
 }
 
