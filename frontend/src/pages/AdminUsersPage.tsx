@@ -15,6 +15,17 @@ const emptyCreate: CreateIdentityUser = {
   diaChiId: '',
 }
 
+const roleOptions = [
+  { value: 0, label: 'Nhân viên' },
+  { value: 1, label: 'Quản trị viên' },
+  { value: 2, label: 'Nhân sự / Quản lý' },
+]
+
+function getRoleLabel(quyen: number | null | undefined): string {
+  const matched = roleOptions.find((it) => it.value === quyen)
+  return matched ? matched.label : `Không rõ (${quyen ?? ''})`
+}
+
 export function AdminUsersPage() {
   const toast = useToast()
   const [keyword, setKeyword] = useState('')
@@ -78,6 +89,9 @@ export function AdminUsersPage() {
     for (const it of employees) m.set(it.id, it.name)
     return m
   }, [employees])
+  const selectedEmployeeId = editing ? updateForm.nhanVienId : createForm.nhanVienId
+  const selectedEmployeeName = selectedEmployeeId ? employeeNameById.get(selectedEmployeeId) ?? '' : ''
+  const selectedRole = editing ? updateForm.quyen : createForm.quyen
 
   const canPrev = useMemo(() => page > 0, [page])
   const canNext = useMemo(() => page + 1 < (data.totalPages || 0), [page, data.totalPages])
@@ -103,6 +117,20 @@ export function AdminUsersPage() {
   }
 
   async function onSave() {
+    const currentNhanVienId = editing ? updateForm.nhanVienId : createForm.nhanVienId
+    const currentQuyen = editing ? updateForm.quyen : createForm.quyen
+    if (!currentNhanVienId) {
+      const msg = 'Vui lòng chọn nhân viên trước khi lưu tài khoản.'
+      setError(msg)
+      toast.error('Thiếu thông tin', msg)
+      return
+    }
+    if (!roleOptions.some((it) => it.value === currentQuyen)) {
+      const msg = 'Vui lòng chọn quyền hợp lệ cho tài khoản.'
+      setError(msg)
+      toast.error('Thiếu thông tin', msg)
+      return
+    }
     setSaving(true)
     setError(null)
     try {
@@ -239,7 +267,10 @@ export function AdminUsersPage() {
                         <span>{u.nhanVienId}</span>
                       )}
                     </td>
-                    <td>{u.quyen}</td>
+                    <td>
+                      <span style={{ fontWeight: 800 }}>{getRoleLabel(u.quyen)}</span>
+                      <span className="muted"> ({u.quyen})</span>
+                    </td>
                     <td>{u.emailId ?? ''}</td>
                     <td>{u.sdtId ?? ''}</td>
                     <td>
@@ -264,7 +295,16 @@ export function AdminUsersPage() {
         <div className="modalOverlay" onMouseDown={() => !saving && setOpen(false)}>
           <div className="card modalCard" onMouseDown={(e) => e.stopPropagation()}>
             <div className="row spaceBetween" style={{ marginBottom: 12, gap: 10, flexWrap: 'wrap' }}>
-              <div style={{ fontWeight: 900, fontSize: 18 }}>{editing ? 'Cập nhật tài khoản' : 'Thêm tài khoản'}</div>
+              <div className="stack8" style={{ gap: 4 }}>
+                <div style={{ fontWeight: 900, fontSize: 18 }}>{editing ? 'Cập nhật tài khoản' : 'Thêm tài khoản'}</div>
+                <div className="muted" style={{ fontSize: 13 }}>
+                  {selectedEmployeeId
+                    ? selectedEmployeeName
+                      ? `Đang ${editing ? 'sửa' : 'tạo'} tài khoản cho nhân viên: ${selectedEmployeeName} (ID: ${selectedEmployeeId})`
+                      : `Đang ${editing ? 'sửa' : 'tạo'} tài khoản cho nhân viên ID: ${selectedEmployeeId}`
+                    : 'Chưa chọn nhân viên.'}
+                </div>
+              </div>
               <div className="row" style={{ gap: 10 }}>
                 <button className="btn" onClick={() => setOpen(false)} disabled={saving}>
                   Đóng
@@ -295,24 +335,39 @@ export function AdminUsersPage() {
                       if (editing) setUpdateForm((s) => ({ ...s, nhanVienId: id }))
                       else setCreateForm((s) => ({ ...s, nhanVienId: id }))
                     }}
-                    placeholder="Gõ tên nhân viên để tìm..."
+                    placeholder="Bấm vào đây, gõ tên nhân viên rồi chọn từ danh sách..."
                     emptyText="Không tìm thấy nhân viên"
                   />
+                  <div className="muted" style={{ fontSize: 12 }}>
+                    {selectedEmployeeId
+                      ? selectedEmployeeName
+                        ? `Đã chọn: ${selectedEmployeeName} (ID: ${selectedEmployeeId})`
+                        : `Đã chọn nhân viên ID: ${selectedEmployeeId}`
+                      : 'Chưa chọn nhân viên. Hãy gõ tên rồi bấm vào nhân viên trong danh sách gợi ý.'}
+                  </div>
                 </div>
                 <div className="stack8" style={{ flex: '1 1 180px' }}>
                   <label className="muted" style={{ fontSize: 13 }}>
-                    Quyền (0/1/2...)
+                    Quyền truy cập
                   </label>
-                  <input
+                  <select
                     className="input"
-                    type="number"
-                    value={editing ? updateForm.quyen : createForm.quyen}
+                    value={selectedRole}
                     onChange={(e) => {
                       const v = Number(e.target.value)
                       if (editing) setUpdateForm((s) => ({ ...s, quyen: v }))
                       else setCreateForm((s) => ({ ...s, quyen: v }))
                     }}
-                  />
+                  >
+                    {roleOptions.map((it) => (
+                      <option key={it.value} value={it.value}>
+                        {it.label} ({it.value})
+                      </option>
+                    ))}
+                  </select>
+                  <div className="muted" style={{ fontSize: 12 }}>
+                    Quyền đang chọn: {getRoleLabel(selectedRole)}
+                  </div>
                 </div>
               </div>
 
