@@ -3,6 +3,7 @@ import type { WorkTime, UpsertWorkTime } from '../lib/workTimeApi'
 import { createWorkTime, deleteWorkTime, listWorkTime, updateWorkTime } from '../lib/workTimeApi'
 import { getLookup, type LookupItem } from '../lib/lookupsApi'
 import { useToast } from '../components/toast'
+import { Combobox } from '../components/Combobox'
 
 const emptyForm: UpsertWorkTime = { nhanVienId: 0, soNgayCong: 0 }
 
@@ -20,6 +21,7 @@ export function WorkTimePage() {
   })
 
   const [employees, setEmployees] = useState<LookupItem[]>([])
+  const employeeNameById = useMemo(() => new Map(employees.map((x) => [x.id, x.name])), [employees])
   const [open, setOpen] = useState(false)
   const [editing, setEditing] = useState<WorkTime | null>(null)
   const [form, setForm] = useState<UpsertWorkTime>(emptyForm)
@@ -181,7 +183,16 @@ export function WorkTimePage() {
                 data.content.map((w) => (
                   <tr key={w.id}>
                     <td>{w.id}</td>
-                    <td>{w.nhanVienId}</td>
+                    <td>
+                      {employeeNameById.get(w.nhanVienId) ? (
+                        <>
+                          <span style={{ fontWeight: 800 }}>{employeeNameById.get(w.nhanVienId)}</span>
+                          <span className="muted"> (ID: {w.nhanVienId})</span>
+                        </>
+                      ) : (
+                        <span>{w.nhanVienId}</span>
+                      )}
+                    </td>
                     <td style={{ fontWeight: 900 }}>{w.soNgayCong}</td>
                     <td>
                       <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
@@ -228,20 +239,13 @@ export function WorkTimePage() {
                   <label className="muted" style={{ fontSize: 13 }}>
                     Nhân viên
                   </label>
-                  <select
-                    className="input"
-                    value={form.nhanVienId || ''}
-                    onChange={(e) => setForm((s) => ({ ...s, nhanVienId: Number(e.target.value) }))}
-                  >
-                    <option value="" disabled>
-                      Chọn nhân viên...
-                    </option>
-                    {employees.map((it) => (
-                      <option key={it.id} value={it.id}>
-                        {it.name} (ID: {it.id})
-                      </option>
-                    ))}
-                  </select>
+                  <Combobox
+                    items={employees}
+                    valueId={form.nhanVienId || null}
+                    onChange={(v) => setForm((s) => ({ ...s, nhanVienId: v ?? 0 }))}
+                    placeholder="Gõ tên nhân viên để tìm..."
+                    emptyText="Không tìm thấy nhân viên"
+                  />
                 </div>
                 <div className="stack8" style={{ flex: '1 1 220px' }}>
                   <label className="muted" style={{ fontSize: 13 }}>

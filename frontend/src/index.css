@@ -163,6 +163,7 @@ code {
   display: grid;
   grid-template-rows: auto 1fr auto;
   gap: 14px;
+  min-height: 0;
 }
 
 .sidebar::before {
@@ -207,6 +208,8 @@ code {
   overflow-y: auto;
   overscroll-behavior: contain;
   padding-right: 6px;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-gutter: stable;
 }
 
 .navItem {
@@ -341,6 +344,64 @@ code {
   background: rgba(255, 255, 255, 0.06);
   font-size: 12px;
   color: rgba(255, 255, 255, 0.86);
+}
+
+/* Combobox */
+.comboRoot {
+  position: relative;
+  width: 100%;
+}
+
+.comboMenu {
+  position: absolute;
+  z-index: 40;
+  left: 0;
+  right: 0;
+  top: calc(100% + 6px);
+  max-height: 280px;
+  overflow: auto;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(11, 16, 32, 0.96);
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.55);
+  padding: 6px;
+}
+
+.comboItem {
+  width: 100%;
+  text-align: left;
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  align-items: baseline;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text);
+  padding: 9px 10px;
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+.comboItem:hover,
+.comboItem[data-active='true'] {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(110, 231, 255, 0.22);
+}
+
+.comboItemName {
+  font-weight: 800;
+}
+
+.comboItemMeta {
+  color: var(--muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.comboEmpty {
+  padding: 10px 10px;
+  color: var(--muted);
+  font-size: 13px;
 }
 
 /* Toast */

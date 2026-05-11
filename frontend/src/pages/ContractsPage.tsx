@@ -3,6 +3,7 @@ import type { Contract, UpsertContract } from '../lib/contractsApi'
 import { createContract, deleteContract, listContracts, updateContract } from '../lib/contractsApi'
 import { getLookup, type LookupItem } from '../lib/lookupsApi'
 import { useToast } from '../components/toast'
+import { Combobox } from '../components/Combobox'
 
 function toDatetimeLocal(value?: string | null): string {
   if (!value) return ''
@@ -37,6 +38,7 @@ export function ContractsPage() {
   })
 
   const [employees, setEmployees] = useState<LookupItem[]>([])
+  const employeeNameById = useMemo(() => new Map(employees.map((x) => [x.id, x.name])), [employees])
   const [open, setOpen] = useState(false)
   const [editing, setEditing] = useState<Contract | null>(null)
   const [form, setForm] = useState<UpsertContract>(emptyForm)
@@ -230,7 +232,16 @@ export function ContractsPage() {
                   <tr key={c.id}>
                     <td>{c.id}</td>
                     <td style={{ fontWeight: 900 }}>{c.maHopDong}</td>
-                    <td>{c.nhanVienId}</td>
+                    <td>
+                      {employeeNameById.get(c.nhanVienId) ? (
+                        <>
+                          <span style={{ fontWeight: 800 }}>{employeeNameById.get(c.nhanVienId)}</span>
+                          <span className="muted"> (ID: {c.nhanVienId})</span>
+                        </>
+                      ) : (
+                        <span>{c.nhanVienId}</span>
+                      )}
+                    </td>
                     <td>{toDatetimeLocal(c.ngayKy)}</td>
                     <td>{toDatetimeLocal(c.ngayVaoLam)}</td>
                     <td>{toDatetimeLocal(c.ngayKetThuc)}</td>
@@ -279,20 +290,13 @@ export function ContractsPage() {
                   <label className="muted" style={{ fontSize: 13 }}>
                     Nhân viên
                   </label>
-                  <select
-                    className="input"
-                    value={form.nhanVienId || ''}
-                    onChange={(e) => setForm((s) => ({ ...s, nhanVienId: Number(e.target.value) }))}
-                  >
-                    <option value="" disabled>
-                      Chọn nhân viên...
-                    </option>
-                    {employees.map((it) => (
-                      <option key={it.id} value={it.id}>
-                        {it.name} (ID: {it.id})
-                      </option>
-                    ))}
-                  </select>
+                  <Combobox
+                    items={employees}
+                    valueId={form.nhanVienId || null}
+                    onChange={(v) => setForm((s) => ({ ...s, nhanVienId: v ?? 0 }))}
+                    placeholder="Gõ tên nhân viên để tìm..."
+                    emptyText="Không tìm thấy nhân viên"
+                  />
                 </div>
               </div>
 

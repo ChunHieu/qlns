@@ -3,6 +3,7 @@ import type { Payroll, UpsertPayroll } from '../lib/payrollApi'
 import { createPayroll, deletePayroll, listPayroll, updatePayroll } from '../lib/payrollApi'
 import { useToast } from '../components/toast'
 import { getLookup, type LookupItem } from '../lib/lookupsApi'
+import { Combobox } from '../components/Combobox'
 
 const emptyForm: UpsertPayroll = {
   nhanVienId: 0,
@@ -59,6 +60,8 @@ export function PayrollPage() {
     khenthuong: [],
     khoantru: [],
   })
+
+  const employeeNameById = useMemo(() => new Map(lookups.nhanvien.map((x) => [x.id, x.name])), [lookups.nhanvien])
 
   const [open, setOpen] = useState(false)
   const [editing, setEditing] = useState<Payroll | null>(null)
@@ -252,7 +255,16 @@ export function PayrollPage() {
                 data.content.map((p) => (
                   <tr key={p.id}>
                     <td>{p.id}</td>
-                    <td>{p.nhanVienId}</td>
+                    <td>
+                      {employeeNameById.get(p.nhanVienId) ? (
+                        <>
+                          <span style={{ fontWeight: 800 }}>{employeeNameById.get(p.nhanVienId)}</span>
+                          <span className="muted"> (ID: {p.nhanVienId})</span>
+                        </>
+                      ) : (
+                        <span>{p.nhanVienId}</span>
+                      )}
+                    </td>
                     <td style={{ fontWeight: 900 }}>{Number(p.tongThuNhap).toLocaleString('vi-VN')}</td>
                     <td>{String(p.ngayThanhToan)}</td>
                     <td>{p.phuongThucThanhToan}</td>
@@ -301,77 +313,49 @@ export function PayrollPage() {
                   <label className="muted" style={{ fontSize: 13 }}>
                     NhanVienID
                   </label>
-                  <select
-                    className="input"
-                    value={form.nhanVienId || ''}
-                    onChange={(e) => setForm((s) => ({ ...s, nhanVienId: Number(e.target.value) }))}
-                  >
-                    <option value="" disabled>
-                      Chọn nhân viên...
-                    </option>
-                    {lookups.nhanvien.map((it) => (
-                      <option key={it.id} value={it.id}>
-                        {it.name} (ID: {it.id})
-                      </option>
-                    ))}
-                  </select>
+                  <Combobox
+                    items={lookups.nhanvien}
+                    valueId={form.nhanVienId || null}
+                    onChange={(v) => setForm((s) => ({ ...s, nhanVienId: v ?? 0 }))}
+                    placeholder="Gõ tên nhân viên..."
+                    emptyText="Không tìm thấy nhân viên"
+                  />
                 </div>
                 <div className="stack8" style={{ flex: '1 1 160px' }}>
                   <label className="muted" style={{ fontSize: 13 }}>
                     ChucVuID
                   </label>
-                  <select
-                    className="input"
-                    value={form.chucVuId || ''}
-                    onChange={(e) => setForm((s) => ({ ...s, chucVuId: Number(e.target.value) }))}
-                  >
-                    <option value="" disabled>
-                      Chọn chức vụ...
-                    </option>
-                    {lookups.chucvu.map((it) => (
-                      <option key={it.id} value={it.id}>
-                        {it.name} (ID: {it.id})
-                      </option>
-                    ))}
-                  </select>
+                  <Combobox
+                    items={lookups.chucvu}
+                    valueId={form.chucVuId || null}
+                    onChange={(v) => setForm((s) => ({ ...s, chucVuId: v ?? 0 }))}
+                    placeholder="Gõ tên chức vụ..."
+                    emptyText="Không tìm thấy chức vụ"
+                  />
                 </div>
                 <div className="stack8" style={{ flex: '1 1 180px' }}>
                   <label className="muted" style={{ fontSize: 13 }}>
                     ThoiGianLamViecID
                   </label>
-                  <select
-                    className="input"
-                    value={form.thoiGianLamViecId || ''}
-                    onChange={(e) => setForm((s) => ({ ...s, thoiGianLamViecId: Number(e.target.value) }))}
-                  >
-                    <option value="" disabled>
-                      Chọn số ngày công...
-                    </option>
-                    {lookups.thoigianlamviec.map((it) => (
-                      <option key={it.id} value={it.id}>
-                        {it.name} ngày (ID: {it.id})
-                      </option>
-                    ))}
-                  </select>
+                  <Combobox
+                    items={lookups.thoigianlamviec}
+                    valueId={form.thoiGianLamViecId || null}
+                    onChange={(v) => setForm((s) => ({ ...s, thoiGianLamViecId: v ?? 0 }))}
+                    placeholder="Gõ để tìm số ngày công..."
+                    emptyText="Không tìm thấy dữ liệu"
+                  />
                 </div>
                 <div className="stack8" style={{ flex: '1 1 180px' }}>
                   <label className="muted" style={{ fontSize: 13 }}>
                     LuongCoBanID
                   </label>
-                  <select
-                    className="input"
-                    value={form.luongCoBanId || ''}
-                    onChange={(e) => setForm((s) => ({ ...s, luongCoBanId: Number(e.target.value) }))}
-                  >
-                    <option value="" disabled>
-                      Chọn lương cơ bản...
-                    </option>
-                    {lookups.luongcoban.map((it) => (
-                      <option key={it.id} value={it.id}>
-                        {it.name} (ID: {it.id})
-                      </option>
-                    ))}
-                  </select>
+                  <Combobox
+                    items={lookups.luongcoban}
+                    valueId={form.luongCoBanId || null}
+                    onChange={(v) => setForm((s) => ({ ...s, luongCoBanId: v ?? 0 }))}
+                    placeholder="Gõ để tìm lương cơ bản..."
+                    emptyText="Không tìm thấy dữ liệu"
+                  />
                 </div>
               </div>
 
@@ -380,58 +364,37 @@ export function PayrollPage() {
                   <label className="muted" style={{ fontSize: 13 }}>
                     PhuCapID
                   </label>
-                  <select
-                    className="input"
-                    value={form.phuCapId || ''}
-                    onChange={(e) => setForm((s) => ({ ...s, phuCapId: Number(e.target.value) }))}
-                  >
-                    <option value="" disabled>
-                      Chọn phụ cấp...
-                    </option>
-                    {lookups.phucap.map((it) => (
-                      <option key={it.id} value={it.id}>
-                        {it.name} (ID: {it.id})
-                      </option>
-                    ))}
-                  </select>
+                  <Combobox
+                    items={lookups.phucap}
+                    valueId={form.phuCapId || null}
+                    onChange={(v) => setForm((s) => ({ ...s, phuCapId: v ?? 0 }))}
+                    placeholder="Gõ để tìm phụ cấp..."
+                    emptyText="Không tìm thấy dữ liệu"
+                  />
                 </div>
                 <div className="stack8" style={{ flex: '1 1 160px' }}>
                   <label className="muted" style={{ fontSize: 13 }}>
                     KhenThuongID
                   </label>
-                  <select
-                    className="input"
-                    value={form.khenThuongId || ''}
-                    onChange={(e) => setForm((s) => ({ ...s, khenThuongId: Number(e.target.value) }))}
-                  >
-                    <option value="" disabled>
-                      Chọn khen thưởng...
-                    </option>
-                    {lookups.khenthuong.map((it) => (
-                      <option key={it.id} value={it.id}>
-                        {it.name} (ID: {it.id})
-                      </option>
-                    ))}
-                  </select>
+                  <Combobox
+                    items={lookups.khenthuong}
+                    valueId={form.khenThuongId || null}
+                    onChange={(v) => setForm((s) => ({ ...s, khenThuongId: v ?? 0 }))}
+                    placeholder="Gõ để tìm khen thưởng..."
+                    emptyText="Không tìm thấy dữ liệu"
+                  />
                 </div>
                 <div className="stack8" style={{ flex: '1 1 160px' }}>
                   <label className="muted" style={{ fontSize: 13 }}>
                     KhoanTruID
                   </label>
-                  <select
-                    className="input"
-                    value={form.khoanTruId || ''}
-                    onChange={(e) => setForm((s) => ({ ...s, khoanTruId: Number(e.target.value) }))}
-                  >
-                    <option value="" disabled>
-                      Chọn khoản trừ...
-                    </option>
-                    {lookups.khoantru.map((it) => (
-                      <option key={it.id} value={it.id}>
-                        {it.name} (ID: {it.id})
-                      </option>
-                    ))}
-                  </select>
+                  <Combobox
+                    items={lookups.khoantru}
+                    valueId={form.khoanTruId || null}
+                    onChange={(v) => setForm((s) => ({ ...s, khoanTruId: v ?? 0 }))}
+                    placeholder="Gõ để tìm khoản trừ..."
+                    emptyText="Không tìm thấy dữ liệu"
+                  />
                 </div>
               </div>
 

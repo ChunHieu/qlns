@@ -3,6 +3,7 @@ import type { CreateIdentityUser, IdentityUser, UpdateIdentityUser } from '../li
 import { createIdentityUser, deleteIdentityUser, listIdentityUsers, updateIdentityUser } from '../lib/identityUsersApi'
 import { getLookup, type LookupItem } from '../lib/lookupsApi'
 import { useToast } from '../components/toast'
+import { Combobox } from '../components/Combobox'
 
 const emptyCreate: CreateIdentityUser = {
   nhanVienId: 0,
@@ -71,6 +72,12 @@ export function AdminUsersPage() {
       }
     })()
   }, [toast])
+
+  const employeeNameById = useMemo(() => {
+    const m = new Map<number, string>()
+    for (const it of employees) m.set(it.id, it.name)
+    return m
+  }, [employees])
 
   const canPrev = useMemo(() => page > 0, [page])
   const canNext = useMemo(() => page + 1 < (data.totalPages || 0), [page, data.totalPages])
@@ -222,7 +229,16 @@ export function AdminUsersPage() {
                   <tr key={u.id}>
                     <td>{u.id}</td>
                     <td style={{ fontWeight: 900 }}>{u.tenDangNhap}</td>
-                    <td>{u.nhanVienId}</td>
+                    <td>
+                      {employeeNameById.get(u.nhanVienId) ? (
+                        <>
+                          <span style={{ fontWeight: 800 }}>{employeeNameById.get(u.nhanVienId)}</span>
+                          <span className="muted"> (ID: {u.nhanVienId})</span>
+                        </>
+                      ) : (
+                        <span>{u.nhanVienId}</span>
+                      )}
+                    </td>
                     <td>{u.quyen}</td>
                     <td>{u.emailId ?? ''}</td>
                     <td>{u.sdtId ?? ''}</td>
@@ -271,24 +287,17 @@ export function AdminUsersPage() {
                   <label className="muted" style={{ fontSize: 13 }}>
                     Nhân viên
                   </label>
-                  <select
-                    className="input"
-                    value={(editing ? updateForm.nhanVienId : createForm.nhanVienId) || ''}
-                    onChange={(e) => {
-                      const v = Number(e.target.value)
-                      if (editing) setUpdateForm((s) => ({ ...s, nhanVienId: v }))
-                      else setCreateForm((s) => ({ ...s, nhanVienId: v }))
+                  <Combobox
+                    items={employees}
+                    valueId={(editing ? updateForm.nhanVienId : createForm.nhanVienId) || null}
+                    onChange={(v) => {
+                      const id = v ?? 0
+                      if (editing) setUpdateForm((s) => ({ ...s, nhanVienId: id }))
+                      else setCreateForm((s) => ({ ...s, nhanVienId: id }))
                     }}
-                  >
-                    <option value="" disabled>
-                      Chọn nhân viên...
-                    </option>
-                    {employees.map((it) => (
-                      <option key={it.id} value={it.id}>
-                        {it.name} (ID: {it.id})
-                      </option>
-                    ))}
-                  </select>
+                    placeholder="Gõ tên nhân viên để tìm..."
+                    emptyText="Không tìm thấy nhân viên"
+                  />
                 </div>
                 <div className="stack8" style={{ flex: '1 1 180px' }}>
                   <label className="muted" style={{ fontSize: 13 }}>

@@ -4,6 +4,7 @@ import { createEmployee, deleteEmployee, listEmployees, updateEmployee } from '.
 import type { LookupItem } from '../lib/lookupsApi'
 import { getLookup } from '../lib/lookupsApi'
 import { useToast } from '../components/toast'
+import { Combobox } from '../components/Combobox'
 
 function toDatetimeLocal(value?: string | null): string {
   if (!value) return ''
@@ -390,17 +391,13 @@ export function EmployeesPage() {
                       Phòng ban ID
                     </label>
                     {lookups.phongban.length ? (
-                      <select
-                        className="input"
-                        value={form.phongBanId}
-                        onChange={(e) => setForm((s) => ({ ...s, phongBanId: Number(e.target.value) }))}
-                      >
-                        {lookups.phongban.map((x) => (
-                          <option key={x.id} value={x.id}>
-                            {x.name}
-                          </option>
-                        ))}
-                      </select>
+                      <Combobox
+                        items={lookups.phongban}
+                        valueId={form.phongBanId || null}
+                        onChange={(v) => setForm((s) => ({ ...s, phongBanId: v ?? 0 }))}
+                        placeholder="Gõ tên phòng ban..."
+                        emptyText="Không tìm thấy phòng ban"
+                      />
                     ) : (
                       <input
                         className="input"
@@ -415,17 +412,13 @@ export function EmployeesPage() {
                       Chức vụ ID
                     </label>
                     {lookups.chucvu.length ? (
-                      <select
-                        className="input"
-                        value={form.chucVuId}
-                        onChange={(e) => setForm((s) => ({ ...s, chucVuId: Number(e.target.value) }))}
-                      >
-                        {lookups.chucvu.map((x) => (
-                          <option key={x.id} value={x.id}>
-                            {x.name}
-                          </option>
-                        ))}
-                      </select>
+                      <Combobox
+                        items={lookups.chucvu}
+                        valueId={form.chucVuId || null}
+                        onChange={(v) => setForm((s) => ({ ...s, chucVuId: v ?? 0 }))}
+                        placeholder="Gõ tên chức vụ..."
+                        emptyText="Không tìm thấy chức vụ"
+                      />
                     ) : (
                       <input
                         className="input"
@@ -463,17 +456,13 @@ export function EmployeesPage() {
                       Dân tộc ID
                     </label>
                     {lookups.dantoc.length ? (
-                      <select
-                        className="input"
-                        value={form.danTocId}
-                        onChange={(e) => setForm((s) => ({ ...s, danTocId: Number(e.target.value) }))}
-                      >
-                        {lookups.dantoc.map((x) => (
-                          <option key={x.id} value={x.id}>
-                            {x.name}
-                          </option>
-                        ))}
-                      </select>
+                      <Combobox
+                        items={lookups.dantoc}
+                        valueId={form.danTocId || null}
+                        onChange={(v) => setForm((s) => ({ ...s, danTocId: v ?? 0 }))}
+                        placeholder="Gõ tên dân tộc..."
+                        emptyText="Không tìm thấy dân tộc"
+                      />
                     ) : (
                       <input
                         className="input"
@@ -488,17 +477,13 @@ export function EmployeesPage() {
                       Trình độ ID
                     </label>
                     {lookups.trinhdo.length ? (
-                      <select
-                        className="input"
-                        value={form.trinhDoId}
-                        onChange={(e) => setForm((s) => ({ ...s, trinhDoId: Number(e.target.value) }))}
-                      >
-                        {lookups.trinhdo.map((x) => (
-                          <option key={x.id} value={x.id}>
-                            {x.name}
-                          </option>
-                        ))}
-                      </select>
+                      <Combobox
+                        items={lookups.trinhdo}
+                        valueId={form.trinhDoId || null}
+                        onChange={(v) => setForm((s) => ({ ...s, trinhDoId: v ?? 0 }))}
+                        placeholder="Gõ tên trình độ..."
+                        emptyText="Không tìm thấy trình độ"
+                      />
                     ) : (
                       <input
                         className="input"
@@ -516,17 +501,13 @@ export function EmployeesPage() {
                       Bằng cấp ID
                     </label>
                     {lookups.bangcap.length ? (
-                      <select
-                        className="input"
-                        value={form.bangCapId}
-                        onChange={(e) => setForm((s) => ({ ...s, bangCapId: Number(e.target.value) }))}
-                      >
-                        {lookups.bangcap.map((x) => (
-                          <option key={x.id} value={x.id}>
-                            {x.name}
-                          </option>
-                        ))}
-                      </select>
+                      <Combobox
+                        items={lookups.bangcap}
+                        valueId={form.bangCapId || null}
+                        onChange={(v) => setForm((s) => ({ ...s, bangCapId: v ?? 0 }))}
+                        placeholder="Gõ tên bằng cấp..."
+                        emptyText="Không tìm thấy bằng cấp"
+                      />
                     ) : (
                       <input
                         className="input"
@@ -541,17 +522,13 @@ export function EmployeesPage() {
                       Chuyên môn ID
                     </label>
                     {lookups.chuyenmon.length ? (
-                      <select
-                        className="input"
-                        value={form.chuyenMonId}
-                        onChange={(e) => setForm((s) => ({ ...s, chuyenMonId: Number(e.target.value) }))}
-                      >
-                        {lookups.chuyenmon.map((x) => (
-                          <option key={x.id} value={x.id}>
-                            {x.name}
-                          </option>
-                        ))}
-                      </select>
+                      <Combobox
+                        items={lookups.chuyenmon}
+                        valueId={form.chuyenMonId || null}
+                        onChange={(v) => setForm((s) => ({ ...s, chuyenMonId: v ?? 0 }))}
+                        placeholder="Gõ tên chuyên môn..."
+                        emptyText="Không tìm thấy chuyên môn"
+                      />
                     ) : (
                       <input
                         className="input"
@@ -569,17 +546,13 @@ export function EmployeesPage() {
                       Quốc tịch ID
                     </label>
                     {lookups.quoctich.length ? (
-                      <select
-                        className="input"
-                        value={form.quocTichId}
-                        onChange={(e) => setForm((s) => ({ ...s, quocTichId: Number(e.target.value) }))}
-                      >
-                        {lookups.quoctich.map((x) => (
-                          <option key={x.id} value={x.id}>
-                            {x.name}
-                          </option>
-                        ))}
-                      </select>
+                      <Combobox
+                        items={lookups.quoctich}
+                        valueId={form.quocTichId || null}
+                        onChange={(v) => setForm((s) => ({ ...s, quocTichId: v ?? 0 }))}
+                        placeholder="Gõ tên quốc tịch..."
+                        emptyText="Không tìm thấy quốc tịch"
+                      />
                     ) : (
                       <input
                         className="input"
@@ -594,17 +567,13 @@ export function EmployeesPage() {
                       Tôn giáo ID
                     </label>
                     {lookups.tongiao.length ? (
-                      <select
-                        className="input"
-                        value={form.tonGiaoId}
-                        onChange={(e) => setForm((s) => ({ ...s, tonGiaoId: Number(e.target.value) }))}
-                      >
-                        {lookups.tongiao.map((x) => (
-                          <option key={x.id} value={x.id}>
-                            {x.name}
-                          </option>
-                        ))}
-                      </select>
+                      <Combobox
+                        items={lookups.tongiao}
+                        valueId={form.tonGiaoId || null}
+                        onChange={(v) => setForm((s) => ({ ...s, tonGiaoId: v ?? 0 }))}
+                        placeholder="Gõ tên tôn giáo..."
+                        emptyText="Không tìm thấy tôn giáo"
+                      />
                     ) : (
                       <input
                         className="input"

@@ -160,7 +160,7 @@ export default function App() {
         <Route
           path="admin/users"
           element={
-            <RequireRole allow={['ADMIN']}>
+            <RequireRole allow={['ADMIN', 'MANAGER']}>
               <AdminUsersPage />
             </RequireRole>
           }

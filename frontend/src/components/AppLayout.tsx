@@ -133,7 +133,7 @@ export function AppLayout() {
                   <NavLink className={({ isActive }) => `navItem navItemSmall ${isActive ? 'active' : ''}`} to="/hrm/work-time">
                     Thời gian làm việc
                   </NavLink>
-                  {role === 'ADMIN' ? (
+                  {role === 'ADMIN' || role === 'MANAGER' ? (
                     <NavLink className={({ isActive }) => `navItem navItemSmall ${isActive ? 'active' : ''}`} to="/admin/users">
                       Tài khoản người dùng
                     </NavLink>
