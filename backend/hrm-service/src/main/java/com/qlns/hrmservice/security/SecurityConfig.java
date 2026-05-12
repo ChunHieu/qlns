@@ -18,6 +18,7 @@ public class SecurityConfig {
         .and()
         .authorizeRequests()
         .antMatchers("/actuator/**", "/ping").permitAll()
+        .antMatchers("/work-history/**").authenticated()
         .anyRequest().authenticated();
 
     http.addFilterBefore(gatewayHeaderAuthFilter, UsernamePasswordAuthenticationFilter.class);

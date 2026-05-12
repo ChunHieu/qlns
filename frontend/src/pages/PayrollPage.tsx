@@ -4,6 +4,7 @@ import { createPayroll, deletePayroll, listPayroll, updatePayroll } from '../lib
 import { useToast } from '../components/toast'
 import { getLookup, type LookupItem } from '../lib/lookupsApi'
 import { Combobox } from '../components/Combobox'
+import { exportToExcel } from '../lib/excelExport'
 
 const emptyForm: UpsertPayroll = {
   nhanVienId: 0,
@@ -133,6 +134,23 @@ export function PayrollPage() {
     setOpen(true)
   }
 
+  function handleExport() {
+    if (data.content.length === 0) {
+      toast.info('Thông báo', 'Không có dữ liệu để xuất.')
+      return
+    }
+    const exportData = data.content.map((p) => ({
+      ID: p.id,
+      'Nhân viên': employeeNameById.get(p.nhanVienId) || `ID: ${p.nhanVienId}`,
+      'Tổng thu nhập': p.tongThuNhap,
+      'Ngày thanh toán': p.ngayThanhToan,
+      'Phương thức': p.phuongThucThanhToan,
+      'Ghi chú': `Chức vụ ID: ${p.chucVuId}`,
+    }))
+    exportToExcel(exportData, `Bang_Luong_HRM_${new Date().getTime()}`, 'BangLuong')
+    toast.success('Thành công', 'File Excel đã được tải xuống.')
+  }
+
   async function onSave() {
     setSaving(true)
     setError(null)
@@ -179,6 +197,9 @@ export function PayrollPage() {
           </div>
         </div>
         <div className="row" style={{ gap: 10 }}>
+          <button className="btn" onClick={handleExport} title="Xuất dữ liệu hiện tại ra Excel">
+            Xuất Excel
+          </button>
           <button className="btn" onClick={load} disabled={loading}>
             {loading ? 'Đang tải...' : 'Tải lại'}
           </button>

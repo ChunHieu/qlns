@@ -428,6 +428,25 @@ CREATE TABLE IF NOT EXISTS `__efmigrationshistory` (
 REPLACE INTO `__efmigrationshistory` (`MigrationId`, `ProductVersion`) VALUES
 	('20240421123208_KhoiTaoCSDL', '6.0.28');
 
+-- Dumping structure for table qlns.quatrinhcongtac
+CREATE TABLE IF NOT EXISTS `quatrinhcongtac` (
+  `ID` int NOT NULL AUTO_INCREMENT,
+  `NhanVienID` int NOT NULL,
+  `TuNgay` datetime(6) NOT NULL,
+  `DenNgay` datetime(6) DEFAULT NULL,
+  `ChucVuID` int NOT NULL,
+  `PhongBanID` int NOT NULL,
+  `DiaDiem` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `MoTa` longtext COLLATE utf8mb4_unicode_ci,
+  PRIMARY KEY (`ID`),
+  KEY `IX_WorkHistory_NhanVienID` (`NhanVienID`),
+  KEY `IX_WorkHistory_ChucVuID` (`ChucVuID`),
+  KEY `IX_WorkHistory_PhongBanID` (`PhongBanID`),
+  CONSTRAINT `FK_WorkHistory_NhanVien_NhanVienID` FOREIGN KEY (`NhanVienID`) REFERENCES `nhanvien` (`ID`) ON DELETE CASCADE,
+  CONSTRAINT `FK_WorkHistory_ChucVu_ChucVuID` FOREIGN KEY (`ChucVuID`) REFERENCES `chucvu` (`ID`),
+  CONSTRAINT `FK_WorkHistory_PhongBan_PhongBanID` FOREIGN KEY (`PhongBanID`) REFERENCES `phongban` (`ID`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 /*!40103 SET TIME_ZONE=IFNULL(@OLD_TIME_ZONE, 'system') */;
 /*!40101 SET SQL_MODE=IFNULL(@OLD_SQL_MODE, '') */;
 /*!40014 SET FOREIGN_KEY_CHECKS=IFNULL(@OLD_FOREIGN_KEY_CHECKS, 1) */;

@@ -5,17 +5,18 @@ import type { LookupItem } from '../lib/lookupsApi'
 import { getLookup } from '../lib/lookupsApi'
 import { useToast } from '../components/toast'
 import { Combobox } from '../components/Combobox'
+import { listWorkHistory, type WorkHistory } from '../lib/workHistoryApi'
 
 function toDatetimeLocal(value?: string | null): string {
   if (!value) return ''
   // expects ISO string, output yyyy-MM-ddTHH:mm
-  return value.slice(0, 16)
+  return value.slice(0, 10)
 }
 
 function fromDatetimeLocal(value: string): string {
   // Convert yyyy-MM-ddTHH:mm -> yyyy-MM-ddTHH:mm:00
   if (!value) return ''
-  return value.length === 16 ? `${value}:00` : value
+  return value.length === 10 ? `${value}T00:00:00` : value
 }
 
 const emptyForm: UpsertEmployee = {
@@ -58,6 +59,12 @@ export function EmployeesPage() {
   const [editing, setEditing] = useState<Employee | null>(null)
   const [form, setForm] = useState<UpsertEmployee>(emptyForm)
   const [saving, setSaving] = useState(false)
+
+  // Work History Popup
+  const [historyOpen, setHistoryOpen] = useState(false)
+  const [viewingEmployee, setViewingEmployee] = useState<Employee | null>(null)
+  const [historyData, setHistoryData] = useState<WorkHistory[]>([])
+  const [historyLoading, setHistoryLoading] = useState(false)
 
   const [lookups, setLookups] = useState<{
     dantoc: LookupItem[]
@@ -139,6 +146,20 @@ export function EmployeesPage() {
     setEditing(e)
     setForm({ ...e })
     setOpen(true)
+  }
+
+  async function viewHistory(e: Employee) {
+    setViewingEmployee(e)
+    setHistoryOpen(true)
+    setHistoryLoading(true)
+    try {
+      const res = await listWorkHistory({ employeeId: e.id, size: 100 })
+      setHistoryData(res.content)
+    } catch (err) {
+      toast.error('Lỗi', 'Không thể tải quá trình công tác')
+    } finally {
+      setHistoryLoading(false)
+    }
   }
 
   async function onSave() {
@@ -266,7 +287,21 @@ export function EmployeesPage() {
                   <tr key={e.id}>
                     <td>{e.id}</td>
                     <td>{e.maNv}</td>
-                    <td style={{ fontWeight: 800 }}>{e.tenNv}</td>
+                    <td style={{ fontWeight: 800 }}>
+                      <span
+                        onClick={() => viewHistory(e)}
+                        style={{
+                          color: 'var(--primary)',
+                          textDecoration: 'underline',
+                          textUnderlineOffset: '4px',
+                          textDecorationColor: 'rgba(110, 231, 255, 0.3)',
+                          cursor: 'pointer'
+                        }}
+                        title={`Xem quá trình công tác của ${e.tenNv}`}
+                      >
+                        {e.tenNv}
+                      </span>
+                    </td>
                     <td>{e.email}</td>
                     <td>{e.sdt}</td>
                     <td>{phongBanNameById.get(e.phongBanId) ?? e.phongBanId}</td>
@@ -288,6 +323,57 @@ export function EmployeesPage() {
           </table>
         </div>
       </div>
+
+      {historyOpen && viewingEmployee ? (
+        <div className="modalOverlay" onMouseDown={() => setHistoryOpen(false)}>
+          <div className="card modalCard" style={{ maxWidth: 1000, width: '90%' }} onMouseDown={(e) => e.stopPropagation()}>
+            <div className="row spaceBetween" style={{ marginBottom: 16 }}>
+              <div style={{ fontWeight: 900, fontSize: 20 }}>
+                Quá trình công tác: {viewingEmployee.tenNv}
+              </div>
+              <button className="btn" onClick={() => setHistoryOpen(false)}>Đóng</button>
+            </div>
+
+            <div style={{ maxHeight: '70vh', overflow: 'auto' }}>
+              {historyLoading ? (
+                <div className="muted" style={{ padding: 20 }}>Đang tải dữ liệu...</div>
+              ) : (
+                <table className="table">
+                  <thead>
+                    <tr>
+                      <th>Thời gian</th>
+                      <th>Chức vụ</th>
+                      <th>Phòng ban</th>
+                      <th>Địa điểm</th>
+                      <th>Mô tả</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {historyData.length === 0 ? (
+                      <tr>
+                        <td colSpan={5} className="muted">Chưa có dữ liệu quá trình công tác</td>
+                      </tr>
+                    ) : (
+                      historyData.map(h => (
+                        <tr key={h.id}>
+                          <td>
+                            <div>Từ: {new Date(h.tuNgay).toLocaleDateString('vi-VN')}</div>
+                            {h.denNgay && <div>Đến: {new Date(h.denNgay).toLocaleDateString('vi-VN')}</div>}
+                          </td>
+                          <td>{chucVuNameById.get(h.chucVuId) || h.chucVuId}</td>
+                          <td>{phongBanNameById.get(h.phongBanId) || h.phongBanId}</td>
+                          <td style={{ fontWeight: 600 }}>{h.diaDiem}</td>
+                          <td style={{ fontSize: 13 }}>{h.moTa}</td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              )}
+            </div>
+          </div>
+        </div>
+      ) : null}
 
       {open ? (
         <div className="modalOverlay" onMouseDown={() => !saving && setOpen(false)}>

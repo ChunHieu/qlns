@@ -27,6 +27,8 @@ import { RewardsPage } from './pages/RewardsPage.tsx'
 import { WorkTimePage } from './pages/WorkTimePage.tsx'
 import { AdminUsersPage } from './pages/AdminUsersPage.tsx'
 
+import { WorkHistoryPage } from './pages/WorkHistoryPage.tsx'
+
 export default function App() {
   return (
     <Routes>
@@ -178,6 +180,14 @@ export default function App() {
           element={
             <RequireRole allow={['ADMIN', 'MANAGER']}>
               <BusinessTripsPage />
+            </RequireRole>
+          }
+        />
+        <Route
+          path="hrm/work-history"
+          element={
+            <RequireRole allow={['ADMIN', 'MANAGER']}>
+              <WorkHistoryPage />
             </RequireRole>
           }
         />

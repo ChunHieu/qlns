@@ -4,6 +4,7 @@ import { createBusinessTrip, deleteBusinessTrip, listBusinessTrips, updateBusine
 import { getLookup, type LookupItem } from '../lib/lookupsApi'
 import { useToast } from '../components/toast'
 import { Combobox } from '../components/Combobox'
+import { exportToExcel } from '../lib/excelExport'
 
 function toDatetimeLocal(value?: string | null): string {
   if (!value) return ''
@@ -106,6 +107,25 @@ export function BusinessTripsPage() {
     setOpen(true)
   }
 
+  function handleExport() {
+    if (data.content.length === 0) {
+      toast.info('Thông báo', 'Không có dữ liệu để xuất.')
+      return
+    }
+    const exportData = data.content.map((b) => ({
+      ID: b.id,
+      Mã: b.maCongTac,
+      'Nhân viên': employeeNameById.get(b.nhanVienId) || `ID: ${b.nhanVienId}`,
+      'Bắt đầu': b.ngayBatDau,
+      'Kết thúc': b.ngayKetThuc,
+      'Địa điểm': b.diaDiem,
+      'Mục đích': b.mucDich,
+      'Trạng thái': b.trangThai ? 'Đã hoàn thành' : 'Chưa hoàn thành',
+    }))
+    exportToExcel(exportData, `Lich_Cong_Tac_HRM_${new Date().getTime()}`, 'LichCongTac')
+    toast.success('Thành công', 'File Excel đã được tải xuống.')
+  }
+
   async function onSave() {
     setSaving(true)
     setError(null)
@@ -160,6 +180,9 @@ export function BusinessTripsPage() {
           </div>
         </div>
         <div className="row" style={{ gap: 10 }}>
+          <button className="btn" onClick={handleExport} title="Xuất dữ liệu hiện tại ra Excel">
+            Xuất Excel
+          </button>
           <button className="btn" onClick={load} disabled={loading}>
             {loading ? 'Đang tải...' : 'Tải lại'}
           </button>

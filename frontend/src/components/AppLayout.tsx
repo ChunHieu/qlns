@@ -17,6 +17,27 @@ function ChevronDown() {
   )
 }
 
+function IconLogo() {
+  return (
+    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path
+        d="M13 2L3 14H12L11 22L21 10H12L13 2Z"
+        fill="url(#logo-grad)"
+        stroke="url(#logo-grad)"
+        strokeWidth="1"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <defs>
+        <linearGradient id="logo-grad" x1="3" y1="2" x2="21" y2="22" gradientUnits="userSpaceOnUse">
+          <stop stopColor="#A78BFA" />
+          <stop offset="1" stopColor="#6EE7FF" />
+        </linearGradient>
+      </defs>
+    </svg>
+  )
+}
+
 export function AppLayout() {
   const nav = useNavigate()
   const location = useLocation()
@@ -37,8 +58,8 @@ export function AppLayout() {
     <div className="appShell">
       <aside className="sidebar">
         <div className="sidebarBrand">
-          <div className="brandDot" />
-          <div style={{ fontWeight: 900, letterSpacing: 0.2 }}>QLNS</div>
+          <IconLogo />
+          <div style={{ fontWeight: 900, letterSpacing: 1, fontSize: 18, color: '#fff' }}>HRM PORTAL</div>
         </div>
 
         <nav className="sidebarNav">
@@ -127,6 +148,12 @@ export function AppLayout() {
               >
                 Lịch công tác
               </NavLink>
+              <NavLink
+                className={({ isActive }) => `navItem navItemSmall ${isActive ? 'active' : ''}`}
+                to="/hrm/work-history"
+              >
+                Quá trình công tác
+              </NavLink>
               <NavLink className={({ isActive }) => `navItem navItemSmall ${isActive ? 'active' : ''}`} to="/reports">
                 Thống kê
               </NavLink>
@@ -172,7 +199,7 @@ export function AppLayout() {
       <div className="appMain">
         <header className="topbar">
           <div className="topbarInner">
-            <div className="topbarTitle">Hệ thống quản lý nhân sự</div>
+            <div className="topbarTitle">Hệ thống Quản trị Nhân sự</div>
           </div>
         </header>
 
