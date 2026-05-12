@@ -40,6 +40,13 @@ export function Combobox({
       if (!rootRef.current) return
       const t = e.target as Node | null
       if (t && rootRef.current.contains(t)) return
+
+      // Auto-select logic for mouse-out
+      if (open && query.trim() !== '' && filtered.length > 0) {
+        const it = filtered[highlight]
+        if (it) onChange(it.id)
+      }
+
       setOpen(false)
       setQuery('')
     }
@@ -62,6 +69,11 @@ export function Combobox({
   function handleBlur(e: React.FocusEvent) {
     // Check if focus is moving outside the component
     if (!rootRef.current?.contains(e.relatedTarget as Node)) {
+      // If the user was searching and there are matches, auto-select the highlighted one
+      if (open && query.trim() !== '' && filtered.length > 0) {
+        const it = filtered[highlight]
+        if (it) onChange(it.id)
+      }
       setOpen(false)
       setQuery('')
     }
