@@ -4,6 +4,7 @@ import { createIdentityUser, deleteIdentityUser, listIdentityUsers, updateIdenti
 import { getLookup, type LookupItem } from '../lib/lookupsApi'
 import { useToast } from '../components/toast'
 import { Combobox } from '../components/Combobox'
+import { getEmployee } from '../lib/employeesApi'
 
 const emptyCreate: CreateIdentityUser = {
   nhanVienId: 0,
@@ -330,10 +331,39 @@ export function AdminUsersPage() {
                   <Combobox
                     items={employees}
                     valueId={(editing ? updateForm.nhanVienId : createForm.nhanVienId) || null}
-                    onChange={(v) => {
+                    onChange={async (v) => {
                       const id = v ?? 0
-                      if (editing) setUpdateForm((s) => ({ ...s, nhanVienId: id }))
-                      else setCreateForm((s) => ({ ...s, nhanVienId: id }))
+                      if (editing) {
+                        setUpdateForm((s) => ({ ...s, nhanVienId: id }))
+                        if (id) {
+                          try {
+                            const emp = await getEmployee(id)
+                            setUpdateForm((s) => ({
+                              ...s,
+                              emailId: emp.email || s.emailId,
+                              sdtId: emp.sdt || s.sdtId,
+                              diaChiId: emp.diaChi || s.diaChiId,
+                            }))
+                          } catch (e) {
+                            console.error('Auto-fill failed', e)
+                          }
+                        }
+                      } else {
+                        setCreateForm((s) => ({ ...s, nhanVienId: id }))
+                        if (id) {
+                          try {
+                            const emp = await getEmployee(id)
+                            setCreateForm((s) => ({
+                              ...s,
+                              emailId: emp.email || '',
+                              sdtId: emp.sdt || '',
+                              diaChiId: emp.diaChi || '',
+                            }))
+                          } catch (e) {
+                            console.error('Auto-fill failed', e)
+                          }
+                        }
+                      }
                     }}
                     placeholder="Bấm vào đây, gõ tên nhân viên rồi chọn từ danh sách..."
                     emptyText="Không tìm thấy nhân viên"

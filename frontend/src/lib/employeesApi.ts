@@ -45,6 +45,11 @@ export async function listEmployees(params: {
   return res.data
 }
 
+export async function getEmployee(id: number): Promise<Employee> {
+  const res = await api.get<Employee>(`/hrm/employees/${id}`)
+  return res.data
+}
+
 export async function getNextEmployeeCode(): Promise<string> {
   const res = await api.get<NextCodeResponse>('/hrm/employees/next-code')
   return res.data.code
