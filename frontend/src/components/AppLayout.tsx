@@ -47,145 +47,111 @@ export function AppLayout() {
           </NavLink>
 
           {role === 'ADMIN' || role === 'MANAGER' ? (
-            <div className="navGroup">
-              <button
-                className="navGroupHeader"
-                data-open={manageOpen ? 'true' : 'false'}
-                onClick={() => setManageOpen((v) => !v)}
-                type="button"
+            <>
+              <div className="navSection">Quản lý</div>
+              <NavLink className={({ isActive }) => `navItem navItemSmall ${isActive ? 'active' : ''}`} to="/hrm/employees">
+                Danh sách nhân viên
+              </NavLink>
+              <NavLink className={({ isActive }) => `navItem navItemSmall ${isActive ? 'active' : ''}`} to="/hrm/departments">
+                Phòng ban
+              </NavLink>
+              <NavLink className={({ isActive }) => `navItem navItemSmall ${isActive ? 'active' : ''}`} to="/hrm/degrees">
+                Bằng cấp
+              </NavLink>
+              <NavLink className={({ isActive }) => `navItem navItemSmall ${isActive ? 'active' : ''}`} to="/hrm/positions">
+                Chức vụ
+              </NavLink>
+              <NavLink
+                className={({ isActive }) => `navItem navItemSmall ${isActive ? 'active' : ''}`}
+                to="/hrm/specializations"
               >
-                <span>Quản lý</span>
-                <ChevronDown />
-              </button>
-              {manageOpen ? (
-                <div className="navGroupBody">
-                  <NavLink className={({ isActive }) => `navItem navItemSmall ${isActive ? 'active' : ''}`} to="/hrm/employees">
-                    Danh sách nhân viên
-                  </NavLink>
-                  <NavLink className={({ isActive }) => `navItem navItemSmall ${isActive ? 'active' : ''}`} to="/hrm/departments">
-                    Phòng ban
-                  </NavLink>
-                  <NavLink className={({ isActive }) => `navItem navItemSmall ${isActive ? 'active' : ''}`} to="/hrm/degrees">
-                    Bằng cấp
-                  </NavLink>
-                  <NavLink className={({ isActive }) => `navItem navItemSmall ${isActive ? 'active' : ''}`} to="/hrm/positions">
-                    Chức vụ
-                  </NavLink>
-                  <NavLink
-                    className={({ isActive }) => `navItem navItemSmall ${isActive ? 'active' : ''}`}
-                    to="/hrm/specializations"
-                  >
-                    Chuyên môn
-                  </NavLink>
-                  <NavLink
-                    className={({ isActive }) => `navItem navItemSmall ${isActive ? 'active' : ''}`}
-                    to="/hrm/education-levels"
-                  >
-                    Trình độ
-                  </NavLink>
+                Chuyên môn
+              </NavLink>
+              <NavLink
+                className={({ isActive }) => `navItem navItemSmall ${isActive ? 'active' : ''}`}
+                to="/hrm/education-levels"
+              >
+                Trình độ
+              </NavLink>
 
-                  {role === 'ADMIN' || role === 'MANAGER' ? (
-                    <>
-                      <NavLink
-                        className={({ isActive }) => `navItem navItemSmall ${isActive ? 'active' : ''}`}
-                        to="/hrm/ethnicities"
-                      >
-                        Dân tộc
-                      </NavLink>
-                      <NavLink
-                        className={({ isActive }) => `navItem navItemSmall ${isActive ? 'active' : ''}`}
-                        to="/hrm/nationalities"
-                      >
-                        Quốc tịch
-                      </NavLink>
-                      <NavLink
-                        className={({ isActive }) => `navItem navItemSmall ${isActive ? 'active' : ''}`}
-                        to="/hrm/religions"
-                      >
-                        Tôn giáo
-                      </NavLink>
-                    </>
-                  ) : null}
+              <NavLink
+                className={({ isActive }) => `navItem navItemSmall ${isActive ? 'active' : ''}`}
+                to="/hrm/ethnicities"
+              >
+                Dân tộc
+              </NavLink>
+              <NavLink
+                className={({ isActive }) => `navItem navItemSmall ${isActive ? 'active' : ''}`}
+                to="/hrm/nationalities"
+              >
+                Quốc tịch
+              </NavLink>
+              <NavLink
+                className={({ isActive }) => `navItem navItemSmall ${isActive ? 'active' : ''}`}
+                to="/hrm/religions"
+              >
+                Tôn giáo
+              </NavLink>
 
-                  <NavLink className={({ isActive }) => `navItem navItemSmall ${isActive ? 'active' : ''}`} to="/hrm/payroll">
-                    Lương
-                  </NavLink>
-                  {role === 'ADMIN' || role === 'MANAGER' ? (
-                    <>
-                      <NavLink
-                        className={({ isActive }) => `navItem navItemSmall ${isActive ? 'active' : ''}`}
-                        to="/hrm/allowances"
-                      >
-                        Phụ cấp
-                      </NavLink>
-                      <NavLink
-                        className={({ isActive }) => `navItem navItemSmall ${isActive ? 'active' : ''}`}
-                        to="/hrm/deductions"
-                      >
-                        Khoản trừ
-                      </NavLink>
-                    </>
-                  ) : null}
+              <NavLink className={({ isActive }) => `navItem navItemSmall ${isActive ? 'active' : ''}`} to="/hrm/payroll">
+                Lương
+              </NavLink>
+              <NavLink
+                className={({ isActive }) => `navItem navItemSmall ${isActive ? 'active' : ''}`}
+                to="/hrm/allowances"
+              >
+                Phụ cấp
+              </NavLink>
+              <NavLink
+                className={({ isActive }) => `navItem navItemSmall ${isActive ? 'active' : ''}`}
+                to="/hrm/deductions"
+              >
+                Khoản trừ
+              </NavLink>
 
-                  <NavLink className={({ isActive }) => `navItem navItemSmall ${isActive ? 'active' : ''}`} to="/hrm/rewards">
-                    Khen thưởng
-                  </NavLink>
-                  <NavLink className={({ isActive }) => `navItem navItemSmall ${isActive ? 'active' : ''}`} to="/hrm/work-time">
-                    Thời gian làm việc
-                  </NavLink>
-                  {role === 'ADMIN' || role === 'MANAGER' ? (
-                    <NavLink className={({ isActive }) => `navItem navItemSmall ${isActive ? 'active' : ''}`} to="/admin/users">
-                      Tài khoản người dùng
-                    </NavLink>
-                  ) : null}
-                  <NavLink className={({ isActive }) => `navItem navItemSmall ${isActive ? 'active' : ''}`} to="/hrm/contracts">
-                    Hợp đồng
-                  </NavLink>
-                  <NavLink
-                    className={({ isActive }) => `navItem navItemSmall ${isActive ? 'active' : ''}`}
-                    to="/hrm/business-trips"
-                  >
-                    Lịch công tác
-                  </NavLink>
-                  <NavLink className={({ isActive }) => `navItem navItemSmall ${isActive ? 'active' : ''}`} to="/reports">
-                    Thống kê
-                  </NavLink>
-                </div>
-              ) : null}
-            </div>
+              <NavLink className={({ isActive }) => `navItem navItemSmall ${isActive ? 'active' : ''}`} to="/hrm/rewards">
+                Khen thưởng
+              </NavLink>
+              <NavLink className={({ isActive }) => `navItem navItemSmall ${isActive ? 'active' : ''}`} to="/hrm/work-time">
+                Thời gian làm việc
+              </NavLink>
+              <NavLink className={({ isActive }) => `navItem navItemSmall ${isActive ? 'active' : ''}`} to="/admin/users">
+                Tài khoản người dùng
+              </NavLink>
+              <NavLink className={({ isActive }) => `navItem navItemSmall ${isActive ? 'active' : ''}`} to="/hrm/contracts">
+                Hợp đồng
+              </NavLink>
+              <NavLink
+                className={({ isActive }) => `navItem navItemSmall ${isActive ? 'active' : ''}`}
+                to="/hrm/business-trips"
+              >
+                Lịch công tác
+              </NavLink>
+              <NavLink className={({ isActive }) => `navItem navItemSmall ${isActive ? 'active' : ''}`} to="/reports">
+                Thống kê
+              </NavLink>
+            </>
           ) : null}
 
           {role === 'USER' ? (
-            <div className="navGroup">
-              <button
-                className="navGroupHeader"
-                data-open={meOpen ? 'true' : 'false'}
-                onClick={() => setMeOpen((v) => !v)}
-                type="button"
+            <>
+              <div className="navSection">Cá nhân</div>
+              <NavLink className={({ isActive }) => `navItem navItemSmall ${isActive ? 'active' : ''}`} to="/me/profile">
+                Thông tin cá nhân
+              </NavLink>
+              <NavLink className={({ isActive }) => `navItem navItemSmall ${isActive ? 'active' : ''}`} to="/me/payroll">
+                Thông tin lương
+              </NavLink>
+              <NavLink
+                className={({ isActive }) => `navItem navItemSmall ${isActive ? 'active' : ''}`}
+                to="/me/business-trips"
               >
-                <span>Cá nhân</span>
-                <ChevronDown />
-              </button>
-              {meOpen ? (
-                <div className="navGroupBody">
-                  <NavLink className={({ isActive }) => `navItem navItemSmall ${isActive ? 'active' : ''}`} to="/me/profile">
-                    Thông tin cá nhân
-                  </NavLink>
-                  <NavLink className={({ isActive }) => `navItem navItemSmall ${isActive ? 'active' : ''}`} to="/me/payroll">
-                    Thông tin lương
-                  </NavLink>
-                  <NavLink
-                    className={({ isActive }) => `navItem navItemSmall ${isActive ? 'active' : ''}`}
-                    to="/me/business-trips"
-                  >
-                    Lịch công tác
-                  </NavLink>
-                  <NavLink className={({ isActive }) => `navItem navItemSmall ${isActive ? 'active' : ''}`} to="/me/account">
-                    Tài khoản
-                  </NavLink>
-                </div>
-              ) : null}
-            </div>
+                Lịch công tác
+              </NavLink>
+              <NavLink className={({ isActive }) => `navItem navItemSmall ${isActive ? 'active' : ''}`} to="/me/account">
+                Tài khoản
+              </NavLink>
+            </>
           ) : null}
         </nav>
 
