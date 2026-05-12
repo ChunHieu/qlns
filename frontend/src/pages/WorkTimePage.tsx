@@ -131,16 +131,18 @@ export function WorkTimePage() {
       <div className="card" style={{ padding: 16 }}>
         <div className="row spaceBetween" style={{ gap: 10, flexWrap: 'wrap' }}>
           <div className="row" style={{ gap: 10, flexWrap: 'wrap', flex: '1 1 320px' }}>
-            <input
-              className="input"
-              value={employeeId}
-              onChange={(e) => {
-                setEmployeeId(e.target.value)
-                setPage(0)
-              }}
-              placeholder="Lọc theo NhanVienID (tuỳ chọn)"
-              style={{ maxWidth: 260 }}
-            />
+            <div style={{ width: 260 }}>
+              <Combobox
+                items={employees}
+                valueId={employeeId ? Number(employeeId) : null}
+                onChange={(v) => {
+                  setEmployeeId(v ? String(v) : '')
+                  setPage(0)
+                }}
+                placeholder="Lọc theo nhân viên..."
+                emptyText="Không tìm thấy nhân viên"
+              />
+            </div>
             <span className="pill">Tổng: {data.totalElements}</span>
           </div>
           <div className="row">
@@ -186,11 +188,35 @@ export function WorkTimePage() {
                     <td>
                       {employeeNameById.get(w.nhanVienId) ? (
                         <>
-                          <span style={{ fontWeight: 800 }}>{employeeNameById.get(w.nhanVienId)}</span>
+                          <span
+                            style={{
+                              fontWeight: 800,
+                              cursor: 'pointer',
+                              color: 'var(--primary)',
+                              textDecoration: 'underline',
+                              textUnderlineOffset: '4px',
+                              textDecorationColor: 'rgba(110, 231, 255, 0.3)',
+                            }}
+                            onClick={() => {
+                              setEmployeeId(String(w.nhanVienId))
+                              setPage(0)
+                            }}
+                            title={`Xem tất cả ngày công của ${employeeNameById.get(w.nhanVienId)}`}
+                          >
+                            {employeeNameById.get(w.nhanVienId)}
+                          </span>
                           <span className="muted"> (ID: {w.nhanVienId})</span>
                         </>
                       ) : (
-                        <span>{w.nhanVienId}</span>
+                        <span
+                          style={{ cursor: 'pointer', color: 'var(--primary)' }}
+                          onClick={() => {
+                            setEmployeeId(String(w.nhanVienId))
+                            setPage(0)
+                          }}
+                        >
+                          {w.nhanVienId}
+                        </span>
                       )}
                     </td>
                     <td style={{ fontWeight: 900 }}>{w.soNgayCong}</td>

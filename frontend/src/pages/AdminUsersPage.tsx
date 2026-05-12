@@ -261,11 +261,35 @@ export function AdminUsersPage() {
                     <td>
                       {employeeNameById.get(u.nhanVienId) ? (
                         <>
-                          <span style={{ fontWeight: 800 }}>{employeeNameById.get(u.nhanVienId)}</span>
+                          <span
+                            style={{
+                              fontWeight: 800,
+                              cursor: 'pointer',
+                              color: 'var(--primary)',
+                              textDecoration: 'underline',
+                              textUnderlineOffset: '4px',
+                              textDecorationColor: 'rgba(110, 231, 255, 0.3)',
+                            }}
+                            onClick={() => {
+                              setKeyword(String(u.nhanVienId))
+                              setPage(0)
+                            }}
+                            title={`Tìm tài khoản của ${employeeNameById.get(u.nhanVienId)}`}
+                          >
+                            {employeeNameById.get(u.nhanVienId)}
+                          </span>
                           <span className="muted"> (ID: {u.nhanVienId})</span>
                         </>
                       ) : (
-                        <span>{u.nhanVienId}</span>
+                        <span
+                          style={{ cursor: 'pointer', color: 'var(--primary)' }}
+                          onClick={() => {
+                            setKeyword(String(u.nhanVienId))
+                            setPage(0)
+                          }}
+                        >
+                          {u.nhanVienId}
+                        </span>
                       )}
                     </td>
                     <td>

@@ -182,16 +182,18 @@ export function BusinessTripsPage() {
               placeholder="Tìm theo mã / địa điểm / mục đích..."
               style={{ maxWidth: 420 }}
             />
-            <input
-              className="input"
-              value={employeeId}
-              onChange={(e) => {
-                setEmployeeId(e.target.value)
-                setPage(0)
-              }}
-              placeholder="Lọc theo NhanVienID (tuỳ chọn)"
-              style={{ maxWidth: 220 }}
-            />
+            <div style={{ width: 260 }}>
+              <Combobox
+                items={employees}
+                valueId={employeeId ? Number(employeeId) : null}
+                onChange={(v) => {
+                  setEmployeeId(v ? String(v) : '')
+                  setPage(0)
+                }}
+                placeholder="Lọc theo nhân viên..."
+                emptyText="Không tìm thấy nhân viên"
+              />
+            </div>
             <select
               className="input"
               value={status}
@@ -254,11 +256,35 @@ export function BusinessTripsPage() {
                     <td>
                       {employeeNameById.get(b.nhanVienId) ? (
                         <>
-                          <span style={{ fontWeight: 800 }}>{employeeNameById.get(b.nhanVienId)}</span>
+                          <span
+                            style={{
+                              fontWeight: 800,
+                              cursor: 'pointer',
+                              color: 'var(--primary)',
+                              textDecoration: 'underline',
+                              textUnderlineOffset: '4px',
+                              textDecorationColor: 'rgba(110, 231, 255, 0.3)',
+                            }}
+                            onClick={() => {
+                              setEmployeeId(String(b.nhanVienId))
+                              setPage(0)
+                            }}
+                            title={`Xem tất cả lịch công tác của ${employeeNameById.get(b.nhanVienId)}`}
+                          >
+                            {employeeNameById.get(b.nhanVienId)}
+                          </span>
                           <span className="muted"> (ID: {b.nhanVienId})</span>
                         </>
                       ) : (
-                        <span>{b.nhanVienId}</span>
+                        <span
+                          style={{ cursor: 'pointer', color: 'var(--primary)' }}
+                          onClick={() => {
+                            setEmployeeId(String(b.nhanVienId))
+                            setPage(0)
+                          }}
+                        >
+                          {b.nhanVienId}
+                        </span>
                       )}
                     </td>
                     <td>{toDatetimeLocal(b.ngayBatDau)}</td>

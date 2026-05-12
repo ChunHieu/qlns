@@ -43,8 +43,9 @@ export function Combobox({
       setOpen(false)
       setQuery('')
     }
-    document.addEventListener('mousedown', onDocMouseDown)
-    return () => document.removeEventListener('mousedown', onDocMouseDown)
+    // Using capture: true to ensure we catch the event before stopPropagation()
+    document.addEventListener('mousedown', onDocMouseDown, true)
+    return () => document.removeEventListener('mousedown', onDocMouseDown, true)
   }, [])
 
   useEffect(() => {
@@ -58,6 +59,14 @@ export function Combobox({
     window.setTimeout(() => inputRef.current?.blur(), 0)
   }
 
+  function handleBlur(e: React.FocusEvent) {
+    // Check if focus is moving outside the component
+    if (!rootRef.current?.contains(e.relatedTarget as Node)) {
+      setOpen(false)
+      setQuery('')
+    }
+  }
+
   const inputValue = open ? query : selectedName
 
   return (
@@ -68,6 +77,7 @@ export function Combobox({
         disabled={disabled}
         value={inputValue}
         placeholder={placeholder}
+        onBlur={handleBlur}
         onFocus={() => {
           if (disabled) return
           setOpen(true)

@@ -176,16 +176,18 @@ export function ContractsPage() {
               placeholder="Tìm theo mã hợp đồng / mô tả..."
               style={{ maxWidth: 420 }}
             />
-            <input
-              className="input"
-              value={employeeId}
-              onChange={(e) => {
-                setEmployeeId(e.target.value)
-                setPage(0)
-              }}
-              placeholder="Lọc theo NhanVienID (tuỳ chọn)"
-              style={{ maxWidth: 220 }}
-            />
+            <div style={{ width: 260 }}>
+              <Combobox
+                items={employees}
+                valueId={employeeId ? Number(employeeId) : null}
+                onChange={(v) => {
+                  setEmployeeId(v ? String(v) : '')
+                  setPage(0)
+                }}
+                placeholder="Lọc theo nhân viên..."
+                emptyText="Không tìm thấy nhân viên"
+              />
+            </div>
             <span className="pill">Tổng: {data.totalElements}</span>
           </div>
           <div className="row">
@@ -235,11 +237,35 @@ export function ContractsPage() {
                     <td>
                       {employeeNameById.get(c.nhanVienId) ? (
                         <>
-                          <span style={{ fontWeight: 800 }}>{employeeNameById.get(c.nhanVienId)}</span>
+                          <span
+                            style={{
+                              fontWeight: 800,
+                              cursor: 'pointer',
+                              color: 'var(--primary)',
+                              textDecoration: 'underline',
+                              textUnderlineOffset: '4px',
+                              textDecorationColor: 'rgba(110, 231, 255, 0.3)',
+                            }}
+                            onClick={() => {
+                              setEmployeeId(String(c.nhanVienId))
+                              setPage(0)
+                            }}
+                            title={`Xem tất cả hợp đồng của ${employeeNameById.get(c.nhanVienId)}`}
+                          >
+                            {employeeNameById.get(c.nhanVienId)}
+                          </span>
                           <span className="muted"> (ID: {c.nhanVienId})</span>
                         </>
                       ) : (
-                        <span>{c.nhanVienId}</span>
+                        <span
+                          style={{ cursor: 'pointer', color: 'var(--primary)' }}
+                          onClick={() => {
+                            setEmployeeId(String(c.nhanVienId))
+                            setPage(0)
+                          }}
+                        >
+                          {c.nhanVienId}
+                        </span>
                       )}
                     </td>
                     <td>{toDatetimeLocal(c.ngayKy)}</td>

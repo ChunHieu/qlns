@@ -201,16 +201,18 @@ export function PayrollPage() {
               placeholder="Tìm theo phương thức/ phụ cấp/ khoản trừ/ lý do khen thưởng..."
               style={{ maxWidth: 520 }}
             />
-            <input
-              className="input"
-              value={employeeId}
-              onChange={(e) => {
-                setEmployeeId(e.target.value)
-                setPage(0)
-              }}
-              placeholder="Lọc theo NhanVienID (tuỳ chọn)"
-              style={{ maxWidth: 260 }}
-            />
+            <div style={{ width: 260 }}>
+              <Combobox
+                items={lookups.nhanvien}
+                valueId={employeeId ? Number(employeeId) : null}
+                onChange={(v) => {
+                  setEmployeeId(v ? String(v) : '')
+                  setPage(0)
+                }}
+                placeholder="Lọc theo nhân viên..."
+                emptyText="Không tìm thấy nhân viên"
+              />
+            </div>
             <span className="pill">Tổng: {data.totalElements}</span>
           </div>
           <div className="row">
@@ -258,11 +260,35 @@ export function PayrollPage() {
                     <td>
                       {employeeNameById.get(p.nhanVienId) ? (
                         <>
-                          <span style={{ fontWeight: 800 }}>{employeeNameById.get(p.nhanVienId)}</span>
+                          <span
+                            style={{
+                              fontWeight: 800,
+                              cursor: 'pointer',
+                              color: 'var(--primary)',
+                              textDecoration: 'underline',
+                              textUnderlineOffset: '4px',
+                              textDecorationColor: 'rgba(110, 231, 255, 0.3)',
+                            }}
+                            onClick={() => {
+                              setEmployeeId(String(p.nhanVienId))
+                              setPage(0)
+                            }}
+                            title={`Xem tất cả lương của ${employeeNameById.get(p.nhanVienId)}`}
+                          >
+                            {employeeNameById.get(p.nhanVienId)}
+                          </span>
                           <span className="muted"> (ID: {p.nhanVienId})</span>
                         </>
                       ) : (
-                        <span>{p.nhanVienId}</span>
+                        <span
+                          style={{ cursor: 'pointer', color: 'var(--primary)' }}
+                          onClick={() => {
+                            setEmployeeId(String(p.nhanVienId))
+                            setPage(0)
+                          }}
+                        >
+                          {p.nhanVienId}
+                        </span>
                       )}
                     </td>
                     <td style={{ fontWeight: 900 }}>{Number(p.tongThuNhap).toLocaleString('vi-VN')}</td>

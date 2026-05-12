@@ -178,7 +178,7 @@ code {
   opacity: 0.9;
 }
 
-.sidebar > * {
+.sidebar>* {
   position: relative;
 }
 
@@ -417,6 +417,7 @@ code {
     opacity: 0;
     transform: translateY(6px);
   }
+
   to {
     opacity: 1;
     transform: translateY(0);
@@ -463,10 +464,12 @@ code {
   .appShell {
     grid-template-columns: 1fr;
   }
+
   .sidebar {
     position: relative;
     height: auto;
   }
+
   .mainContent {
     padding: 18px 16px 40px;
   }
@@ -499,13 +502,11 @@ code {
   content: '';
   position: absolute;
   inset: 0;
-  background: repeating-linear-gradient(
-    0deg,
-    rgba(255, 255, 255, 0.03) 0px,
-    rgba(255, 255, 255, 0.03) 1px,
-    transparent 2px,
-    transparent 6px
-  );
+  background: repeating-linear-gradient(0deg,
+      rgba(255, 255, 255, 0.03) 0px,
+      rgba(255, 255, 255, 0.03) 1px,
+      transparent 2px,
+      transparent 6px);
   opacity: 0.06;
   mix-blend-mode: overlay;
   pointer-events: none;
@@ -560,9 +561,11 @@ code {
   0% {
     transform: translate3d(-1.5%, -1.5%, 0) scale(1.02);
   }
+
   50% {
     transform: translate3d(1.5%, -0.5%, 0) scale(1.06);
   }
+
   100% {
     transform: translate3d(-0.5%, 1.5%, 0) scale(1.03);
   }
@@ -572,146 +575,462 @@ code {
   .loginShell::before {
     animation: none;
   }
+
   .btnPrimary {
     transition: none;
   }
+
   .btnPrimary:hover {
     transform: none;
+    border-radius: 14px;
+    padding: 12px 12px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(11, 16, 32, 0.92);
+    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.55);
+    animation: toastIn 160ms ease-out;
   }
-}
 
-/* Dashboard */
-.statsGrid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: 16px;
-}
+  .toastTitle {
+    font-weight: 900;
+  }
 
-.statCard {
-  padding: 20px;
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  transition: transform 160ms ease, border-color 160ms ease;
-}
+  .toastMsg {
+    margin-top: 4px;
+    color: var(--muted);
+    font-size: 13px;
+  }
 
-.statCard:hover {
-  transform: translateY(-2px);
-  border-color: rgba(110, 231, 255, 0.35);
-}
+  .toast-success {
+    border-color: rgba(34, 197, 94, 0.35);
+  }
 
-.statIcon {
-  width: 48px;
-  height: 48px;
-  border-radius: 12px;
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-  background: rgba(110, 231, 255, 0.12);
-  color: var(--primary);
-}
+  .toast-error {
+    border-color: rgba(251, 113, 133, 0.35);
+  }
 
-.statInfo {
-  min-width: 0;
-}
+  .toast-info {
+    border-color: rgba(110, 231, 255, 0.30);
+  }
 
-.statValue {
-  font-size: 24px;
-  font-weight: 900;
-  line-height: 1.1;
-}
+  @keyframes toastIn {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
 
-.statLabel {
-  font-size: 13px;
-  color: var(--muted);
-  margin-top: 4px;
-  font-weight: 600;
-}
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
 
-.dashboardLayout {
-  display: grid;
-  grid-template-columns: 1fr 340px;
-  gap: 16px;
-}
+  .sidebarFooter {
+    flex-shrink: 0;
+    padding-top: 12px;
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+  }
 
-@media (max-width: 1100px) {
+  .appMain {
+    min-width: 0;
+  }
+
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    background: rgba(11, 16, 32, 0.55);
+    backdrop-filter: blur(12px);
+  }
+
+  .topbarInner {
+    padding: 16px 22px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .topbarTitle {
+    font-weight: 900;
+    letter-spacing: 0.2px;
+  }
+
+  .mainContent {
+    padding: 22px;
+    max-width: 1200px;
+  }
+
+  @media (max-width: 900px) {
+    .appShell {
+      grid-template-columns: 1fr;
+    }
+
+    .sidebar {
+      position: relative;
+      height: auto;
+    }
+
+    .mainContent {
+      padding: 18px 16px 40px;
+    }
+  }
+
+  /* Login page */
+  .loginShell {
+    min-height: 100vh;
+    display: grid;
+    place-items: center;
+    padding: 56px 0;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .loginShell::before {
+    content: '';
+    position: absolute;
+    inset: -40%;
+    background: radial-gradient(1200px 600px at 15% 15%, rgba(110, 231, 255, 0.18), transparent 60%),
+      radial-gradient(1100px 680px at 85% 10%, rgba(167, 139, 250, 0.16), transparent 62%),
+      radial-gradient(900px 620px at 70% 90%, rgba(34, 197, 94, 0.09), transparent 60%);
+    filter: blur(0px);
+    transform: translate3d(0, 0, 0);
+    animation: loginBgDrift 16s ease-in-out infinite alternate;
+    opacity: 0.9;
+  }
+
+  .loginShell::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(0deg,
+        rgba(255, 255, 255, 0.03) 0px,
+        rgba(255, 255, 255, 0.03) 1px,
+        transparent 2px,
+        transparent 6px);
+    opacity: 0.06;
+    mix-blend-mode: overlay;
+    pointer-events: none;
+  }
+
+  .loginCard {
+    position: relative;
+    max-width: 520px;
+    width: calc(100% - 32px);
+    padding: 22px;
+    margin: 0 auto;
+    isolation: isolate;
+    backdrop-filter: blur(10px);
+  }
+
+  .loginCard::before {
+    content: '';
+    position: absolute;
+    inset: -1px;
+    border-radius: 19px;
+    background: linear-gradient(90deg, rgba(110, 231, 255, 0.35), rgba(167, 139, 250, 0.32));
+    opacity: 0.55;
+    filter: blur(18px);
+    z-index: -1;
+  }
+
+  .loginBadge {
+    font-size: 14px;
+    color: var(--muted);
+    font-weight: 700;
+    letter-spacing: 0.6px;
+  }
+
+  .btnPrimary {
+    transition: transform 140ms ease, box-shadow 140ms ease, background 140ms ease;
+  }
+
+  .btnPrimary:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 14px 40px rgba(0, 0, 0, 0.4);
+  }
+
+  .btnPrimary:active {
+    transform: translateY(0px);
+  }
+
+  .input {
+    transition: border-color 140ms ease, box-shadow 140ms ease, background 140ms ease;
+  }
+
+  @keyframes loginBgDrift {
+    0% {
+      transform: translate3d(-1.5%, -1.5%, 0) scale(1.02);
+    }
+
+    50% {
+      transform: translate3d(1.5%, -0.5%, 0) scale(1.06);
+    }
+
+    100% {
+      transform: translate3d(-0.5%, 1.5%, 0) scale(1.03);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .loginShell::before {
+      animation: none;
+    }
+
+    .btnPrimary {
+      transition: none;
+    }
+
+    .btnPrimary:hover {
+      transform: none;
+    }
+  }
+
+  /* Dashboard */
+  .dashboardContainer {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+
+  .dashHero {
+    background: linear-gradient(135deg, rgba(110, 231, 255, 0.08) 0%, rgba(167, 139, 250, 0.08) 100%);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    border-radius: 24px;
+    padding: 32px;
+    position: relative;
+    overflow: hidden;
+    margin-bottom: 8px;
+  }
+
+  .dashHero::after {
+    content: '';
+    position: absolute;
+    top: -50%;
+    right: -10%;
+    width: 400px;
+    height: 400px;
+    background: radial-gradient(circle, rgba(110, 231, 255, 0.12) 0%, transparent 70%);
+    filter: blur(50px);
+    pointer-events: none;
+  }
+
+  .statsGrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 20px;
+  }
+
+  .glowCard {
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    border-radius: 20px;
+    padding: 24px;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .glowCard:hover {
+    transform: translateY(-5px);
+    border-color: rgba(110, 231, 255, 0.4);
+    background: rgba(255, 255, 255, 0.05);
+    box-shadow: 0 15px 35px -10px rgba(0, 0, 0, 0.3);
+  }
+
+  .statGlow {
+    width: 52px;
+    height: 52px;
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 20px;
+    position: relative;
+  }
+
+  .statGlow::after {
+    content: '';
+    position: absolute;
+    inset: -4px;
+    background: inherit;
+    filter: blur(12px);
+    opacity: 0.35;
+    border-radius: inherit;
+  }
+
+  .statValueLarge {
+    font-size: 36px;
+    font-weight: 900;
+    line-height: 1;
+    letter-spacing: -1px;
+    margin-bottom: 6px;
+  }
+
+  .statLabelSub {
+    font-size: 14px;
+    color: var(--muted);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
   .dashboardLayout {
-    grid-template-columns: 1fr;
+    display: grid;
+    grid-template-columns: 1.8fr 1fr;
+    gap: 20px;
   }
-}
 
-.chartCard {
-  padding: 20px;
-}
+  @media (max-width: 1100px) {
+    .dashboardLayout {
+      grid-template-columns: 1fr;
+    }
+  }
 
-.chartHeader {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  margin-bottom: 20px;
-}
+  .chartCard {
+    padding: 24px;
+    border-radius: 20px;
+  }
 
-.barChart {
-  display: grid;
-  gap: 14px;
-}
+  .chartHeader {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 24px;
+  }
 
-.barItem {
-  display: grid;
-  gap: 6px;
-}
+  .barChart {
+    display: grid;
+    gap: 18px;
+  }
 
-.barLabelRow {
-  display: flex;
-  justify-content: space-between;
-  font-size: 12px;
-  font-weight: 700;
-}
+  .barItem {
+    display: grid;
+    gap: 8px;
+  }
 
-.barTrack {
-  height: 8px;
-  background: rgba(255, 255, 255, 0.06);
-  border-radius: 99px;
-  overflow: hidden;
-}
+  .barLabelRow {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    font-weight: 700;
+  }
 
-.barFill {
-  height: 100%;
-  background: linear-gradient(90deg, var(--primary), var(--primary2));
-  border-radius: 99px;
-  animation: barGrow 1s ease-out forwards;
-  transform-origin: left;
-}
+  .barTrack {
+    height: 10px;
+    background: rgba(255, 255, 255, 0.06);
+    border-radius: 99px;
+    overflow: hidden;
+  }
 
-@keyframes barGrow {
-  from { transform: scaleX(0); }
-  to { transform: scaleX(1); }
-}
+  .barFill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--primary), var(--primary2));
+    border-radius: 99px;
+    animation: barGrow 1.2s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    transform-origin: left;
+  }
 
-.activityList {
-  display: grid;
-  gap: 12px;
-}
+  @keyframes barGrow {
+    from {
+      transform: scaleX(0);
+    }
 
-.activityItem {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 10px;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid transparent;
-  transition: border-color 140ms ease;
-}
+    to {
+      transform: scaleX(1);
+    }
+  }
 
-.activityItem:hover {
-  border-color: var(--border);
-}
+  .statusCard {
+    background: rgba(255, 255, 255, 0.02);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    border-radius: 20px;
+    padding: 24px;
+  }
 
-.activityDot {
-  width: 8px;
-  height: 8px;
-  border-radius: 99px;
-  background: var(--primary);
-  box-shadow: 0 0 10px var(--primary);
+  .activityList {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .activityItem {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px;
+    border-radius: 16px;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid transparent;
+    transition: all 0.2s ease;
+  }
+
+  .activityItem:hover {
+    background: rgba(255, 255, 255, 0.05);
+    border-color: rgba(255, 255, 255, 0.08);
+    transform: translateX(4px);
+  }
+
+  .activityIcon {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(110, 231, 255, 0.1);
+    color: var(--primary);
+  }
+
+  .activityContent {
+    flex: 1;
+  }
+
+  .activityTitle {
+    font-size: 14px;
+    font-weight: 700;
+  }
+
+  .activityTime {
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .progressCircle {
+    width: 140px;
+    height: 140px;
+    position: relative;
+    margin: 0 auto;
+  }
+
+  .progressCircle svg {
+    transform: rotate(-90deg);
+    width: 100%;
+    height: 100%;
+  }
+
+  .progressCircle circle {
+    fill: none;
+    stroke-width: 10;
+    stroke-linecap: round;
+  }
+
+  .circleBg {
+    stroke: rgba(255, 255, 255, 0.05);
+  }
+
+  .circleVal {
+    stroke: var(--primary);
+    stroke-dasharray: 408;
+    /* 2 * PI * r (r=65) */
+    stroke-dashoffset: 408;
+    transition: stroke-dashoffset 1.5s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .progressLabel {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    text-align: center;
+  }
 }

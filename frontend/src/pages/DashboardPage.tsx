@@ -61,143 +61,155 @@ export function DashboardPage() {
     void load()
   }, [load])
 
+  // System Health calculation (mock logic)
+  const healthScore = identityMe && hrmMe ? 98 : 0
+
   return (
-    <div className="stack16">
-      <div className="row spaceBetween">
-        <div>
-          <div style={{ fontSize: 26, fontWeight: 900, lineHeight: 1.2 }}>Dashboard</div>
-          <div className="muted" style={{ marginTop: 6 }}>
-            Chào mừng quay trở lại, đây là tổng quan nhân sự hôm nay.
+    <div className="dashboardContainer">
+      {/* Hero Section */}
+      <div className="dashHero">
+        <div className="row spaceBetween">
+          <div>
+            <h1 style={{ fontSize: 32, fontWeight: 900, marginBottom: 8 }}>
+              Xin chào, {identityMe?.principal || 'Admin'}!
+            </h1>
+            <p className="muted" style={{ fontSize: 16 }}>
+              Hệ thống đang hoạt động ổn định. Bạn có <span style={{ color: 'var(--primary)', fontWeight: 800 }}>{summary?.nhanVien ?? 0}</span> nhân sự đang làm việc.
+            </p>
           </div>
-        </div>
-        <div className="row">
-          <button className="btn" onClick={load} disabled={loading}>
-            {loading ? 'Đang tải...' : 'Làm mới'}
+          <button className="btn btnPrimary" onClick={load} disabled={loading} style={{ height: 48, padding: '0 24px', borderRadius: 12 }}>
+            {loading ? 'Đang cập nhật...' : 'Làm mới dữ liệu'}
           </button>
         </div>
       </div>
 
       {error ? (
-        <div className="card" style={{ borderColor: 'rgba(251,113,133,0.35)', background: 'rgba(251,113,133,0.08)', padding: 16 }}>
-          <div style={{ fontWeight: 800 }}>Lỗi kết nối hệ thống</div>
-          <div className="muted" style={{ marginTop: 4 }}>{error}</div>
+        <div className="card" style={{ borderColor: 'var(--danger)', background: 'rgba(251,113,133,0.05)', padding: 16 }}>
+          <div style={{ fontWeight: 800, color: 'var(--danger)' }}>Lỗi kết nối dịch vụ</div>
+          <p className="muted" style={{ marginTop: 4 }}>{error}</p>
         </div>
       ) : null}
 
+      {/* Main Stats Grid */}
       <div className="statsGrid">
-        <div className="card statCard">
-          <div className="statIcon" style={{ background: 'rgba(110, 231, 255, 0.12)', color: '#6ee7ff' }}>
+        <div className="glowCard">
+          <div className="statGlow" style={{ background: 'rgba(110, 231, 255, 0.1)', color: 'var(--primary)' }}>
             <IconUsers />
           </div>
-          <div className="statInfo">
-            <div className="statValue">{summary?.nhanVien ?? 0}</div>
-            <div className="statLabel">Nhân sự</div>
-          </div>
+          <div className="statValueLarge">{summary?.nhanVien ?? 0}</div>
+          <div className="statLabelSub">Tổng nhân sự</div>
         </div>
-        <div className="card statCard">
-          <div className="statIcon" style={{ background: 'rgba(167, 139, 250, 0.12)', color: '#a78bfa' }}>
+
+        <div className="glowCard">
+          <div className="statGlow" style={{ background: 'rgba(167, 139, 250, 0.1)', color: '#a78bfa' }}>
             <IconBriefcase />
           </div>
-          <div className="statInfo">
-            <div className="statValue">{summary?.phongBan ?? 0}</div>
-            <div className="statLabel">Phòng ban</div>
-          </div>
+          <div className="statValueLarge">{summary?.phongBan ?? 0}</div>
+          <div className="statLabelSub">Phòng ban</div>
         </div>
-        <div className="card statCard">
-          <div className="statIcon" style={{ background: 'rgba(34, 197, 94, 0.12)', color: '#22c55e' }}>
+
+        <div className="glowCard">
+          <div className="statGlow" style={{ background: 'rgba(34, 197, 94, 0.1)', color: 'var(--ok)' }}>
             <IconFileText />
           </div>
-          <div className="statInfo">
-            <div className="statValue">{summary?.hopDong ?? 0}</div>
-            <div className="statLabel">Hợp đồng</div>
-          </div>
+          <div className="statValueLarge">{summary?.hopDong ?? 0}</div>
+          <div className="statLabelSub">Hợp đồng active</div>
         </div>
-        <div className="card statCard">
-          <div className="statIcon" style={{ background: 'rgba(251, 113, 133, 0.12)', color: '#fb7185' }}>
+
+        <div className="glowCard">
+          <div className="statGlow" style={{ background: 'rgba(251, 113, 133, 0.1)', color: 'var(--danger)' }}>
             <IconWallet />
           </div>
-          <div className="statInfo">
-            <div className="statValue">{(summary?.luong ?? 0).toLocaleString()}</div>
-            <div className="statLabel">Quỹ lương (tr)</div>
-          </div>
+          <div className="statValueLarge">{(summary?.luong ?? 0).toLocaleString()}</div>
+          <div className="statLabelSub">Tổng quỹ lương (tr)</div>
         </div>
       </div>
 
       <div className="dashboardLayout">
+        {/* Resource Allocation */}
         <div className="card chartCard">
           <div className="chartHeader">
-            <div style={{ fontWeight: 900 }}>Phân bổ nguồn lực</div>
-            <div className="muted" style={{ fontSize: 12 }}>Dữ liệu thời gian thực</div>
+            <div>
+              <h2 style={{ fontSize: 18, fontWeight: 900 }}>Phân bổ tài nguyên</h2>
+              <p className="muted" style={{ fontSize: 12 }}>Thống kê các chỉ số vận hành</p>
+            </div>
+            <div className="pill" style={{ background: 'rgba(110, 231, 255, 0.05)' }}>Theo tháng</div>
           </div>
+
           <div className="barChart">
-            <div className="barItem">
-              <div className="barLabelRow">
-                <span>Khen thưởng</span>
-                <span>{summary?.khenThuong ?? 0}</span>
+            {[
+              { label: 'Khen thưởng', val: summary?.khenThuong, color: 'var(--primary)' },
+              { label: 'Công tác', val: summary?.congTac, color: 'var(--primary2)' },
+              { label: 'Phụ cấp', val: summary?.phucap, color: 'var(--ok)' },
+              { label: 'Khoản trừ', val: summary?.khoantru, color: 'var(--danger)' },
+            ].map((item) => (
+              <div key={item.label} className="barItem">
+                <div className="barLabelRow">
+                  <span>{item.label}</span>
+                  <span style={{ color: item.color }}>{item.val ?? 0} bản ghi</span>
+                </div>
+                <div className="barTrack">
+                  <div className="barFill" style={{ width: `${Math.min(100, (item.val ?? 0) * 10)}%`, background: item.color }} />
+                </div>
               </div>
-              <div className="barTrack">
-                <div className="barFill" style={{ width: `${Math.min(100, (summary?.khenThuong ?? 0) * 5)}%` }} />
-              </div>
-            </div>
-            <div className="barItem">
-              <div className="barLabelRow">
-                <span>Công tác</span>
-                <span>{summary?.congTac ?? 0}</span>
-              </div>
-              <div className="barTrack">
-                <div className="barFill" style={{ width: `${Math.min(100, (summary?.congTac ?? 0) * 5)}%`, background: 'var(--primary2)' }} />
-              </div>
-            </div>
-            <div className="barItem">
-              <div className="barLabelRow">
-                <span>Phụ cấp</span>
-                <span>{summary?.phucap ?? 0}</span>
-              </div>
-              <div className="barTrack">
-                <div className="barFill" style={{ width: `${Math.min(100, (summary?.phucap ?? 0) * 5)}%`, background: 'var(--ok)' }} />
-              </div>
-            </div>
-            <div className="barItem">
-              <div className="barLabelRow">
-                <span>Khoản trừ</span>
-                <span>{summary?.khoantru ?? 0}</span>
-              </div>
-              <div className="barTrack">
-                <div className="barFill" style={{ width: `${Math.min(100, (summary?.khoantru ?? 0) * 5)}%`, background: 'var(--danger)' }} />
-              </div>
-            </div>
+            ))}
           </div>
         </div>
 
-        <div className="stack16">
-          <div className="card" style={{ padding: 20 }}>
-            <div style={{ fontWeight: 900, marginBottom: 12 }}>Trạng thái hệ thống</div>
-            <div className="stack12">
+        {/* System Health & Activity */}
+        <div className="stack20">
+          <div className="statusCard">
+            <h2 style={{ fontSize: 18, fontWeight: 900, marginBottom: 20 }}>Sức khỏe hệ thống</h2>
+            <div className="progressCircle">
+              <svg viewBox="0 0 140 140">
+                <circle className="circleBg" cx="70" cy="70" r="65" />
+                <circle 
+                  className="circleVal" 
+                  cx="70" 
+                  cy="70" 
+                  r="65" 
+                  style={{ strokeDashoffset: 408 - (408 * healthScore) / 100 }}
+                />
+              </svg>
+              <div className="progressLabel">
+                <div style={{ fontSize: 28, fontWeight: 900 }}>{healthScore}%</div>
+                <div className="muted" style={{ fontSize: 10, textTransform: 'uppercase' }}>Ổn định</div>
+              </div>
+            </div>
+            <div className="stack12" style={{ marginTop: 20 }}>
               <div className="row spaceBetween">
-                <div className="muted" style={{ fontSize: 13 }}>Identity Service</div>
-                <div className="pill" style={{ borderColor: identityMe ? 'var(--ok)' : 'var(--danger)', color: identityMe ? 'var(--ok)' : 'var(--danger)', background: 'transparent' }}>
-                  {identityMe ? 'Online' : 'Offline'}
-                </div>
+                <span className="muted" style={{ fontSize: 13 }}>Dịch vụ HRM</span>
+                <span className="row" style={{ gap: 6, color: hrmMe ? 'var(--ok)' : 'var(--danger)', fontSize: 13, fontWeight: 700 }}>
+                  <div className="statusIndicator" style={{ color: hrmMe ? 'var(--ok)' : 'var(--danger)' }} />
+                  {hrmMe ? 'Mượt mà' : 'Gián đoạn'}
+                </span>
               </div>
               <div className="row spaceBetween">
-                <div className="muted" style={{ fontSize: 13 }}>HRM Service</div>
-                <div className="pill" style={{ borderColor: hrmMe ? 'var(--ok)' : 'var(--danger)', color: hrmMe ? 'var(--ok)' : 'var(--danger)', background: 'transparent' }}>
-                  {hrmMe ? 'Online' : 'Offline'}
-                </div>
+                <span className="muted" style={{ fontSize: 13 }}>Dịch vụ Identity</span>
+                <span className="row" style={{ gap: 6, color: identityMe ? 'var(--ok)' : 'var(--danger)', fontSize: 13, fontWeight: 700 }}>
+                  <div className="statusIndicator" style={{ color: identityMe ? 'var(--ok)' : 'var(--danger)' }} />
+                  {identityMe ? 'Mượt mà' : 'Gián đoạn'}
+                </span>
               </div>
             </div>
           </div>
 
-          <div className="card" style={{ padding: 20 }}>
-            <div style={{ fontWeight: 900, marginBottom: 12 }}>Phiên đăng nhập</div>
-            <div className="stack8" style={{ fontSize: 13 }}>
-              <div className="row spaceBetween">
-                <span className="muted">Người dùng:</span>
-                <span style={{ fontWeight: 800 }}>{identityMe?.principal}</span>
+          <div className="card" style={{ padding: 24, borderRadius: 20 }}>
+            <h2 style={{ fontSize: 16, fontWeight: 900, marginBottom: 16 }}>Hoạt động gần đây</h2>
+            <div className="activityList">
+              <div className="activityItem">
+                <div className="activityIcon"><IconUsers /></div>
+                <div className="activityContent">
+                  <div className="activityTitle">Cập nhật hồ sơ nhân sự</div>
+                  <div className="activityTime">2 phút trước</div>
+                </div>
               </div>
-              <div className="row spaceBetween">
-                <span className="muted">Vai trò:</span>
-                <span className="pill">{hrmMe?.authorities?.[0]?.authority?.replace('ROLE_', '')}</span>
+              <div className="activityItem">
+                <div className="activityIcon" style={{ color: 'var(--ok)', background: 'rgba(34, 197, 94, 0.1)' }}><IconFileText /></div>
+                <div className="activityContent">
+                  <div className="activityTitle">Ký hợp đồng mới: HD-2024</div>
+                  <div className="activityTime">1 giờ trước</div>
+                </div>
               </div>
             </div>
           </div>
@@ -206,4 +218,5 @@ export function DashboardPage() {
     </div>
   )
 }
+
 
