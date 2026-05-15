@@ -327,9 +327,18 @@ export function EmployeesPage() {
       {historyOpen && viewingEmployee ? (
         <div className="modalOverlay" onMouseDown={() => setHistoryOpen(false)}>
           <div className="card modalCard" style={{ maxWidth: 1000, width: '90%' }} onMouseDown={(e) => e.stopPropagation()}>
-            <div className="row spaceBetween" style={{ marginBottom: 16 }}>
-              <div style={{ fontWeight: 900, fontSize: 20 }}>
-                Quá trình công tác: {viewingEmployee.tenNv}
+            <div className="row spaceBetween" style={{ marginBottom: 16, gap: 12, flexWrap: 'wrap' }}>
+              <div className="row" style={{ gap: 12, alignItems: 'center' }}>
+                <button
+                  className="btn"
+                  onClick={() => setHistoryOpen(false)}
+                  title="Quay lại danh sách nhân viên"
+                >
+                  ← Quay lại danh sách nhân viên
+                </button>
+                <div style={{ fontWeight: 900, fontSize: 20 }}>
+                  Quá trình công tác: {viewingEmployee.tenNv}
+                </div>
               </div>
               <button className="btn" onClick={() => setHistoryOpen(false)}>Đóng</button>
             </div>
