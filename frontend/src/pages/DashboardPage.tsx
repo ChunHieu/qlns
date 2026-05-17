@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
-import { getHrmMe, getIdentityMe } from '../lib/authApi'
+import { useNavigate } from 'react-router-dom'
+import { getIdentityMe } from '../lib/authApi'
 import { getReportsSummary, type ReportsSummary } from '../lib/reportsApi'
+import { getServicesHealth, type ServiceHealth } from '../lib/healthApi'
 
 type MePayload = {
   principal?: string | number
@@ -32,9 +34,10 @@ function IconWallet() {
 }
 
 export function DashboardPage() {
+  const navigate = useNavigate()
   const [identityMe, setIdentityMe] = useState<MePayload | null>(null)
-  const [hrmMe, setHrmMe] = useState<MePayload | null>(null)
   const [summary, setSummary] = useState<ReportsSummary | null>(null)
+  const [services, setServices] = useState<ServiceHealth[]>([])
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
 
@@ -42,14 +45,14 @@ export function DashboardPage() {
     setLoading(true)
     setError(null)
     try {
-      const [id, hrm, rep] = await Promise.all([
-        getIdentityMe(),
-        getHrmMe(),
-        getReportsSummary()
+      const [id, rep, health] = await Promise.all([
+        getIdentityMe().catch(() => null),
+        getReportsSummary().catch(() => null),
+        getServicesHealth(),
       ])
-      setIdentityMe(id as MePayload)
-      setHrmMe(hrm as MePayload)
-      setSummary(rep)
+      setIdentityMe(id as MePayload | null)
+      if (rep) setSummary(rep)
+      setServices(health)
     } catch (e: any) {
       setError(String(e?.response?.data?.message ?? e?.message ?? 'Không tải được dữ liệu'))
     } finally {
@@ -61,8 +64,10 @@ export function DashboardPage() {
     void load()
   }, [load])
 
-  // System Health calculation (mock logic)
-  const healthScore = identityMe && hrmMe ? 98 : 0
+  // System Health = tỉ lệ service có status UP (qua /actuator/health của từng service)
+  const upCount = services.filter((s) => s.status === 'UP').length
+  const healthScore = services.length === 0 ? 0 : Math.round((upCount / services.length) * 100)
+  const healthLabel = healthScore === 100 ? 'Ổn định' : healthScore >= 50 ? 'Suy giảm' : 'Sự cố'
 
   return (
     <div className="dashboardContainer">
@@ -92,7 +97,15 @@ export function DashboardPage() {
 
       {/* Main Stats Grid */}
       <div className="statsGrid">
-        <div className="glowCard">
+        <div
+          className="glowCard"
+          role="button"
+          tabIndex={0}
+          onClick={() => navigate('/hrm/employees')}
+          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); navigate('/hrm/employees') } }}
+          title="Xem danh sách nhân viên"
+          style={{ cursor: 'pointer' }}
+        >
           <div className="statGlow" style={{ background: 'rgba(110, 231, 255, 0.1)', color: 'var(--primary)' }}>
             <IconUsers />
           </div>
@@ -100,7 +113,15 @@ export function DashboardPage() {
           <div className="statLabelSub">Tổng nhân sự</div>
         </div>
 
-        <div className="glowCard">
+        <div
+          className="glowCard"
+          role="button"
+          tabIndex={0}
+          onClick={() => navigate('/hrm/departments')}
+          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); navigate('/hrm/departments') } }}
+          title="Xem danh sách phòng ban"
+          style={{ cursor: 'pointer' }}
+        >
           <div className="statGlow" style={{ background: 'rgba(167, 139, 250, 0.1)', color: '#a78bfa' }}>
             <IconBriefcase />
           </div>
@@ -108,7 +129,15 @@ export function DashboardPage() {
           <div className="statLabelSub">Phòng ban</div>
         </div>
 
-        <div className="glowCard">
+        <div
+          className="glowCard"
+          role="button"
+          tabIndex={0}
+          onClick={() => navigate('/hrm/contracts')}
+          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); navigate('/hrm/contracts') } }}
+          title="Xem danh sách hợp đồng"
+          style={{ cursor: 'pointer' }}
+        >
           <div className="statGlow" style={{ background: 'rgba(34, 197, 94, 0.1)', color: 'var(--ok)' }}>
             <IconFileText />
           </div>
@@ -116,7 +145,15 @@ export function DashboardPage() {
           <div className="statLabelSub">Hợp đồng active</div>
         </div>
 
-        <div className="glowCard">
+        <div
+          className="glowCard"
+          role="button"
+          tabIndex={0}
+          onClick={() => navigate('/hrm/payroll')}
+          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); navigate('/hrm/payroll') } }}
+          title="Xem bảng lương"
+          style={{ cursor: 'pointer' }}
+        >
           <div className="statGlow" style={{ background: 'rgba(251, 113, 133, 0.1)', color: 'var(--danger)' }}>
             <IconWallet />
           </div>
@@ -173,24 +210,30 @@ export function DashboardPage() {
               </svg>
               <div className="progressLabel">
                 <div style={{ fontSize: 28, fontWeight: 900 }}>{healthScore}%</div>
-                <div className="muted" style={{ fontSize: 10, textTransform: 'uppercase' }}>Ổn định</div>
+                <div className="muted" style={{ fontSize: 10, textTransform: 'uppercase' }}>{healthLabel}</div>
               </div>
             </div>
             <div className="stack12" style={{ marginTop: 20 }}>
-              <div className="row spaceBetween">
-                <span className="muted" style={{ fontSize: 13 }}>Dịch vụ HRM</span>
-                <span className="row" style={{ gap: 6, color: hrmMe ? 'var(--ok)' : 'var(--danger)', fontSize: 13, fontWeight: 700 }}>
-                  <div className="statusIndicator" style={{ color: hrmMe ? 'var(--ok)' : 'var(--danger)' }} />
-                  {hrmMe ? 'Mượt mà' : 'Gián đoạn'}
-                </span>
-              </div>
-              <div className="row spaceBetween">
-                <span className="muted" style={{ fontSize: 13 }}>Dịch vụ Identity</span>
-                <span className="row" style={{ gap: 6, color: identityMe ? 'var(--ok)' : 'var(--danger)', fontSize: 13, fontWeight: 700 }}>
-                  <div className="statusIndicator" style={{ color: identityMe ? 'var(--ok)' : 'var(--danger)' }} />
-                  {identityMe ? 'Mượt mà' : 'Gián đoạn'}
-                </span>
-              </div>
+              {services.length === 0 ? (
+                <div className="muted" style={{ fontSize: 13 }}>Đang kiểm tra trạng thái...</div>
+              ) : (
+                services.map((s) => {
+                  const ok = s.status === 'UP'
+                  return (
+                    <div key={s.key} className="row spaceBetween">
+                      <span className="muted" style={{ fontSize: 13 }}>{s.label}</span>
+                      <span
+                        className="row"
+                        style={{ gap: 6, color: ok ? 'var(--ok)' : 'var(--danger)', fontSize: 13, fontWeight: 700 }}
+                        title={s.detail ? `Trạng thái: ${s.detail}` : undefined}
+                      >
+                        <div className="statusIndicator" style={{ color: ok ? 'var(--ok)' : 'var(--danger)' }} />
+                        {ok ? 'Mượt mà' : 'Gián đoạn'}
+                      </span>
+                    </div>
+                  )
+                })
+              )}
             </div>
           </div>
 

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import type { Contract, UpsertContract } from '../lib/contractsApi'
 import { createContract, deleteContract, listContracts, updateContract } from '../lib/contractsApi'
 import { getLookup, type LookupItem } from '../lib/lookupsApi'
@@ -25,6 +26,7 @@ const emptyForm: UpsertContract = {
 
 export function ContractsPage() {
   const toast = useToast()
+  const navigate = useNavigate()
   const [keyword, setKeyword] = useState('')
   const [employeeId, setEmployeeId] = useState<string>('')
   const [page, setPage] = useState(0)
@@ -154,6 +156,13 @@ export function ContractsPage() {
           </div>
         </div>
         <div className="row" style={{ gap: 10 }}>
+          <button
+            className="btn"
+            onClick={() => navigate('/hrm/employees')}
+            title="Quay lại danh sách nhân viên"
+          >
+            ← Quay lại danh sách nhân viên
+          </button>
           <button className="btn" onClick={load} disabled={loading}>
             {loading ? 'Đang tải...' : 'Tải lại'}
           </button>

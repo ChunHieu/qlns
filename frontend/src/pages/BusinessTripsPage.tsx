@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import type { BusinessTrip, UpsertBusinessTrip } from '../lib/businessTripsApi'
 import { createBusinessTrip, deleteBusinessTrip, listBusinessTrips, updateBusinessTrip } from '../lib/businessTripsApi'
 import { getLookup, type LookupItem } from '../lib/lookupsApi'
@@ -27,6 +28,7 @@ const emptyForm: UpsertBusinessTrip = {
 
 export function BusinessTripsPage() {
   const toast = useToast()
+  const navigate = useNavigate()
   const [keyword, setKeyword] = useState('')
   const [employeeId, setEmployeeId] = useState<string>('')
   const [status, setStatus] = useState<string>('') // '' | 'true' | 'false'
@@ -180,6 +182,13 @@ export function BusinessTripsPage() {
           </div>
         </div>
         <div className="row" style={{ gap: 10 }}>
+          <button
+            className="btn"
+            onClick={() => navigate('/hrm/employees')}
+            title="Quay lại danh sách nhân viên"
+          >
+            ← Quay lại danh sách nhân viên
+          </button>
           <button className="btn" onClick={handleExport} title="Xuất dữ liệu hiện tại ra Excel">
             Xuất Excel
           </button>
