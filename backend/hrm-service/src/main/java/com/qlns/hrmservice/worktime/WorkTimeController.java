@@ -73,6 +73,7 @@ public class WorkTimeController {
   private void apply(WorkTimeEntity w, UpsertWorkTimeRequest req) {
     w.setNhanVienId(req.nhanVienId);
     w.setSoNgayCong(req.soNgayCong);
+    w.setThangNam(req.thangNam);
   }
 
   public static class UpsertWorkTimeRequest {
@@ -82,18 +83,22 @@ public class WorkTimeController {
     @NotNull
     @Min(0)
     public Integer soNgayCong;
+
+    public String thangNam;
   }
 
   public static class WorkTimeDto {
     public Integer id;
     public Integer nhanVienId;
     public Integer soNgayCong;
+    public String thangNam;
 
     public static WorkTimeDto fromEntity(WorkTimeEntity w) {
       WorkTimeDto dto = new WorkTimeDto();
       dto.id = w.getId();
       dto.nhanVienId = w.getNhanVienId();
       dto.soNgayCong = w.getSoNgayCong();
+      dto.thangNam = w.getThangNam();
       return dto;
     }
   }

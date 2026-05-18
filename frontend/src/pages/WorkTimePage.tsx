@@ -1,14 +1,16 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import type { WorkTime, UpsertWorkTime } from '../lib/workTimeApi'
 import { createWorkTime, deleteWorkTime, listWorkTime, updateWorkTime } from '../lib/workTimeApi'
 import { getLookup, type LookupItem } from '../lib/lookupsApi'
 import { useToast } from '../components/toast'
 import { Combobox } from '../components/Combobox'
 
-const emptyForm: UpsertWorkTime = { nhanVienId: 0, soNgayCong: 0 }
+const emptyForm: UpsertWorkTime = { nhanVienId: 0, soNgayCong: 0, thangNam: '' }
 
 export function WorkTimePage() {
   const toast = useToast()
+  const navigate = useNavigate()
   const [employeeId, setEmployeeId] = useState<string>('')
   const [page, setPage] = useState(0)
   const [size] = useState(10)
@@ -69,7 +71,7 @@ export function WorkTimePage() {
 
   function startEdit(w: WorkTime) {
     setEditing(w)
-    setForm({ nhanVienId: w.nhanVienId, soNgayCong: w.soNgayCong })
+    setForm({ nhanVienId: w.nhanVienId, soNgayCong: w.soNgayCong, thangNam: w.thangNam || '' })
     setOpen(true)
   }
 
@@ -119,6 +121,13 @@ export function WorkTimePage() {
           </div>
         </div>
         <div className="row" style={{ gap: 10 }}>
+          <button
+            className="btn"
+            onClick={() => navigate('/hrm/employees')}
+            title="Quay lại danh sách nhân viên"
+          >
+            ← Quay lại danh sách nhân viên
+          </button>
           <button className="btn" onClick={load} disabled={loading}>
             {loading ? 'Đang tải...' : 'Tải lại'}
           </button>
@@ -171,6 +180,7 @@ export function WorkTimePage() {
                 <th>ID</th>
                 <th>Nhân viên</th>
                 <th>Số ngày công</th>
+                <th>Tháng/Năm</th>
                 <th style={{ width: 220 }}>Thao tác</th>
               </tr>
             </thead>
@@ -220,6 +230,7 @@ export function WorkTimePage() {
                       )}
                     </td>
                     <td style={{ fontWeight: 900 }}>{w.soNgayCong}</td>
+                    <td>{w.thangNam || 'Chưa rõ'}</td>
                     <td>
                       <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
                         <button className="btn" onClick={() => startEdit(w)}>
@@ -261,7 +272,7 @@ export function WorkTimePage() {
 
             <div className="stack12" style={{ maxWidth: 720 }}>
               <div className="row" style={{ gap: 12, flexWrap: 'wrap' }}>
-                <div className="stack8" style={{ flex: '1 1 420px' }}>
+                <div className="stack8" style={{ flex: '1 1 300px' }}>
                   <label className="muted" style={{ fontSize: 13 }}>
                     Nhân viên
                   </label>
@@ -273,7 +284,7 @@ export function WorkTimePage() {
                     emptyText="Không tìm thấy nhân viên"
                   />
                 </div>
-                <div className="stack8" style={{ flex: '1 1 220px' }}>
+                <div className="stack8" style={{ flex: '1 1 150px' }}>
                   <label className="muted" style={{ fontSize: 13 }}>
                     Số ngày công
                   </label>
@@ -282,6 +293,32 @@ export function WorkTimePage() {
                     type="number"
                     value={form.soNgayCong}
                     onChange={(e) => setForm((s) => ({ ...s, soNgayCong: Number(e.target.value) }))}
+                  />
+                </div>
+                <div className="stack8" style={{ flex: '1 1 150px' }}>
+                  <label className="muted" style={{ fontSize: 13 }}>
+                    Tháng/Năm
+                  </label>
+                  <input
+                    className="input"
+                    type="month"
+                    value={form.thangNam ? (() => {
+                      const parts = form.thangNam.split('/')
+                      if (parts.length === 2) {
+                        const [m, y] = parts
+                        return `${y}-${m.padStart(2, '0')}`
+                      }
+                      return form.thangNam
+                    })() : ''}
+                    onChange={(e) => {
+                      const val = e.target.value
+                      if (val) {
+                        const [y, m] = val.split('-')
+                        setForm((s) => ({ ...s, thangNam: `${m}/${y}` }))
+                      } else {
+                        setForm((s) => ({ ...s, thangNam: '' }))
+                      }
+                    }}
                   />
                 </div>
               </div>

@@ -21,6 +21,9 @@ public class WorkTimeEntity {
   @Column(name = "SoNgayCong", nullable = false)
   private Integer soNgayCong;
 
+  @Column(name = "ThangNam", length = 50)
+  private String thangNam;
+
   public Integer getId() {
     return id;
   }
@@ -39,6 +42,14 @@ public class WorkTimeEntity {
 
   public void setSoNgayCong(Integer soNgayCong) {
     this.soNgayCong = soNgayCong;
+  }
+
+  public String getThangNam() {
+    return thangNam;
+  }
+
+  public void setThangNam(String thangNam) {
+    this.thangNam = thangNam;
   }
 }
 

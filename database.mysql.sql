@@ -367,17 +367,18 @@ CREATE TABLE IF NOT EXISTS `thoigianlamviec` (
   `ID` int NOT NULL AUTO_INCREMENT,
   `NhanVienID` int NOT NULL,
   `SoNgayCong` int NOT NULL,
+  `ThangNam` varchar(50) DEFAULT NULL,
   PRIMARY KEY (`ID`),
   KEY `IX_ThoiGianLamViec_NhanVienID` (`NhanVienID`),
   CONSTRAINT `FK_ThoiGianLamViec_NhanVien_NhanVienID` FOREIGN KEY (`NhanVienID`) REFERENCES `nhanvien` (`ID`) ON DELETE CASCADE
 ) ENGINE=InnoDB AUTO_INCREMENT=6 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Dumping data for table qlns.thoigianlamviec: ~4 rows (approximately)
-REPLACE INTO `thoigianlamviec` (`ID`, `NhanVienID`, `SoNgayCong`) VALUES
-	(1, 3, 25),
-	(3, 7, 22),
-	(4, 8, 24),
-	(5, 9, 26);
+REPLACE INTO `thoigianlamviec` (`ID`, `NhanVienID`, `SoNgayCong`, `ThangNam`) VALUES
+	(1, 3, 25, '05/2026'),
+	(3, 7, 22, '05/2026'),
+	(4, 8, 24, '05/2026'),
+	(5, 9, 26, '05/2026');
 
 -- Dumping structure for table qlns.tongiao
 CREATE TABLE IF NOT EXISTS `tongiao` (

@@ -340,7 +340,6 @@ export function EmployeesPage() {
                   Quá trình công tác: {viewingEmployee.tenNv}
                 </div>
               </div>
-              <button className="btn" onClick={() => setHistoryOpen(false)}>Đóng</button>
             </div>
 
             <div style={{ maxHeight: '70vh', overflow: 'auto' }}>

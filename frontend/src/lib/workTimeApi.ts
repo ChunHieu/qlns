@@ -4,6 +4,7 @@ export type WorkTime = {
   id: number
   nhanVienId: number
   soNgayCong: number
+  thangNam?: string
 }
 
 export type Page<T> = {

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { listWorkHistory, createWorkHistory, deleteWorkHistory, type WorkHistory } from '../lib/workHistoryApi'
 import { getLookup, type LookupItem } from '../lib/lookupsApi'
 import { useToast } from '../components/toast'
@@ -7,12 +7,19 @@ import { Combobox } from '../components/Combobox'
 
 export function WorkHistoryPage() {
   const toast = useToast()
+  const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
   const paramEmployeeId = searchParams.get('employeeId')
 
   const [employeeId, setEmployeeId] = useState<number | null>(paramEmployeeId ? Number(paramEmployeeId) : null)
-  const [list, setList] = useState<WorkHistory[]>([])
+  const [page, setPage] = useState(0)
+  const [size] = useState(10)
   const [loading, setLoading] = useState(false)
+  const [data, setData] = useState<{ content: WorkHistory[]; totalPages: number; totalElements: number }>({
+    content: [],
+    totalPages: 0,
+    totalElements: 0,
+  })
   const [lookups, setLookups] = useState<{ nhanvien: LookupItem[]; chucvu: LookupItem[]; phongban: LookupItem[] }>({
     nhanvien: [],
     chucvu: [],
@@ -43,18 +50,22 @@ export function WorkHistoryPage() {
     try {
       const res = await listWorkHistory({
         employeeId: employeeId || undefined,
-        size: 100
+        page,
+        size
       })
-      setList(res.content)
+      setData({ content: res.content, totalPages: res.totalPages, totalElements: res.totalElements })
     } catch (err) {
       toast.error('Lỗi', 'Không thể tải danh sách quá trình công tác')
     } finally {
       setLoading(false)
     }
-  }, [employeeId, toast])
+  }, [employeeId, page, size, toast])
 
   useEffect(() => { void loadLookups() }, [loadLookups])
   useEffect(() => { void loadData() }, [loadData])
+
+  const canPrev = useMemo(() => page > 0, [page])
+  const canNext = useMemo(() => page + 1 < (data.totalPages || 0), [page, data.totalPages])
 
   const nvMap = useMemo(() => new Map(lookups.nhanvien.map(x => [x.id, x.name])), [lookups.nhanvien])
   const cvMap = useMemo(() => new Map(lookups.chucvu.map(x => [x.id, x.name])), [lookups.chucvu])
@@ -104,32 +115,57 @@ export function WorkHistoryPage() {
             Theo dõi lịch sử luân chuyển và bổ nhiệm chức vụ của nhân viên.
           </div>
         </div>
-        <button className="btn btnPrimary" onClick={() => {
-          setForm({ tuNgay: new Date().toISOString().slice(0, 10), nhanVienId: employeeId || undefined })
-          setOpen(true)
-        }}>Thêm bản ghi</button>
+        <div className="row" style={{ gap: 10 }}>
+          <button
+            className="btn"
+            onClick={() => navigate('/hrm/employees')}
+            title="Quay lại danh sách nhân viên"
+          >
+            ← Quay lại danh sách nhân viên
+          </button>
+          <button className="btn btnPrimary" onClick={() => {
+            setForm({ tuNgay: new Date().toISOString().slice(0, 10), nhanVienId: employeeId || undefined })
+            setOpen(true)
+          }}>Thêm bản ghi</button>
+        </div>
       </div>
 
       <div className="card" style={{ padding: 20 }}>
-        <div className="row" style={{ gap: 12, marginBottom: 20 }}>
-          <div style={{ width: 320 }}>
-            <Combobox
-              items={lookups.nhanvien}
-              valueId={employeeId}
-              onChange={(id) => {
-                setEmployeeId(id)
-                if (id) setSearchParams({ employeeId: String(id) })
-                else setSearchParams({})
-              }}
-              placeholder="Lọc theo nhân viên..."
-            />
+        <div className="row spaceBetween" style={{ gap: 10, flexWrap: 'wrap', marginBottom: 20 }}>
+          <div className="row" style={{ gap: 12, flexWrap: 'wrap', flex: '1 1 320px' }}>
+            <div style={{ width: 320 }}>
+              <Combobox
+                items={lookups.nhanvien}
+                valueId={employeeId}
+                onChange={(id) => {
+                  setEmployeeId(id)
+                  setPage(0)
+                  if (id) setSearchParams({ employeeId: String(id) })
+                  else setSearchParams({})
+                }}
+                placeholder="Lọc theo nhân viên..."
+              />
+            </div>
+            {employeeId && (
+              <button className="btn" onClick={() => {
+                setEmployeeId(null)
+                setPage(0)
+                setSearchParams({})
+              }}>Xem tất cả</button>
+            )}
+            <span className="pill">Tổng: {data.totalElements}</span>
           </div>
-          {employeeId && (
-            <button className="btn" onClick={() => {
-              setEmployeeId(null)
-              setSearchParams({})
-            }}>Xem tất cả</button>
-          )}
+          <div className="row" style={{ gap: 8 }}>
+            <button className="btn" disabled={!canPrev || loading} onClick={() => setPage((p) => Math.max(0, p - 1))}>
+              Trước
+            </button>
+            <div className="muted" style={{ fontSize: 13, minWidth: 80, textAlign: 'center' }}>
+              Trang {page + 1}/{Math.max(data.totalPages, 1)}
+            </div>
+            <button className="btn" disabled={!canNext || loading} onClick={() => setPage((p) => (canNext ? p + 1 : p))}>
+              Sau
+            </button>
+          </div>
         </div>
 
         <div style={{ overflow: 'auto' }}>
@@ -147,10 +183,10 @@ export function WorkHistoryPage() {
             <tbody>
               {loading ? (
                 <tr><td colSpan={6} className="muted">Đang tải...</td></tr>
-              ) : list.length === 0 ? (
+              ) : data.content.length === 0 ? (
                 <tr><td colSpan={6} className="muted">Không có dữ liệu quá trình công tác</td></tr>
               ) : (
-                list.map((h) => (
+                data.content.map((h) => (
                   <tr key={h.id}>
                     <td>
                       <div style={{ fontWeight: 800 }}>{nvMap.get(h.nhanVienId) || h.nhanVienId}</div>

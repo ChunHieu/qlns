@@ -88,10 +88,11 @@ public class PayrollController {
     p.setPhuongThucThanhToan(req.phuongThucThanhToan);
 
     // Auto fill names + auto compute total income:
-    Integer baseSalary = getIntOrThrow("select SoTien from luongcoban where ID = ?", req.luongCoBanId, "Không tìm thấy lương cơ bản");
+    Integer baseSalary = getIntOrThrow("select LuongCoBan from chucvu where ID = ?", req.chucVuId, "Không tìm thấy lương cơ bản của chức vụ");
     Integer allowance = getIntOrThrow("select SoTienPhuCap from phucap where ID = ?", req.phuCapId, "Không tìm thấy phụ cấp");
     Integer rewardMoney = getIntOrThrow("select SoTienKhenThuong from khenthuong where ID = ?", req.khenThuongId, "Không tìm thấy khen thưởng");
     Integer deduction = getIntOrThrow("select SoTien from khoantru where ID = ?", req.khoanTruId, "Không tìm thấy khoản trừ");
+    Integer soNgayCong = getIntOrThrow("select SoNgayCong from thoigianlamviec where ID = ?", req.thoiGianLamViecId, "Không tìm thấy số ngày công");
 
     String tenPhuCap = getStringOrThrow("select TenPhuCap from phucap where ID = ?", req.phuCapId, "Không tìm thấy phụ cấp");
     String tenKhoanTru = getStringOrThrow("select TenKhoanTru from khoantru where ID = ?", req.khoanTruId, "Không tìm thấy khoản trừ");
@@ -101,7 +102,9 @@ public class PayrollController {
     p.setTenKhoanTruId(tenKhoanTru);
     p.setLyDoKhenThuongId(lyDoKhenThuong);
 
-    float total = (baseSalary == null ? 0 : baseSalary)
+    // Tính lương thực tế dựa trên ngày công thực tế (mặc định 26 ngày công chuẩn)
+    float luongThucTe = ((baseSalary == null ? 0f : baseSalary) / 26f) * (soNgayCong == null ? 0 : soNgayCong);
+    float total = Math.round(luongThucTe)
         + (allowance == null ? 0 : allowance)
         + (rewardMoney == null ? 0 : rewardMoney)
         - (deduction == null ? 0 : deduction);
