@@ -1,7 +1,7 @@
 package com.qlns.identityservice.user;
 
 import com.qlns.identityservice.auth.NotFoundException;
-import java.util.Optional;
+import com.qlns.identityservice.web.ConflictException;
 import javax.validation.Valid;
 import javax.validation.constraints.Min;
 import javax.validation.constraints.NotBlank;
@@ -51,40 +51,47 @@ public class UserController {
 
   @GetMapping("/{id}")
   public UserDto detail(@PathVariable("id") Integer id) {
-    UserEntity u = repo.findById(id).orElseThrow(() -> new NotFoundException("Không tìm thấy user"));
+    UserEntity u = repo.findById(id).orElseThrow(() -> new NotFoundException("Khong tim thay user"));
     return UserDto.fromEntity(u);
   }
 
   @PostMapping
   public ResponseEntity<UserDto> create(@Valid @RequestBody CreateUserRequest req) {
-    Optional<UserEntity> existing = repo.findByTenDangNhap(req.tenDangNhap);
-    if (existing.isPresent()) {
-      return ResponseEntity.status(409).body(UserDto.fromEntity(existing.get()));
+    String tenDangNhap = normalizeRequired(req.tenDangNhap);
+    validateRole(req.quyen);
+    if (repo.existsByTenDangNhapIgnoreCase(tenDangNhap)) {
+      throw new ConflictException("Ten dang nhap da ton tai");
     }
 
     UserEntity u = new UserEntity();
     u.setNhanVienId(req.nhanVienId);
-    u.setEmailId(req.emailId);
-    u.setSdtId(req.sdtId);
-    u.setDiaChiId(req.diaChiId);
-    u.setTenDangNhap(req.tenDangNhap);
+    u.setEmailId(normalizeNullable(req.emailId));
+    u.setSdtId(normalizeNullable(req.sdtId));
+    u.setDiaChiId(normalizeNullable(req.diaChiId));
+    u.setTenDangNhap(tenDangNhap);
     u.setQuyen(req.quyen);
-    u.setMatKhau(passwordEncoder.encode(req.password));
+    u.setMatKhau(passwordEncoder.encode(req.password.trim()));
     UserEntity saved = repo.save(u);
     return ResponseEntity.status(HttpStatus.CREATED).body(UserDto.fromEntity(saved));
   }
 
   @PutMapping("/{id}")
   public UserDto update(@PathVariable("id") Integer id, @Valid @RequestBody UpdateUserRequest req) {
-    UserEntity u = repo.findById(id).orElseThrow(() -> new NotFoundException("Không tìm thấy user"));
+    UserEntity u = repo.findById(id).orElseThrow(() -> new NotFoundException("Khong tim thay user"));
+    String tenDangNhap = normalizeRequired(req.tenDangNhap);
+    validateRole(req.quyen);
+    if (repo.existsByTenDangNhapIgnoreCaseAndIdNot(tenDangNhap, id)) {
+      throw new ConflictException("Ten dang nhap da ton tai");
+    }
+
     u.setNhanVienId(req.nhanVienId);
-    u.setEmailId(req.emailId);
-    u.setSdtId(req.sdtId);
-    u.setDiaChiId(req.diaChiId);
-    u.setTenDangNhap(req.tenDangNhap);
+    u.setEmailId(normalizeNullable(req.emailId));
+    u.setSdtId(normalizeNullable(req.sdtId));
+    u.setDiaChiId(normalizeNullable(req.diaChiId));
+    u.setTenDangNhap(tenDangNhap);
     u.setQuyen(req.quyen);
     if (req.newPassword != null && !req.newPassword.trim().isEmpty()) {
-      u.setMatKhau(passwordEncoder.encode(req.newPassword));
+      u.setMatKhau(passwordEncoder.encode(req.newPassword.trim()));
     }
     UserEntity saved = repo.save(u);
     return UserDto.fromEntity(saved);
@@ -93,10 +100,30 @@ public class UserController {
   @DeleteMapping("/{id}")
   public ResponseEntity<?> delete(@PathVariable("id") Integer id) {
     if (!repo.existsById(id)) {
-      throw new NotFoundException("Không tìm thấy user");
+      throw new NotFoundException("Khong tim thay user");
     }
     repo.deleteById(id);
     return ResponseEntity.noContent().build();
+  }
+
+  private static void validateRole(Integer quyen) {
+    if (quyen == null || (quyen != 0 && quyen != 1 && quyen != 2)) {
+      throw new IllegalArgumentException("Quyen khong hop le");
+    }
+  }
+
+  private static String normalizeNullable(String v) {
+    if (v == null) return null;
+    String t = v.trim();
+    return t.isEmpty() ? null : t;
+  }
+
+  private static String normalizeRequired(String v) {
+    String t = v == null ? "" : v.trim();
+    if (t.isEmpty()) {
+      throw new IllegalArgumentException("Ten dang nhap khong duoc de trong");
+    }
+    return t;
   }
 
   public static class CreateUserRequest {
@@ -172,4 +199,3 @@ public class UserController {
     }
   }
 }
-

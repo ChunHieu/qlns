@@ -9,6 +9,8 @@ import org.springframework.data.repository.query.Param;
 
 public interface UserRepository extends JpaRepository<UserEntity, Integer> {
   Optional<UserEntity> findByTenDangNhap(String tenDangNhap);
+  boolean existsByTenDangNhapIgnoreCase(String tenDangNhap);
+  boolean existsByTenDangNhapIgnoreCaseAndIdNot(String tenDangNhap, Integer id);
 
   @Query(
       "select u from UserEntity u " +

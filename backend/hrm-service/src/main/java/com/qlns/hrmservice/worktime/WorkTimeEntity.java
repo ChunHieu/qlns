@@ -1,5 +1,6 @@
 package com.qlns.hrmservice.worktime;
 
+import java.time.LocalDate;
 import javax.persistence.Column;
 import javax.persistence.Entity;
 import javax.persistence.GeneratedValue;
@@ -23,6 +24,9 @@ public class WorkTimeEntity {
 
   @Column(name = "ThangNam", length = 50)
   private String thangNam;
+
+  @Column(name = "Thang")
+  private LocalDate thang;
 
   public Integer getId() {
     return id;
@@ -50,6 +54,14 @@ public class WorkTimeEntity {
 
   public void setThangNam(String thangNam) {
     this.thangNam = thangNam;
+  }
+
+  public LocalDate getThang() {
+    return thang;
+  }
+
+  public void setThang(LocalDate thang) {
+    this.thang = thang;
   }
 }
 

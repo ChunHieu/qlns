@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { Employee } from '../lib/employeesApi'
 import { getMyEmployee } from '../lib/selfHrmApi'
+import { getLookup, type LookupItem } from '../lib/lookupsApi'
 import { useToast } from '../components/toast'
 
 function fmtDt(v?: string | null): string {
@@ -8,9 +9,32 @@ function fmtDt(v?: string | null): string {
   return v.slice(0, 16).replace('T', ' ')
 }
 
+function resolveName(list: LookupItem[], id: number): string {
+  return list.find((x) => x.id === id)?.name ?? `ID ${id}`
+}
+
 export function MeProfilePage() {
   const toast = useToast()
   const [data, setData] = useState<Employee | null>(null)
+  const [lookups, setLookups] = useState<{
+    phongban: LookupItem[]
+    chucvu: LookupItem[]
+    dantoc: LookupItem[]
+    quoctich: LookupItem[]
+    tongiao: LookupItem[]
+    bangcap: LookupItem[]
+    chuyenmon: LookupItem[]
+    trinhdo: LookupItem[]
+  }>({
+    phongban: [],
+    chucvu: [],
+    dantoc: [],
+    quoctich: [],
+    tongiao: [],
+    bangcap: [],
+    chuyenmon: [],
+    trinhdo: [],
+  })
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -20,9 +44,9 @@ export function MeProfilePage() {
     try {
       setData(await getMyEmployee())
     } catch (e: any) {
-      const msg = String(e?.response?.data?.message ?? e?.message ?? 'Không tải được hồ sơ')
+      const msg = String(e?.response?.data?.message ?? e?.message ?? 'Khong tai duoc ho so')
       setError(msg)
-      toast.error('Tải hồ sơ thất bại', msg)
+      toast.error('Tai ho so that bai', msg)
     } finally {
       setLoading(false)
     }
@@ -32,17 +56,37 @@ export function MeProfilePage() {
     void load()
   }, [load])
 
+  useEffect(() => {
+    ;(async () => {
+      try {
+        const [phongban, chucvu, dantoc, quoctich, tongiao, bangcap, chuyenmon, trinhdo] = await Promise.all([
+          getLookup('phongban'),
+          getLookup('chucvu'),
+          getLookup('dantoc'),
+          getLookup('quoctich'),
+          getLookup('tongiao'),
+          getLookup('bangcap'),
+          getLookup('chuyenmon'),
+          getLookup('trinhdo'),
+        ])
+        setLookups({ phongban, chucvu, dantoc, quoctich, tongiao, bangcap, chuyenmon, trinhdo })
+      } catch {
+        // ignore lookup errors, fallback to ID labels
+      }
+    })()
+  }, [])
+
   return (
     <div className="stack16">
       <div className="row spaceBetween">
         <div>
-          <div style={{ fontSize: 26, fontWeight: 900, lineHeight: 1.2 }}>Thông tin cá nhân</div>
+          <div style={{ fontSize: 26, fontWeight: 900, lineHeight: 1.2 }}>Thong tin ca nhan</div>
           <div className="muted" style={{ marginTop: 6 }}>
-            Hồ sơ nhân viên của bạn (chỉ xem).
+            Ho so nhan vien cua ban (chi xem).
           </div>
         </div>
         <button className="btn" onClick={load} disabled={loading}>
-          {loading ? 'Đang tải...' : 'Tải lại'}
+          {loading ? 'Dang tai...' : 'Tai lai'}
         </button>
       </div>
 
@@ -56,114 +100,80 @@ export function MeProfilePage() {
         <div className="card" style={{ padding: 16 }}>
           <div className="row" style={{ gap: 16, flexWrap: 'wrap', alignItems: 'flex-start' }}>
             <div className="stack8" style={{ flex: '1 1 280px' }}>
-              <div className="muted" style={{ fontSize: 13 }}>
-                Mã NV
-              </div>
+              <div className="muted" style={{ fontSize: 13 }}>Ma NV</div>
               <div style={{ fontWeight: 900 }}>{data.maNv}</div>
             </div>
             <div className="stack8" style={{ flex: '1 1 280px' }}>
-              <div className="muted" style={{ fontSize: 13 }}>
-                Họ tên
-              </div>
+              <div className="muted" style={{ fontSize: 13 }}>Ho ten</div>
               <div style={{ fontWeight: 900 }}>{data.tenNv}</div>
             </div>
             <div className="stack8" style={{ flex: '1 1 280px' }}>
-              <div className="muted" style={{ fontSize: 13 }}>
-                Giới tính
-              </div>
+              <div className="muted" style={{ fontSize: 13 }}>Gioi tinh</div>
               <div>{data.gioiTinh}</div>
             </div>
             <div className="stack8" style={{ flex: '1 1 280px' }}>
-              <div className="muted" style={{ fontSize: 13 }}>
-                Ngày sinh
-              </div>
+              <div className="muted" style={{ fontSize: 13 }}>Ngay sinh</div>
               <div>{fmtDt(data.ngaySinh)}</div>
             </div>
             <div className="stack8" style={{ flex: '1 1 280px' }}>
-              <div className="muted" style={{ fontSize: 13 }}>
-                Email
-              </div>
+              <div className="muted" style={{ fontSize: 13 }}>Email</div>
               <div>{data.email}</div>
             </div>
             <div className="stack8" style={{ flex: '1 1 280px' }}>
-              <div className="muted" style={{ fontSize: 13 }}>
-                SĐT
-              </div>
+              <div className="muted" style={{ fontSize: 13 }}>SDT</div>
               <div>{data.sdt}</div>
             </div>
             <div className="stack8" style={{ flex: '1 1 280px' }}>
-              <div className="muted" style={{ fontSize: 13 }}>
-                CCCD
-              </div>
+              <div className="muted" style={{ fontSize: 13 }}>CCCD</div>
               <div>{data.cccd}</div>
             </div>
             <div className="stack8" style={{ flex: '1 1 280px' }}>
-              <div className="muted" style={{ fontSize: 13 }}>
-                Ngày cấp
-              </div>
+              <div className="muted" style={{ fontSize: 13 }}>Ngay cap</div>
               <div>{fmtDt(data.ngayCap)}</div>
             </div>
             <div className="stack8" style={{ flex: '1 1 100%' }}>
-              <div className="muted" style={{ fontSize: 13 }}>
-                Nơi sinh
-              </div>
+              <div className="muted" style={{ fontSize: 13 }}>Noi sinh</div>
               <div>{data.noiSinh}</div>
             </div>
             <div className="stack8" style={{ flex: '1 1 100%' }}>
-              <div className="muted" style={{ fontSize: 13 }}>
-                Nơi cấp
-              </div>
+              <div className="muted" style={{ fontSize: 13 }}>Noi cap</div>
               <div>{data.noiCap}</div>
             </div>
             <div className="stack8" style={{ flex: '1 1 100%' }}>
-              <div className="muted" style={{ fontSize: 13 }}>
-                Địa chỉ
-              </div>
+              <div className="muted" style={{ fontSize: 13 }}>Dia chi</div>
               <div>{data.diaChi}</div>
             </div>
             <div className="stack8" style={{ flex: '1 1 200px' }}>
-              <div className="muted" style={{ fontSize: 13 }}>
-                Phòng ban (ID)
-              </div>
-              <div>{data.phongBanId}</div>
+              <div className="muted" style={{ fontSize: 13 }}>Phong ban</div>
+              <div>{resolveName(lookups.phongban, data.phongBanId)}</div>
             </div>
             <div className="stack8" style={{ flex: '1 1 200px' }}>
-              <div className="muted" style={{ fontSize: 13 }}>
-                Chức vụ (ID)
-              </div>
-              <div>{data.chucVuId}</div>
+              <div className="muted" style={{ fontSize: 13 }}>Chuc vu</div>
+              <div>{resolveName(lookups.chucvu, data.chucVuId)}</div>
             </div>
             <div className="stack8" style={{ flex: '1 1 200px' }}>
-              <div className="muted" style={{ fontSize: 13 }}>
-                Dân tộc (ID)
-              </div>
-              <div>{data.danTocId}</div>
+              <div className="muted" style={{ fontSize: 13 }}>Dan toc</div>
+              <div>{resolveName(lookups.dantoc, data.danTocId)}</div>
             </div>
             <div className="stack8" style={{ flex: '1 1 200px' }}>
-              <div className="muted" style={{ fontSize: 13 }}>
-                Quốc tịch (ID)
-              </div>
-              <div>{data.quocTichId}</div>
+              <div className="muted" style={{ fontSize: 13 }}>Quoc tich</div>
+              <div>{resolveName(lookups.quoctich, data.quocTichId)}</div>
             </div>
             <div className="stack8" style={{ flex: '1 1 200px' }}>
-              <div className="muted" style={{ fontSize: 13 }}>
-                Tôn giáo (ID)
-              </div>
-              <div>{data.tonGiaoId}</div>
+              <div className="muted" style={{ fontSize: 13 }}>Ton giao</div>
+              <div>{resolveName(lookups.tongiao, data.tonGiaoId)}</div>
             </div>
-            <div className="stack8" style={{ flex: '1 1 200px' }}>
-              <div className="muted" style={{ fontSize: 13 }}>
-                Bằng cấp / Chuyên môn / Trình độ (ID)
-              </div>
+            <div className="stack8" style={{ flex: '1 1 280px' }}>
+              <div className="muted" style={{ fontSize: 13 }}>Bang cap / Chuyen mon / Trinh do</div>
               <div>
-                {data.bangCapId} / {data.chuyenMonId} / {data.trinhDoId}
+                {resolveName(lookups.bangcap, data.bangCapId)} / {resolveName(lookups.chuyenmon, data.chuyenMonId)} / {resolveName(lookups.trinhdo, data.trinhDoId)}
               </div>
             </div>
           </div>
         </div>
       ) : !error && !loading ? (
         <div className="card muted" style={{ padding: 16 }}>
-          Chưa có dữ liệu
+          Chua co du lieu
         </div>
       ) : null}
     </div>

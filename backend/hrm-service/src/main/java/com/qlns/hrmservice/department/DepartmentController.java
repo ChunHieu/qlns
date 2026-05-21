@@ -1,5 +1,7 @@
 package com.qlns.hrmservice.department;
 
+import com.qlns.hrmservice.employee.EmployeeRepository;
+import com.qlns.hrmservice.web.ConflictException;
 import com.qlns.hrmservice.web.NotFoundException;
 import javax.validation.Valid;
 import javax.validation.constraints.Size;
@@ -24,10 +26,12 @@ import com.qlns.hrmservice.shared.CodeGenerator;
 public class DepartmentController {
   private final DepartmentRepository repo;
   private final CodeGenerator codes;
+  private final EmployeeRepository employeeRepo;
 
-  public DepartmentController(DepartmentRepository repo, CodeGenerator codes) {
+  public DepartmentController(DepartmentRepository repo, CodeGenerator codes, EmployeeRepository employeeRepo) {
     this.repo = repo;
     this.codes = codes;
+    this.employeeRepo = employeeRepo;
   }
 
   @GetMapping
@@ -73,6 +77,10 @@ public class DepartmentController {
   public ResponseEntity<?> delete(@PathVariable("id") Integer id) {
     if (!repo.existsById(id)) {
       throw new NotFoundException("Không tìm thấy phòng ban");
+    }
+    long used = employeeRepo.countByPhongBanId(id);
+    if (used > 0) {
+      throw new ConflictException("Không thể xoá phòng ban vì đang có " + used + " nhân viên thuộc phòng ban này");
     }
     repo.deleteById(id);
     return ResponseEntity.noContent().build();

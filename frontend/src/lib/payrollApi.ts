@@ -5,7 +5,6 @@ export type Payroll = {
   nhanVienId: number
   chucVuId: number
   thoiGianLamViecId: number
-  luongCoBanId: number
   phuCapId: number
   khenThuongId: number
   khoanTruId: number
@@ -15,6 +14,22 @@ export type Payroll = {
   tenKhoanTruId: string
   lyDoKhenThuongId: string
   tenPhuCapId: string
+  items: PayrollItem[]
+}
+
+export type PayrollItemType = 'PHU_CAP' | 'KHEN_THUONG' | 'KHOAN_TRU'
+
+export type PayrollItem = {
+  id?: number
+  loai: PayrollItemType
+  refId: number
+  tenMuc: string
+  soTien: number
+}
+
+export type UpsertPayrollItem = {
+  loai: PayrollItemType
+  refId: number
 }
 
 export type Page<T> = {
@@ -25,18 +40,21 @@ export type Page<T> = {
   size: number
 }
 
+export type EffectivePosition = {
+  chucVuId: number
+  tenChucVu: string
+}
+
 export type UpsertPayroll = Pick<
   Payroll,
   | 'nhanVienId'
   | 'chucVuId'
   | 'thoiGianLamViecId'
-  | 'luongCoBanId'
-  | 'phuCapId'
-  | 'khenThuongId'
-  | 'khoanTruId'
   | 'ngayThanhToan'
   | 'phuongThucThanhToan'
->
+> & {
+  items: UpsertPayrollItem[]
+}
 
 export async function listPayroll(params: {
   keyword?: string
@@ -60,5 +78,13 @@ export async function updatePayroll(id: number, payload: UpsertPayroll): Promise
 
 export async function deletePayroll(id: number): Promise<void> {
   await api.delete(`/hrm/payroll/${id}`)
+}
+
+export async function getEffectivePosition(params: {
+  nhanVienId: number
+  thoiGianLamViecId: number
+}): Promise<EffectivePosition> {
+  const res = await api.get<EffectivePosition>('/hrm/payroll/effective-position', { params })
+  return res.data
 }
 

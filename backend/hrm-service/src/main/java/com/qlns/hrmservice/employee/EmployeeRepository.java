@@ -7,6 +7,15 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface EmployeeRepository extends JpaRepository<EmployeeEntity, Integer> {
+  long countByPhongBanId(Integer phongBanId);
+  long countByBangCapId(Integer bangCapId);
+  long countByChucVuId(Integer chucVuId);
+  long countByChuyenMonId(Integer chuyenMonId);
+  long countByTrinhDoId(Integer trinhDoId);
+  long countByDanTocId(Integer danTocId);
+  long countByQuocTichId(Integer quocTichId);
+  long countByTonGiaoId(Integer tonGiaoId);
+
   @Query(
       "select e from EmployeeEntity e " +
       "where (:kw is null or :kw = '' or " +
@@ -18,5 +27,8 @@ public interface EmployeeRepository extends JpaRepository<EmployeeEntity, Intege
       ")"
   )
   Page<EmployeeEntity> search(@Param("kw") String keyword, Pageable pageable);
+
+  @Query("select max(e.id) from EmployeeEntity e")
+  Integer findMaxId();
 }
 

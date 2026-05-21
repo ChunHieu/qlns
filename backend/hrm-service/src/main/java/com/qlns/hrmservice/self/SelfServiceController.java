@@ -5,8 +5,13 @@ import com.qlns.hrmservice.businesstrip.BusinessTripRepository;
 import com.qlns.hrmservice.employee.EmployeeController;
 import com.qlns.hrmservice.employee.EmployeeRepository;
 import com.qlns.hrmservice.payroll.PayrollController;
+import com.qlns.hrmservice.payroll.PayrollItemEntity;
+import com.qlns.hrmservice.payroll.PayrollItemRepository;
 import com.qlns.hrmservice.payroll.PayrollRepository;
 import com.qlns.hrmservice.web.NotFoundException;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -21,15 +26,18 @@ import org.springframework.web.bind.annotation.RestController;
 public class SelfServiceController {
   private final EmployeeRepository employeeRepo;
   private final PayrollRepository payrollRepo;
+  private final PayrollItemRepository payrollItemRepo;
   private final BusinessTripRepository tripRepo;
 
   public SelfServiceController(
       EmployeeRepository employeeRepo,
       PayrollRepository payrollRepo,
+      PayrollItemRepository payrollItemRepo,
       BusinessTripRepository tripRepo
   ) {
     this.employeeRepo = employeeRepo;
     this.payrollRepo = payrollRepo;
+    this.payrollItemRepo = payrollItemRepo;
     this.tripRepo = tripRepo;
   }
 
@@ -52,8 +60,22 @@ public class SelfServiceController {
   ) {
     Integer nhanVienId = parseNhanVienId(nhanVienIdHeader);
     int safeSize = Math.min(Math.max(size, 1), 100);
-    PageRequest pageable = PageRequest.of(page, safeSize, Sort.by(Sort.Direction.DESC, "id"));
-    return payrollRepo.search(keyword, nhanVienId, pageable).map(PayrollController.PayrollDto::fromEntity);
+    PageRequest pageable = PageRequest.of(
+        page,
+        safeSize,
+        Sort.by(Sort.Direction.DESC, "ngayThanhToan").and(Sort.by(Sort.Direction.DESC, "id"))
+    );
+    var payrollPage = payrollRepo.search(keyword, nhanVienId, pageable);
+    Map<Integer, List<PayrollItemEntity>> itemsByPayrollId = payrollItemRepo
+        .findByLuongIdInOrderByLuongIdAscIdAsc(
+            payrollPage.getContent().stream().map(p -> p.getId()).collect(Collectors.toList())
+        )
+        .stream()
+        .collect(Collectors.groupingBy(PayrollItemEntity::getLuongId, Collectors.toList()));
+    return payrollPage.map(p -> PayrollController.PayrollDto.fromEntity(
+        p,
+        itemsByPayrollId.getOrDefault(p.getId(), List.of())
+    ));
   }
 
   @GetMapping("/business-trips")

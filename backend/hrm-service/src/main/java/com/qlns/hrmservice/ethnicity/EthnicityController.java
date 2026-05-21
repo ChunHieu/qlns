@@ -1,6 +1,8 @@
 package com.qlns.hrmservice.ethnicity;
 
+import com.qlns.hrmservice.employee.EmployeeRepository;
 import com.qlns.hrmservice.shared.CodeGenerator;
+import com.qlns.hrmservice.web.ConflictException;
 import com.qlns.hrmservice.web.NotFoundException;
 import javax.validation.Valid;
 import javax.validation.constraints.NotBlank;
@@ -25,10 +27,12 @@ import org.springframework.web.bind.annotation.RestController;
 public class EthnicityController {
   private final EthnicityRepository repo;
   private final CodeGenerator codes;
+  private final EmployeeRepository employeeRepo;
 
-  public EthnicityController(EthnicityRepository repo, CodeGenerator codes) {
+  public EthnicityController(EthnicityRepository repo, CodeGenerator codes, EmployeeRepository employeeRepo) {
     this.repo = repo;
     this.codes = codes;
+    this.employeeRepo = employeeRepo;
   }
 
   @GetMapping
@@ -69,6 +73,10 @@ public class EthnicityController {
   public ResponseEntity<?> delete(@PathVariable("id") Integer id) {
     if (!repo.existsById(id)) {
       throw new NotFoundException("Không tìm thấy dân tộc");
+    }
+    long used = employeeRepo.countByDanTocId(id);
+    if (used > 0) {
+      throw new ConflictException("Không thể xoá dân tộc vì đang có " + used + " nhân viên thuộc dân tộc này");
     }
     repo.deleteById(id);
     return ResponseEntity.noContent().build();

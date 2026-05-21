@@ -22,6 +22,7 @@ public class SecurityConfig {
         .httpBasic().disable()
         .authorizeRequests()
         .antMatchers("/actuator/**", "/auth/**", "/ping").permitAll()
+        .antMatchers("/users/**").hasRole("ADMIN")
         .anyRequest().authenticated();
 
     http.addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);

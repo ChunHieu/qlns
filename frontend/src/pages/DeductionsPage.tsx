@@ -5,13 +5,18 @@ import { useToast } from '../components/toast'
 
 const emptyForm: UpsertDeduction = { tenKhoanTru: '', soTien: 0 }
 
+function parseAmount(v: string) {
+  if (v.trim() === '') return 0
+  const n = Number(v)
+  return Number.isFinite(n) ? n : 0
+}
+
 export function DeductionsPage() {
   const toast = useToast()
   const [keyword, setKeyword] = useState('')
   const [page, setPage] = useState(0)
   const [size] = useState(10)
   const [loading, setLoading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
   const [data, setData] = useState<{ content: Deduction[]; totalPages: number; totalElements: number }>({
     content: [],
     totalPages: 0,
@@ -25,13 +30,11 @@ export function DeductionsPage() {
 
   const load = useCallback(async () => {
     setLoading(true)
-    setError(null)
     try {
       const res = await listDeductions({ keyword: keyword.trim() || undefined, page, size })
       setData({ content: res.content, totalPages: res.totalPages, totalElements: res.totalElements })
     } catch (e: any) {
       const msg = String(e?.response?.data?.message ?? e?.message ?? 'Không tải được danh sách')
-      setError(msg)
       toast.error('Tải danh sách thất bại', msg)
     } finally {
       setLoading(false)
@@ -59,7 +62,6 @@ export function DeductionsPage() {
 
   async function onSave() {
     setSaving(true)
-    setError(null)
     try {
       if (editing) {
         await updateDeduction(editing.id, form)
@@ -72,7 +74,6 @@ export function DeductionsPage() {
       await load()
     } catch (e: any) {
       const msg = String(e?.response?.data?.message ?? e?.message ?? 'Lưu thất bại')
-      setError(msg)
       toast.error('Lưu thất bại', msg)
     } finally {
       setSaving(false)
@@ -81,14 +82,12 @@ export function DeductionsPage() {
 
   async function onDelete(id: number) {
     if (!confirm('Xoá khoản trừ này?')) return
-    setError(null)
     try {
       await deleteDeduction(id)
       toast.success('Đã xoá', 'Khoản trừ đã được xoá.')
       await load()
     } catch (e: any) {
       const msg = String(e?.response?.data?.message ?? e?.message ?? 'Xoá thất bại')
-      setError(msg)
       toast.error('Xoá thất bại', msg)
     }
   }
@@ -139,12 +138,6 @@ export function DeductionsPage() {
             </button>
           </div>
         </div>
-
-        {error ? (
-          <div className="muted" style={{ marginTop: 12, color: 'rgba(251,113,133,0.95)' }}>
-            {error}
-          </div>
-        ) : null}
 
         <div style={{ marginTop: 12, overflow: 'auto' }}>
           <table className="table">
@@ -204,12 +197,6 @@ export function DeductionsPage() {
               </div>
             </div>
 
-            {error ? (
-              <div className="muted" style={{ marginBottom: 12, color: 'rgba(251,113,133,0.95)' }}>
-                {error}
-              </div>
-            ) : null}
-
             <div className="stack12" style={{ maxWidth: 720 }}>
               <div className="row" style={{ gap: 12, flexWrap: 'wrap' }}>
                 <div className="stack8" style={{ flex: '1 1 420px' }}>
@@ -230,7 +217,7 @@ export function DeductionsPage() {
                     className="input"
                     type="number"
                     value={form.soTien}
-                    onChange={(e) => setForm((s) => ({ ...s, soTien: Number(e.target.value) }))}
+                    onChange={(e) => setForm((s) => ({ ...s, soTien: parseAmount(e.target.value) }))}
                   />
                 </div>
               </div>

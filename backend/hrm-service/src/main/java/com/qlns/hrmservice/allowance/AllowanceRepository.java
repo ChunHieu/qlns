@@ -7,6 +7,9 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface AllowanceRepository extends JpaRepository<AllowanceEntity, Integer> {
+  boolean existsByTenPhuCapIgnoreCase(String tenPhuCap);
+  boolean existsByTenPhuCapIgnoreCaseAndIdNot(String tenPhuCap, Integer id);
+
   @Query(
       "select a from AllowanceEntity a " +
       "where (:kw is null or :kw = '' or lower(a.tenPhuCap) like lower(concat('%', :kw, '%')))"

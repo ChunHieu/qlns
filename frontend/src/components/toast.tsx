@@ -55,7 +55,12 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
       <div className="toastHost" aria-live="polite" aria-relevant="additions">
         {items.map((t) => (
           <div key={t.id} className={`toast toast-${t.type}`}>
-            <div className="toastTitle">{t.title}</div>
+            <div className="toastTop">
+              <div className="toastTitle">{t.title}</div>
+              <button className="toastClose" onClick={() => remove(t.id)} aria-label="Đóng thông báo" type="button">
+                ×
+              </button>
+            </div>
             {t.message ? <div className="toastMsg">{t.message}</div> : null}
           </div>
         ))}

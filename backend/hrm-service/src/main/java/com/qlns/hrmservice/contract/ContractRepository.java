@@ -1,5 +1,6 @@
 package com.qlns.hrmservice.contract;
 
+import java.time.LocalDateTime;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -20,6 +21,19 @@ public interface ContractRepository extends JpaRepository<ContractEntity, Intege
       @Param("keyword") String keyword,
       @Param("employeeId") Integer employeeId,
       Pageable pageable
+  );
+
+  boolean existsByNhanVienIdAndNgayVaoLamLessThanAndNgayKetThucGreaterThan(
+      Integer nhanVienId,
+      LocalDateTime ngayKetThucMoi,
+      LocalDateTime ngayVaoLamMoi
+  );
+
+  boolean existsByNhanVienIdAndNgayVaoLamLessThanAndNgayKetThucGreaterThanAndIdNot(
+      Integer nhanVienId,
+      LocalDateTime ngayKetThucMoi,
+      LocalDateTime ngayVaoLamMoi,
+      Integer id
   );
 }
 

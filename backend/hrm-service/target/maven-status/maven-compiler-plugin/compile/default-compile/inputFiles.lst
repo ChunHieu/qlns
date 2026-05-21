@@ -1,21 +1,68 @@
-F:\job_freelance\java spring boot\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\hrm-service\src\main\java\com\qlns\hrmservice\degree\DegreeRepository.java
-F:\job_freelance\java spring boot\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\hrm-service\src\main\java\com\qlns\hrmservice\department\DepartmentController.java
-F:\job_freelance\java spring boot\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\hrm-service\src\main\java\com\qlns\hrmservice\position\PositionEntity.java
-F:\job_freelance\java spring boot\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\hrm-service\src\main\java\com\qlns\hrmservice\department\DepartmentRepository.java
-F:\job_freelance\java spring boot\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\hrm-service\src\main\java\com\qlns\hrmservice\position\PositionController.java
-F:\job_freelance\java spring boot\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\hrm-service\src\main\java\com\qlns\hrmservice\degree\DegreeController.java
-F:\job_freelance\java spring boot\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\hrm-service\src\main\java\com\qlns\hrmservice\shared\CodeGenerator.java
-F:\job_freelance\java spring boot\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\hrm-service\src\main\java\com\qlns\hrmservice\degree\DegreeEntity.java
-F:\job_freelance\java spring boot\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\hrm-service\src\main\java\com\qlns\hrmservice\security\GatewayHeaderAuthFilter.java
-F:\job_freelance\java spring boot\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\hrm-service\src\main\java\com\qlns\hrmservice\web\ApiExceptionHandler.java
-F:\job_freelance\java spring boot\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\hrm-service\src\main\java\com\qlns\hrmservice\web\MeController.java
-F:\job_freelance\java spring boot\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\hrm-service\src\main\java\com\qlns\hrmservice\security\SecurityConfig.java
-F:\job_freelance\java spring boot\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\hrm-service\src\main\java\com\qlns\hrmservice\employee\EmployeeRepository.java
-F:\job_freelance\java spring boot\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\hrm-service\src\main\java\com\qlns\hrmservice\web\NotFoundException.java
-F:\job_freelance\java spring boot\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\hrm-service\src\main\java\com\qlns\hrmservice\HrmServiceApplication.java
-F:\job_freelance\java spring boot\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\hrm-service\src\main\java\com\qlns\hrmservice\lookup\LookupController.java
-F:\job_freelance\java spring boot\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\hrm-service\src\main\java\com\qlns\hrmservice\employee\EmployeeController.java
-F:\job_freelance\java spring boot\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\hrm-service\src\main\java\com\qlns\hrmservice\department\DepartmentEntity.java
-F:\job_freelance\java spring boot\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\hrm-service\src\main\java\com\qlns\hrmservice\web\PingController.java
-F:\job_freelance\java spring boot\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\hrm-service\src\main\java\com\qlns\hrmservice\position\PositionRepository.java
-F:\job_freelance\java spring boot\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\hrm-service\src\main\java\com\qlns\hrmservice\employee\EmployeeEntity.java
+D:\QuanlyNhansu\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\hrm-service\src\main\java\com\qlns\hrmservice\allowance\AllowanceController.java
+D:\QuanlyNhansu\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\hrm-service\src\main\java\com\qlns\hrmservice\allowance\AllowanceEntity.java
+D:\QuanlyNhansu\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\hrm-service\src\main\java\com\qlns\hrmservice\allowance\AllowanceRepository.java
+D:\QuanlyNhansu\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\hrm-service\src\main\java\com\qlns\hrmservice\businesstrip\BusinessTripController.java
+D:\QuanlyNhansu\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\hrm-service\src\main\java\com\qlns\hrmservice\businesstrip\BusinessTripEntity.java
+D:\QuanlyNhansu\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\hrm-service\src\main\java\com\qlns\hrmservice\businesstrip\BusinessTripRepository.java
+D:\QuanlyNhansu\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\hrm-service\src\main\java\com\qlns\hrmservice\contract\ContractController.java
+D:\QuanlyNhansu\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\hrm-service\src\main\java\com\qlns\hrmservice\contract\ContractEntity.java
+D:\QuanlyNhansu\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\hrm-service\src\main\java\com\qlns\hrmservice\contract\ContractRepository.java
+D:\QuanlyNhansu\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\hrm-service\src\main\java\com\qlns\hrmservice\deduction\DeductionController.java
+D:\QuanlyNhansu\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\hrm-service\src\main\java\com\qlns\hrmservice\deduction\DeductionEntity.java
+D:\QuanlyNhansu\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\hrm-service\src\main\java\com\qlns\hrmservice\deduction\DeductionRepository.java
+D:\QuanlyNhansu\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\hrm-service\src\main\java\com\qlns\hrmservice\degree\DegreeController.java
+D:\QuanlyNhansu\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\hrm-service\src\main\java\com\qlns\hrmservice\degree\DegreeEntity.java
+D:\QuanlyNhansu\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\hrm-service\src\main\java\com\qlns\hrmservice\degree\DegreeRepository.java
+D:\QuanlyNhansu\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\hrm-service\src\main\java\com\qlns\hrmservice\department\DepartmentController.java
+D:\QuanlyNhansu\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\hrm-service\src\main\java\com\qlns\hrmservice\department\DepartmentEntity.java
+D:\QuanlyNhansu\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\hrm-service\src\main\java\com\qlns\hrmservice\department\DepartmentRepository.java
+D:\QuanlyNhansu\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\hrm-service\src\main\java\com\qlns\hrmservice\education\EducationLevelController.java
+D:\QuanlyNhansu\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\hrm-service\src\main\java\com\qlns\hrmservice\education\EducationLevelEntity.java
+D:\QuanlyNhansu\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\hrm-service\src\main\java\com\qlns\hrmservice\education\EducationLevelRepository.java
+D:\QuanlyNhansu\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\hrm-service\src\main\java\com\qlns\hrmservice\employee\EmployeeController.java
+D:\QuanlyNhansu\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\hrm-service\src\main\java\com\qlns\hrmservice\employee\EmployeeDegreeEntity.java
+D:\QuanlyNhansu\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\hrm-service\src\main\java\com\qlns\hrmservice\employee\EmployeeDegreeRepository.java
+D:\QuanlyNhansu\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\hrm-service\src\main\java\com\qlns\hrmservice\employee\EmployeeEntity.java
+D:\QuanlyNhansu\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\hrm-service\src\main\java\com\qlns\hrmservice\employee\EmployeeRepository.java
+D:\QuanlyNhansu\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\hrm-service\src\main\java\com\qlns\hrmservice\ethnicity\EthnicityController.java
+D:\QuanlyNhansu\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\hrm-service\src\main\java\com\qlns\hrmservice\ethnicity\EthnicityEntity.java
+D:\QuanlyNhansu\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\hrm-service\src\main\java\com\qlns\hrmservice\ethnicity\EthnicityRepository.java
+D:\QuanlyNhansu\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\hrm-service\src\main\java\com\qlns\hrmservice\HrmServiceApplication.java
+D:\QuanlyNhansu\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\hrm-service\src\main\java\com\qlns\hrmservice\lookup\LookupController.java
+D:\QuanlyNhansu\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\hrm-service\src\main\java\com\qlns\hrmservice\nationality\NationalityController.java
+D:\QuanlyNhansu\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\hrm-service\src\main\java\com\qlns\hrmservice\nationality\NationalityEntity.java
+D:\QuanlyNhansu\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\hrm-service\src\main\java\com\qlns\hrmservice\nationality\NationalityRepository.java
+D:\QuanlyNhansu\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\hrm-service\src\main\java\com\qlns\hrmservice\payroll\PayrollController.java
+D:\QuanlyNhansu\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\hrm-service\src\main\java\com\qlns\hrmservice\payroll\PayrollEntity.java
+D:\QuanlyNhansu\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\hrm-service\src\main\java\com\qlns\hrmservice\payroll\PayrollItemEntity.java
+D:\QuanlyNhansu\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\hrm-service\src\main\java\com\qlns\hrmservice\payroll\PayrollItemRepository.java
+D:\QuanlyNhansu\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\hrm-service\src\main\java\com\qlns\hrmservice\payroll\PayrollRepository.java
+D:\QuanlyNhansu\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\hrm-service\src\main\java\com\qlns\hrmservice\position\PositionController.java
+D:\QuanlyNhansu\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\hrm-service\src\main\java\com\qlns\hrmservice\position\PositionEntity.java
+D:\QuanlyNhansu\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\hrm-service\src\main\java\com\qlns\hrmservice\position\PositionRepository.java
+D:\QuanlyNhansu\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\hrm-service\src\main\java\com\qlns\hrmservice\religion\ReligionController.java
+D:\QuanlyNhansu\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\hrm-service\src\main\java\com\qlns\hrmservice\religion\ReligionEntity.java
+D:\QuanlyNhansu\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\hrm-service\src\main\java\com\qlns\hrmservice\religion\ReligionRepository.java
+D:\QuanlyNhansu\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\hrm-service\src\main\java\com\qlns\hrmservice\reports\ReportsController.java
+D:\QuanlyNhansu\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\hrm-service\src\main\java\com\qlns\hrmservice\reward\RewardController.java
+D:\QuanlyNhansu\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\hrm-service\src\main\java\com\qlns\hrmservice\reward\RewardEntity.java
+D:\QuanlyNhansu\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\hrm-service\src\main\java\com\qlns\hrmservice\reward\RewardRepository.java
+D:\QuanlyNhansu\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\hrm-service\src\main\java\com\qlns\hrmservice\security\GatewayHeaderAuthFilter.java
+D:\QuanlyNhansu\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\hrm-service\src\main\java\com\qlns\hrmservice\security\SecurityConfig.java
+D:\QuanlyNhansu\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\hrm-service\src\main\java\com\qlns\hrmservice\self\SelfServiceController.java
+D:\QuanlyNhansu\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\hrm-service\src\main\java\com\qlns\hrmservice\shared\CodeGenerator.java
+D:\QuanlyNhansu\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\hrm-service\src\main\java\com\qlns\hrmservice\specialty\SpecialtyController.java
+D:\QuanlyNhansu\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\hrm-service\src\main\java\com\qlns\hrmservice\specialty\SpecialtyEntity.java
+D:\QuanlyNhansu\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\hrm-service\src\main\java\com\qlns\hrmservice\specialty\SpecialtyRepository.java
+D:\QuanlyNhansu\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\hrm-service\src\main\java\com\qlns\hrmservice\web\ApiExceptionHandler.java
+D:\QuanlyNhansu\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\hrm-service\src\main\java\com\qlns\hrmservice\web\BadRequestException.java
+D:\QuanlyNhansu\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\hrm-service\src\main\java\com\qlns\hrmservice\web\ConflictException.java
+D:\QuanlyNhansu\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\hrm-service\src\main\java\com\qlns\hrmservice\web\MeController.java
+D:\QuanlyNhansu\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\hrm-service\src\main\java\com\qlns\hrmservice\web\NotFoundException.java
+D:\QuanlyNhansu\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\hrm-service\src\main\java\com\qlns\hrmservice\web\PingController.java
+D:\QuanlyNhansu\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\hrm-service\src\main\java\com\qlns\hrmservice\workhistory\WorkHistoryController.java
+D:\QuanlyNhansu\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\hrm-service\src\main\java\com\qlns\hrmservice\workhistory\WorkHistoryEntity.java
+D:\QuanlyNhansu\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\hrm-service\src\main\java\com\qlns\hrmservice\workhistory\WorkHistoryRepository.java
+D:\QuanlyNhansu\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\hrm-service\src\main\java\com\qlns\hrmservice\worktime\WorkTimeController.java
+D:\QuanlyNhansu\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\hrm-service\src\main\java\com\qlns\hrmservice\worktime\WorkTimeEntity.java
+D:\QuanlyNhansu\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\hrm-service\src\main\java\com\qlns\hrmservice\worktime\WorkTimeRepository.java

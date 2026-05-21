@@ -7,6 +7,9 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface RewardRepository extends JpaRepository<RewardEntity, Integer> {
+  boolean existsByLyDoKhenThuongIgnoreCase(String lyDoKhenThuong);
+  boolean existsByLyDoKhenThuongIgnoreCaseAndIdNot(String lyDoKhenThuong, Integer id);
+
   @Query(
       "select r from RewardEntity r " +
       "where (:kw is null or :kw = '' or " +

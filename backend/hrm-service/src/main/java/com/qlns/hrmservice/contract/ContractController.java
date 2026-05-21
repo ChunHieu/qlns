@@ -1,6 +1,8 @@
 package com.qlns.hrmservice.contract;
 
 import com.qlns.hrmservice.shared.CodeGenerator;
+import com.qlns.hrmservice.web.BadRequestException;
+import com.qlns.hrmservice.web.ConflictException;
 import com.qlns.hrmservice.web.NotFoundException;
 import java.time.LocalDateTime;
 import javax.validation.Valid;
@@ -78,11 +80,43 @@ public class ContractController {
   }
 
   private void apply(ContractEntity c, UpsertContractRequest req) {
+    validateDates(req);
+    validateOverlappedContract(c.getId(), req);
     c.setNhanVienId(req.nhanVienId);
     c.setNgayVaoLam(req.ngayVaoLam);
     c.setNgayKetThuc(req.ngayKetThuc);
     c.setMoTa(req.moTa);
     c.setNgayKy(req.ngayKy);
+  }
+
+  private void validateDates(UpsertContractRequest req) {
+    if (!req.ngayKetThuc.isAfter(req.ngayVaoLam)) {
+      throw new BadRequestException("Ngay ket thuc phai sau ngay vao lam");
+    }
+    if (req.ngayKy.isAfter(req.ngayVaoLam)) {
+      throw new BadRequestException("Ngay ky khong duoc sau ngay vao lam");
+    }
+  }
+
+  private void validateOverlappedContract(Integer currentId, UpsertContractRequest req) {
+    boolean overlapped;
+    if (currentId == null) {
+      overlapped = repo.existsByNhanVienIdAndNgayVaoLamLessThanAndNgayKetThucGreaterThan(
+          req.nhanVienId,
+          req.ngayKetThuc,
+          req.ngayVaoLam
+      );
+    } else {
+      overlapped = repo.existsByNhanVienIdAndNgayVaoLamLessThanAndNgayKetThucGreaterThanAndIdNot(
+          req.nhanVienId,
+          req.ngayKetThuc,
+          req.ngayVaoLam,
+          currentId
+      );
+    }
+    if (overlapped) {
+      throw new ConflictException("Nhan vien da co hop dong trung khoang thoi gian");
+    }
   }
 
   public static class UpsertContractRequest {

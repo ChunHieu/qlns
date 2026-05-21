@@ -45,7 +45,12 @@ public class LookupController {
     if (t.equals("khoantru")) return new Sql("select ID as id, TenKhoanTru as name from khoantru order by TenKhoanTru");
     if (t.equals("khenthuong")) return new Sql("select ID as id, LyDoKhenThuong as name from khenthuong order by LyDoKhenThuong");
     if (t.equals("luongcoban")) return new Sql("select ID as id, TenLuongCoBan as name from luongcoban order by TenLuongCoBan");
-    if (t.equals("thoigianlamviec")) return new Sql("select ID as id, concat(SoNgayCong, ' ngày công (Tháng ', coalesce(ThangNam, 'chưa rõ'), ')') as name from thoigianlamviec order by ID desc");
+    if (t.equals("thoigianlamviec")) {
+      return new Sql(
+          "select ID as id, " +
+              "concat('NV ', NhanVienID, ' - ', SoNgayCong, ' ngay cong (Thang ', coalesce(ThangNam, 'chua ro'), ')') as name " +
+              "from thoigianlamviec order by ID desc");
+    }
     throw new IllegalArgumentException("Unsupported lookup type");
   }
 
@@ -57,4 +62,3 @@ public class LookupController {
     }
   }
 }
-

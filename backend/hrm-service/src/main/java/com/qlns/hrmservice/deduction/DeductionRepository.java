@@ -7,6 +7,9 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface DeductionRepository extends JpaRepository<DeductionEntity, Integer> {
+  boolean existsByTenKhoanTruIgnoreCase(String tenKhoanTru);
+  boolean existsByTenKhoanTruIgnoreCaseAndIdNot(String tenKhoanTru, Integer id);
+
   @Query(
       "select d from DeductionEntity d " +
       "where (:kw is null or :kw = '' or " +

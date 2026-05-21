@@ -28,6 +28,7 @@ import { WorkTimePage } from './pages/WorkTimePage.tsx'
 import { AdminUsersPage } from './pages/AdminUsersPage.tsx'
 
 import { WorkHistoryPage } from './pages/WorkHistoryPage.tsx'
+import { ChatPage } from './pages/ChatPage.tsx'
 
 export default function App() {
   return (
@@ -162,7 +163,7 @@ export default function App() {
         <Route
           path="admin/users"
           element={
-            <RequireRole allow={['ADMIN', 'MANAGER']}>
+            <RequireRole allow={['ADMIN']}>
               <AdminUsersPage />
             </RequireRole>
           }
@@ -196,6 +197,15 @@ export default function App() {
           element={
             <RequireRole allow={['ADMIN', 'MANAGER']}>
               <ReportsPage />
+            </RequireRole>
+          }
+        />
+
+        <Route
+          path="chat"
+          element={
+            <RequireRole allow={['ADMIN', 'MANAGER', 'USER']}>
+              <ChatPage />
             </RequireRole>
           }
         />

@@ -1,6 +1,8 @@
 package com.qlns.hrmservice.workhistory;
 
 import com.qlns.hrmservice.web.NotFoundException;
+import com.qlns.hrmservice.web.BadRequestException;
+import com.qlns.hrmservice.web.ConflictException;
 import java.time.LocalDateTime;
 import javax.validation.Valid;
 import javax.validation.constraints.NotBlank;
@@ -24,6 +26,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/work-history")
 public class WorkHistoryController {
+  private static final LocalDateTime MAX_DATE = LocalDateTime.of(9999, 12, 31, 23, 59, 59);
   private final WorkHistoryRepository repo;
 
   public WorkHistoryController(WorkHistoryRepository repo) {
@@ -74,13 +77,30 @@ public class WorkHistoryController {
   }
 
   private void apply(WorkHistoryEntity w, UpsertWorkHistoryRequest req) {
+    validate(req, w.getId());
     w.setNhanVienId(req.nhanVienId);
     w.setTuNgay(req.tuNgay);
     w.setDenNgay(req.denNgay);
     w.setChucVuId(req.chucVuId);
     w.setPhongBanId(req.phongBanId);
-    w.setDiaDiem(req.diaDiem);
-    w.setMoTa(req.moTa);
+    w.setDiaDiem(req.diaDiem.trim());
+    w.setMoTa(req.moTa == null ? null : req.moTa.trim());
+  }
+
+  private void validate(UpsertWorkHistoryRequest req, Integer currentId) {
+    if (req.denNgay != null && req.denNgay.isBefore(req.tuNgay)) {
+      throw new BadRequestException("Den ngay phai lon hon hoac bang tu ngay");
+    }
+    if (req.diaDiem == null || req.diaDiem.trim().isEmpty()) {
+      throw new BadRequestException("Dia diem khong duoc de trong");
+    }
+    LocalDateTime end = req.denNgay == null ? MAX_DATE : req.denNgay;
+    long overlapped = currentId == null
+        ? repo.countOverlapped(req.nhanVienId, req.tuNgay, end, MAX_DATE)
+        : repo.countOverlappedExcludingId(req.nhanVienId, currentId, req.tuNgay, end, MAX_DATE);
+    if (overlapped > 0) {
+      throw new ConflictException("Nhan vien da co qua trinh cong tac trung khoang thoi gian");
+    }
   }
 
   public static class UpsertWorkHistoryRequest {

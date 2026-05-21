@@ -19,11 +19,30 @@ function fromDatetimeLocal(value: string): string {
 
 const emptyForm: UpsertBusinessTrip = {
   nhanVienId: 0,
-  ngayBatDau: '2024-01-01T00:00:00',
-  ngayKetThuc: '2024-01-02T00:00:00',
+  ngayBatDau: '',
+  ngayKetThuc: '',
   diaDiem: '',
   mucDich: '',
   trangThai: false,
+}
+
+function toLocalInputValue(date: Date): string {
+  const tz = date.getTimezoneOffset() * 60000
+  return new Date(date.getTime() - tz).toISOString().slice(0, 16)
+}
+
+function buildDefaultTripForm(): UpsertBusinessTrip {
+  const now = new Date()
+  const end = new Date(now)
+  end.setDate(end.getDate() + 1)
+  return {
+    nhanVienId: 0,
+    ngayBatDau: `${toLocalInputValue(now)}:00`,
+    ngayKetThuc: `${toLocalInputValue(end)}:00`,
+    diaDiem: '',
+    mucDich: '',
+    trangThai: false,
+  }
 }
 
 export function BusinessTripsPage() {
@@ -31,11 +50,10 @@ export function BusinessTripsPage() {
   const navigate = useNavigate()
   const [keyword, setKeyword] = useState('')
   const [employeeId, setEmployeeId] = useState<string>('')
-  const [status, setStatus] = useState<string>('') // '' | 'true' | 'false'
+  const [status, setStatus] = useState<string>('')
   const [page, setPage] = useState(0)
   const [size] = useState(10)
   const [loading, setLoading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
   const [data, setData] = useState<{ content: BusinessTrip[]; totalPages: number; totalElements: number }>({
     content: [],
     totalPages: 0,
@@ -51,7 +69,6 @@ export function BusinessTripsPage() {
 
   const load = useCallback(async () => {
     setLoading(true)
-    setError(null)
     try {
       const emp = employeeId.trim() ? Number(employeeId.trim()) : undefined
       const st = status === '' ? undefined : status === 'true'
@@ -65,7 +82,6 @@ export function BusinessTripsPage() {
       setData({ content: res.content, totalPages: res.totalPages, totalElements: res.totalElements })
     } catch (e: any) {
       const msg = String(e?.response?.data?.message ?? e?.message ?? 'Không tải được danh sách')
-      setError(msg)
       toast.error('Tải danh sách thất bại', msg)
     } finally {
       setLoading(false)
@@ -92,7 +108,7 @@ export function BusinessTripsPage() {
 
   function startCreate() {
     setEditing(null)
-    setForm({ ...emptyForm })
+    setForm(buildDefaultTripForm())
     setOpen(true)
   }
 
@@ -129,15 +145,40 @@ export function BusinessTripsPage() {
   }
 
   async function onSave() {
+    const start = fromDatetimeLocal(form.ngayBatDau)
+    const end = fromDatetimeLocal(form.ngayKetThuc)
+    const diaDiem = String(form.diaDiem ?? '').trim()
+    const mucDich = String(form.mucDich ?? '').trim()
+
+    if (!form.nhanVienId || form.nhanVienId <= 0) {
+      toast.error('Lưu thất bại', 'Vui lòng chọn nhân viên')
+      return
+    }
+    if (!start || !end) {
+      toast.error('Lưu thất bại', 'Vui lòng nhập đủ ngày bắt đầu và ngày kết thúc')
+      return
+    }
+    if (new Date(end).getTime() <= new Date(start).getTime()) {
+      toast.error('Lưu thất bại', 'Ngày kết thúc phải sau ngày bắt đầu')
+      return
+    }
+    if (!diaDiem) {
+      toast.error('Lưu thất bại', 'Vui lòng nhập địa điểm')
+      return
+    }
+    if (!mucDich) {
+      toast.error('Lưu thất bại', 'Vui lòng nhập mục đích')
+      return
+    }
+
     setSaving(true)
-    setError(null)
     try {
       const payload: UpsertBusinessTrip = {
         ...form,
-        ngayBatDau: fromDatetimeLocal(form.ngayBatDau),
-        ngayKetThuc: fromDatetimeLocal(form.ngayKetThuc),
-        diaDiem: String(form.diaDiem ?? ''),
-        mucDich: String(form.mucDich ?? ''),
+        ngayBatDau: start,
+        ngayKetThuc: end,
+        diaDiem,
+        mucDich,
         trangThai: Boolean(form.trangThai),
       }
       if (editing) {
@@ -151,7 +192,6 @@ export function BusinessTripsPage() {
       await load()
     } catch (e: any) {
       const msg = String(e?.response?.data?.message ?? e?.message ?? 'Lưu thất bại')
-      setError(msg)
       toast.error('Lưu thất bại', msg)
     } finally {
       setSaving(false)
@@ -160,14 +200,12 @@ export function BusinessTripsPage() {
 
   async function onDelete(id: number) {
     if (!confirm('Xoá lịch công tác này?')) return
-    setError(null)
     try {
       await deleteBusinessTrip(id)
       toast.success('Đã xoá', 'Lịch công tác đã được xoá.')
       await load()
     } catch (e: any) {
       const msg = String(e?.response?.data?.message ?? e?.message ?? 'Xoá thất bại')
-      setError(msg)
       toast.error('Xoá thất bại', msg)
     }
   }
@@ -182,11 +220,7 @@ export function BusinessTripsPage() {
           </div>
         </div>
         <div className="row" style={{ gap: 10 }}>
-          <button
-            className="btn"
-            onClick={() => navigate('/hrm/employees')}
-            title="Quay lại danh sách nhân viên"
-          >
+          <button className="btn" onClick={() => navigate('/hrm/employees')} title="Quay lại danh sách nhân viên">
             ← Quay lại danh sách nhân viên
           </button>
           <button className="btn" onClick={handleExport} title="Xuất dữ liệu hiện tại ra Excel">
@@ -253,12 +287,6 @@ export function BusinessTripsPage() {
             </button>
           </div>
         </div>
-
-        {error ? (
-          <div className="muted" style={{ marginTop: 12, color: 'rgba(251,113,133,0.95)' }}>
-            {error}
-          </div>
-        ) : null}
 
         <div style={{ marginTop: 12, overflow: 'auto' }}>
           <table className="table">
@@ -355,12 +383,6 @@ export function BusinessTripsPage() {
               </div>
             </div>
 
-            {error ? (
-              <div className="muted" style={{ marginBottom: 12, color: 'rgba(251,113,133,0.95)' }}>
-                {error}
-              </div>
-            ) : null}
-
             <div className="stack12" style={{ maxWidth: 920 }}>
               <div className="row" style={{ gap: 12, flexWrap: 'wrap' }}>
                 <div className="stack8" style={{ flex: '1 1 420px' }}>
@@ -445,4 +467,3 @@ export function BusinessTripsPage() {
     </div>
   )
 }
-

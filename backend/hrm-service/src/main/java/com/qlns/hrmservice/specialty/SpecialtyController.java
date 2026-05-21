@@ -1,6 +1,8 @@
 package com.qlns.hrmservice.specialty;
 
+import com.qlns.hrmservice.employee.EmployeeRepository;
 import com.qlns.hrmservice.shared.CodeGenerator;
+import com.qlns.hrmservice.web.ConflictException;
 import com.qlns.hrmservice.web.NotFoundException;
 import javax.validation.Valid;
 import javax.validation.constraints.NotBlank;
@@ -25,10 +27,12 @@ import org.springframework.web.bind.annotation.RestController;
 public class SpecialtyController {
   private final SpecialtyRepository repo;
   private final CodeGenerator codes;
+  private final EmployeeRepository employeeRepo;
 
-  public SpecialtyController(SpecialtyRepository repo, CodeGenerator codes) {
+  public SpecialtyController(SpecialtyRepository repo, CodeGenerator codes, EmployeeRepository employeeRepo) {
     this.repo = repo;
     this.codes = codes;
+    this.employeeRepo = employeeRepo;
   }
 
   @GetMapping
@@ -75,6 +79,10 @@ public class SpecialtyController {
     if (!repo.existsById(id)) {
       throw new NotFoundException("Không tìm thấy chuyên môn");
     }
+    long used = employeeRepo.countByChuyenMonId(id);
+    if (used > 0) {
+      throw new ConflictException("Không thể xoá chuyên môn vì đang có " + used + " nhân viên thuộc chuyên môn này");
+    }
     repo.deleteById(id);
     return ResponseEntity.noContent().build();
   }
@@ -107,4 +115,3 @@ public class SpecialtyController {
     }
   }
 }
-

@@ -36,6 +36,26 @@ export type Page<T> = {
 
 export type UpsertEmployee = Omit<Employee, 'id'> & { hinhAnh?: string | null }
 
+export type EmployeeDegree = {
+  id: number
+  nhanVienId: number
+  bangCapId: number
+  chuyenNganh?: string | null
+  noiDaoTao?: string | null
+  namTotNghiep?: number | null
+  xepLoai?: string | null
+  laBangCapChinh?: boolean | null
+}
+
+export type UpsertEmployeeDegree = {
+  bangCapId: number
+  chuyenNganh?: string | null
+  noiDaoTao?: string | null
+  namTotNghiep?: number | null
+  xepLoai?: string | null
+  laBangCapChinh?: boolean | null
+}
+
 export async function listEmployees(params: {
   keyword?: string
   page?: number
@@ -67,5 +87,24 @@ export async function updateEmployee(id: number, payload: UpsertEmployee): Promi
 
 export async function deleteEmployee(id: number): Promise<void> {
   await api.delete(`/hrm/employees/${id}`)
+}
+
+export async function listEmployeeDegrees(employeeId: number): Promise<EmployeeDegree[]> {
+  const res = await api.get<EmployeeDegree[]>(`/hrm/employees/${employeeId}/degrees`)
+  return res.data
+}
+
+export async function createEmployeeDegree(employeeId: number, payload: UpsertEmployeeDegree): Promise<EmployeeDegree> {
+  const res = await api.post<EmployeeDegree>(`/hrm/employees/${employeeId}/degrees`, payload)
+  return res.data
+}
+
+export async function updateEmployeeDegree(employeeId: number, rowId: number, payload: UpsertEmployeeDegree): Promise<EmployeeDegree> {
+  const res = await api.put<EmployeeDegree>(`/hrm/employees/${employeeId}/degrees/${rowId}`, payload)
+  return res.data
+}
+
+export async function deleteEmployeeDegree(employeeId: number, rowId: number): Promise<void> {
+  await api.delete(`/hrm/employees/${employeeId}/degrees/${rowId}`)
 }
 

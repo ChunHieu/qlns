@@ -17,14 +17,23 @@ const emptyCreate: CreateIdentityUser = {
 }
 
 const roleOptions = [
-  { value: 0, label: 'Nhân viên' },
-  { value: 1, label: 'Quản trị viên' },
-  { value: 2, label: 'Nhân sự / Quản lý' },
+  { value: 0, label: 'Nhan vien' },
+  { value: 1, label: 'Quan tri vien' },
+  { value: 2, label: 'Nhan su / Quan ly' },
 ]
 
 function getRoleLabel(quyen: number | null | undefined): string {
   const matched = roleOptions.find((it) => it.value === quyen)
-  return matched ? matched.label : `Không rõ (${quyen ?? ''})`
+  return matched ? matched.label : `Khong ro (${quyen ?? ''})`
+}
+
+function buildUsername(nhanVienId: number) {
+  return nhanVienId > 0 ? `nv${String(nhanVienId).padStart(4, '0')}` : ''
+}
+
+function norm(v: string | null | undefined) {
+  const t = String(v ?? '').trim()
+  return t ? t : null
 }
 
 export function AdminUsersPage() {
@@ -33,7 +42,6 @@ export function AdminUsersPage() {
   const [page, setPage] = useState(0)
   const [size] = useState(10)
   const [loading, setLoading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
   const [data, setData] = useState<{ content: IdentityUser[]; totalPages: number; totalElements: number }>({
     content: [],
     totalPages: 0,
@@ -57,14 +65,12 @@ export function AdminUsersPage() {
 
   const load = useCallback(async () => {
     setLoading(true)
-    setError(null)
     try {
       const res = await listIdentityUsers({ keyword: keyword.trim() || undefined, page, size })
       setData({ content: res.content, totalPages: res.totalPages, totalElements: res.totalElements })
     } catch (e: any) {
-      const msg = String(e?.response?.data?.message ?? e?.message ?? 'Không tải được danh sách')
-      setError(msg)
-      toast.error('Tải danh sách thất bại', msg)
+      const msg = String(e?.response?.data?.message ?? e?.message ?? 'Khong tai duoc danh sach')
+      toast.error('Tai danh sach that bai', msg)
     } finally {
       setLoading(false)
     }
@@ -79,8 +85,8 @@ export function AdminUsersPage() {
       try {
         setEmployees(await getLookup('nhanvien'))
       } catch (e: any) {
-        const msg = String(e?.response?.data?.message ?? e?.message ?? 'Không tải được danh sách nhân viên')
-        toast.error('Tải dữ liệu chọn thất bại', msg)
+        const msg = String(e?.response?.data?.message ?? e?.message ?? 'Khong tai duoc danh sach nhan vien')
+        toast.error('Tai du lieu chon that bai', msg)
       }
     })()
   }, [toast])
@@ -96,6 +102,14 @@ export function AdminUsersPage() {
 
   const canPrev = useMemo(() => page > 0, [page])
   const canNext = useMemo(() => page + 1 < (data.totalPages || 0), [page, data.totalPages])
+  const canSubmit = useMemo(() => {
+    const roleValid = roleOptions.some((it) => it.value === selectedRole)
+    if (!selectedEmployeeId || !roleValid) return false
+    const username = (editing ? updateForm.tenDangNhap : createForm.tenDangNhap).trim()
+    if (!username) return false
+    if (!editing) return createForm.password.trim().length >= 6
+    return true
+  }, [selectedEmployeeId, selectedRole, editing, updateForm.tenDangNhap, createForm.tenDangNhap, createForm.password])
 
   function startCreate() {
     setEditing(null)
@@ -121,62 +135,57 @@ export function AdminUsersPage() {
     const currentNhanVienId = editing ? updateForm.nhanVienId : createForm.nhanVienId
     const currentQuyen = editing ? updateForm.quyen : createForm.quyen
     if (!currentNhanVienId) {
-      const msg = 'Vui lòng chọn nhân viên trước khi lưu tài khoản.'
-      setError(msg)
-      toast.error('Thiếu thông tin', msg)
+      toast.error('Thieu thong tin', 'Vui long chon nhan vien truoc khi luu tai khoan.')
       return
     }
     if (!roleOptions.some((it) => it.value === currentQuyen)) {
-      const msg = 'Vui lòng chọn quyền hợp lệ cho tài khoản.'
-      setError(msg)
-      toast.error('Thiếu thông tin', msg)
+      toast.error('Thieu thong tin', 'Vui long chon quyen hop le cho tai khoan.')
       return
     }
     setSaving(true)
-    setError(null)
     try {
       if (editing) {
         const payload: UpdateIdentityUser = {
           ...updateForm,
-          newPassword: updateForm.newPassword ? String(updateForm.newPassword) : null,
-          emailId: updateForm.emailId ? String(updateForm.emailId) : null,
-          sdtId: updateForm.sdtId ? String(updateForm.sdtId) : null,
-          diaChiId: updateForm.diaChiId ? String(updateForm.diaChiId) : null,
+          tenDangNhap: updateForm.tenDangNhap.trim(),
+          newPassword: norm(updateForm.newPassword),
+          emailId: norm(updateForm.emailId),
+          sdtId: norm(updateForm.sdtId),
+          diaChiId: norm(updateForm.diaChiId),
         }
         await updateIdentityUser(editing.id, payload)
-        toast.success('Cập nhật thành công', 'Tài khoản đã được cập nhật.')
+        toast.success('Cap nhat thanh cong', 'Tai khoan da duoc cap nhat.')
       } else {
         const payload: CreateIdentityUser = {
           ...createForm,
-          emailId: createForm.emailId ? String(createForm.emailId) : null,
-          sdtId: createForm.sdtId ? String(createForm.sdtId) : null,
-          diaChiId: createForm.diaChiId ? String(createForm.diaChiId) : null,
+          tenDangNhap: createForm.tenDangNhap.trim(),
+          password: createForm.password.trim(),
+          emailId: norm(createForm.emailId),
+          sdtId: norm(createForm.sdtId),
+          diaChiId: norm(createForm.diaChiId),
         }
         await createIdentityUser(payload)
-        toast.success('Thêm thành công', 'Tài khoản mới đã được tạo.')
+        toast.success('Them thanh cong', 'Tai khoan moi da duoc tao.')
       }
       setOpen(false)
       await load()
     } catch (e: any) {
-      const msg = String(e?.response?.data?.message ?? e?.message ?? 'Lưu thất bại')
-      setError(msg)
-      toast.error('Lưu thất bại', msg)
+      const msg = String(e?.response?.data?.message ?? e?.message ?? 'Luu that bai')
+      toast.error('Luu that bai', msg)
     } finally {
       setSaving(false)
     }
   }
 
   async function onDelete(id: number) {
-    if (!confirm('Xoá tài khoản này?')) return
-    setError(null)
+    if (!confirm('Xoa tai khoan nay?')) return
     try {
       await deleteIdentityUser(id)
-      toast.success('Đã xoá', 'Tài khoản đã được xoá.')
+      toast.success('Da xoa', 'Tai khoan da duoc xoa.')
       await load()
     } catch (e: any) {
-      const msg = String(e?.response?.data?.message ?? e?.message ?? 'Xoá thất bại')
-      setError(msg)
-      toast.error('Xoá thất bại', msg)
+      const msg = String(e?.response?.data?.message ?? e?.message ?? 'Xoa that bai')
+      toast.error('Xoa that bai', msg)
     }
   }
 
@@ -184,17 +193,17 @@ export function AdminUsersPage() {
     <div className="stack16">
       <div className="row spaceBetween">
         <div>
-          <div style={{ fontSize: 26, fontWeight: 900, lineHeight: 1.2 }}>Tài khoản người dùng</div>
+          <div style={{ fontSize: 26, fontWeight: 900, lineHeight: 1.2 }}>Tai khoan nguoi dung</div>
           <div className="muted" style={{ marginTop: 6 }}>
-            Quản lý tài khoản đăng nhập (identity-service).
+            Quan ly tai khoan dang nhap (identity-service).
           </div>
         </div>
         <div className="row" style={{ gap: 10 }}>
           <button className="btn" onClick={load} disabled={loading}>
-            {loading ? 'Đang tải...' : 'Tải lại'}
+            {loading ? 'Dang tai...' : 'Tai lai'}
           </button>
           <button className="btn btnPrimary" onClick={startCreate}>
-            Thêm tài khoản
+            Them tai khoan
           </button>
         </div>
       </div>
@@ -209,14 +218,14 @@ export function AdminUsersPage() {
                 setKeyword(e.target.value)
                 setPage(0)
               }}
-              placeholder="Tìm theo tên đăng nhập / email / sđt / NhanVienID..."
+              placeholder="Tim theo ten dang nhap / email / sdt / NhanVienID..."
               style={{ maxWidth: 520 }}
             />
-            <span className="pill">Tổng: {data.totalElements}</span>
+            <span className="pill">Tong: {data.totalElements}</span>
           </div>
           <div className="row">
             <button className="btn" disabled={!canPrev || loading} onClick={() => setPage((p) => Math.max(0, p - 1))}>
-              Trước
+              Truoc
             </button>
             <div className="muted" style={{ fontSize: 13 }}>
               Trang {page + 1}/{Math.max(data.totalPages, 1)}
@@ -227,30 +236,24 @@ export function AdminUsersPage() {
           </div>
         </div>
 
-        {error ? (
-          <div className="muted" style={{ marginTop: 12, color: 'rgba(251,113,133,0.95)' }}>
-            {error}
-          </div>
-        ) : null}
-
         <div style={{ marginTop: 12, overflow: 'auto' }}>
           <table className="table">
             <thead>
               <tr>
                 <th>ID</th>
-                <th>Tên đăng nhập</th>
-                <th>Nhân viên</th>
-                <th>Quyền</th>
+                <th>Ten dang nhap</th>
+                <th>Nhan vien</th>
+                <th>Quyen</th>
                 <th>Email</th>
-                <th>SĐT</th>
-                <th style={{ width: 220 }}>Thao tác</th>
+                <th>SDT</th>
+                <th style={{ width: 220 }}>Thao tac</th>
               </tr>
             </thead>
             <tbody>
               {data.content.length === 0 ? (
                 <tr>
                   <td colSpan={7} className="muted">
-                    Không có dữ liệu
+                    Khong co du lieu
                   </td>
                 </tr>
               ) : (
@@ -274,22 +277,13 @@ export function AdminUsersPage() {
                               setKeyword(String(u.nhanVienId))
                               setPage(0)
                             }}
-                            title={`Tìm tài khoản của ${employeeNameById.get(u.nhanVienId)}`}
                           >
                             {employeeNameById.get(u.nhanVienId)}
                           </span>
                           <span className="muted"> (ID: {u.nhanVienId})</span>
                         </>
                       ) : (
-                        <span
-                          style={{ cursor: 'pointer', color: 'var(--primary)' }}
-                          onClick={() => {
-                            setKeyword(String(u.nhanVienId))
-                            setPage(0)
-                          }}
-                        >
-                          {u.nhanVienId}
-                        </span>
+                        <span>{u.nhanVienId}</span>
                       )}
                     </td>
                     <td>
@@ -301,10 +295,10 @@ export function AdminUsersPage() {
                     <td>
                       <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
                         <button className="btn" onClick={() => startEdit(u)}>
-                          Sửa
+                          Sua
                         </button>
                         <button className="btn" onClick={() => onDelete(u.id)}>
-                          Xoá
+                          Xoa
                         </button>
                       </div>
                     </td>
@@ -321,59 +315,52 @@ export function AdminUsersPage() {
           <div className="card modalCard" onMouseDown={(e) => e.stopPropagation()}>
             <div className="row spaceBetween" style={{ marginBottom: 12, gap: 10, flexWrap: 'wrap' }}>
               <div className="stack8" style={{ gap: 4 }}>
-                <div style={{ fontWeight: 900, fontSize: 18 }}>{editing ? 'Cập nhật tài khoản' : 'Thêm tài khoản'}</div>
+                <div style={{ fontWeight: 900, fontSize: 18 }}>{editing ? 'Cap nhat tai khoan' : 'Them tai khoan'}</div>
                 <div className="muted" style={{ fontSize: 13 }}>
                   {selectedEmployeeId
                     ? selectedEmployeeName
-                      ? `Đang ${editing ? 'sửa' : 'tạo'} tài khoản cho nhân viên: ${selectedEmployeeName} (ID: ${selectedEmployeeId})`
-                      : `Đang ${editing ? 'sửa' : 'tạo'} tài khoản cho nhân viên ID: ${selectedEmployeeId}`
-                    : 'Chưa chọn nhân viên.'}
+                      ? `${editing ? 'Dang sua' : 'Dang tao'} tai khoan cho: ${selectedEmployeeName} (ID: ${selectedEmployeeId})`
+                      : `${editing ? 'Dang sua' : 'Dang tao'} tai khoan cho nhan vien ID: ${selectedEmployeeId}`
+                    : 'Chua chon nhan vien.'}
                 </div>
               </div>
               <div className="row" style={{ gap: 10 }}>
                 <button className="btn" onClick={() => setOpen(false)} disabled={saving}>
-                  Đóng
+                  Dong
                 </button>
-                <button className="btn btnPrimary" onClick={onSave} disabled={saving}>
-                  {saving ? 'Đang lưu...' : 'Lưu'}
+                <button className="btn btnPrimary" onClick={onSave} disabled={saving || !canSubmit}>
+                  {saving ? 'Dang luu...' : 'Luu'}
                 </button>
               </div>
             </div>
-
-            {error ? (
-              <div className="muted" style={{ marginBottom: 12, color: 'rgba(251,113,133,0.95)' }}>
-                {error}
-              </div>
-            ) : null}
 
             <div className="stack12" style={{ maxWidth: 920 }}>
               <div className="row" style={{ gap: 12, flexWrap: 'wrap' }}>
                 <div className="stack8" style={{ flex: '1 1 420px' }}>
                   <label className="muted" style={{ fontSize: 13 }}>
-                    Nhân viên
+                    Nhan vien
                   </label>
                   <Combobox
                     items={employees}
-                    valueId={(editing ? updateForm.nhanVienId : createForm.nhanVienId) || null}
+                    valueId={selectedEmployeeId || null}
                     onChange={async (v) => {
                       const id = v ?? 0
+                      const username = buildUsername(id)
                       if (editing) {
-                        setUpdateForm((s) => ({ ...s, nhanVienId: id }))
+                        setUpdateForm((s) => ({ ...s, nhanVienId: id, tenDangNhap: username || s.tenDangNhap }))
                         if (id) {
                           try {
                             const emp = await getEmployee(id)
                             setUpdateForm((s) => ({
                               ...s,
-                              emailId: emp.email || s.emailId,
-                              sdtId: emp.sdt || s.sdtId,
-                              diaChiId: emp.diaChi || s.diaChiId,
+                              emailId: emp.email || '',
+                              sdtId: emp.sdt || '',
+                              diaChiId: emp.diaChi || '',
                             }))
-                          } catch (e) {
-                            console.error('Auto-fill failed', e)
-                          }
+                          } catch {}
                         }
                       } else {
-                        setCreateForm((s) => ({ ...s, nhanVienId: id }))
+                        setCreateForm((s) => ({ ...s, nhanVienId: id, tenDangNhap: username }))
                         if (id) {
                           try {
                             const emp = await getEmployee(id)
@@ -383,26 +370,17 @@ export function AdminUsersPage() {
                               sdtId: emp.sdt || '',
                               diaChiId: emp.diaChi || '',
                             }))
-                          } catch (e) {
-                            console.error('Auto-fill failed', e)
-                          }
+                          } catch {}
                         }
                       }
                     }}
-                    placeholder="Bấm vào đây, gõ tên nhân viên rồi chọn từ danh sách..."
-                    emptyText="Không tìm thấy nhân viên"
+                    placeholder="Go ten nhan vien roi chon..."
+                    emptyText="Khong tim thay nhan vien"
                   />
-                  <div className="muted" style={{ fontSize: 12 }}>
-                    {selectedEmployeeId
-                      ? selectedEmployeeName
-                        ? `Đã chọn: ${selectedEmployeeName} (ID: ${selectedEmployeeId})`
-                        : `Đã chọn nhân viên ID: ${selectedEmployeeId}`
-                      : 'Chưa chọn nhân viên. Hãy gõ tên rồi bấm vào nhân viên trong danh sách gợi ý.'}
-                  </div>
                 </div>
                 <div className="stack8" style={{ flex: '1 1 180px' }}>
                   <label className="muted" style={{ fontSize: 13 }}>
-                    Quyền truy cập
+                    Quyen truy cap
                   </label>
                   <select
                     className="input"
@@ -419,16 +397,13 @@ export function AdminUsersPage() {
                       </option>
                     ))}
                   </select>
-                  <div className="muted" style={{ fontSize: 12 }}>
-                    Quyền đang chọn: {getRoleLabel(selectedRole)}
-                  </div>
                 </div>
               </div>
 
               <div className="row" style={{ gap: 12, flexWrap: 'wrap' }}>
                 <div className="stack8" style={{ flex: '1 1 320px' }}>
                   <label className="muted" style={{ fontSize: 13 }}>
-                    Tên đăng nhập
+                    Ten dang nhap
                   </label>
                   <input
                     className="input"
@@ -442,7 +417,7 @@ export function AdminUsersPage() {
                 </div>
                 <div className="stack8" style={{ flex: '1 1 320px' }}>
                   <label className="muted" style={{ fontSize: 13 }}>
-                    {editing ? 'Mật khẩu mới (bỏ trống nếu không đổi)' : 'Mật khẩu'}
+                    {editing ? 'Mat khau moi (bo trong neu khong doi)' : 'Mat khau'}
                   </label>
                   <input
                     className="input"
@@ -474,7 +449,7 @@ export function AdminUsersPage() {
                 </div>
                 <div className="stack8" style={{ flex: '1 1 220px' }}>
                   <label className="muted" style={{ fontSize: 13 }}>
-                    SĐT
+                    SDT
                   </label>
                   <input
                     className="input"
@@ -490,7 +465,7 @@ export function AdminUsersPage() {
 
               <div className="stack8">
                 <label className="muted" style={{ fontSize: 13 }}>
-                  Địa chỉ
+                  Dia chi
                 </label>
                 <input
                   className="input"
@@ -509,4 +484,3 @@ export function AdminUsersPage() {
     </div>
   )
 }
-

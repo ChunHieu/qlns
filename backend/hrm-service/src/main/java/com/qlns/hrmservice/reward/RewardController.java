@@ -1,12 +1,15 @@
 package com.qlns.hrmservice.reward;
 
+import com.qlns.hrmservice.payroll.PayrollItemRepository;
 import com.qlns.hrmservice.shared.CodeGenerator;
+import com.qlns.hrmservice.web.ConflictException;
 import com.qlns.hrmservice.web.NotFoundException;
 import javax.validation.Valid;
 import javax.validation.constraints.Min;
 import javax.validation.constraints.NotBlank;
 import javax.validation.constraints.NotNull;
 import javax.validation.constraints.Size;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -26,10 +29,12 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/rewards")
 public class RewardController {
   private final RewardRepository repo;
+  private final PayrollItemRepository payrollItemRepo;
   private final CodeGenerator codes;
 
-  public RewardController(RewardRepository repo, CodeGenerator codes) {
+  public RewardController(RewardRepository repo, PayrollItemRepository payrollItemRepo, CodeGenerator codes) {
     this.repo = repo;
+    this.payrollItemRepo = payrollItemRepo;
     this.codes = codes;
   }
 
@@ -46,7 +51,7 @@ public class RewardController {
 
   @GetMapping("/{id}")
   public RewardDto detail(@PathVariable("id") Integer id) {
-    RewardEntity r = repo.findById(id).orElseThrow(() -> new NotFoundException("Không tìm thấy khen thưởng"));
+    RewardEntity r = repo.findById(id).orElseThrow(() -> new NotFoundException("Khong tim thay khen thuong"));
     return RewardDto.fromEntity(r);
   }
 
@@ -59,15 +64,15 @@ public class RewardController {
   public ResponseEntity<RewardDto> create(@Valid @RequestBody UpsertRewardRequest req) {
     RewardEntity r = new RewardEntity();
     r.setMaKhenThuong(codes.nextKhenThuongCode());
-    apply(r, req);
+    apply(r, req, null);
     RewardEntity saved = repo.save(r);
     return ResponseEntity.status(HttpStatus.CREATED).body(RewardDto.fromEntity(saved));
   }
 
   @PutMapping("/{id}")
   public RewardDto update(@PathVariable("id") Integer id, @Valid @RequestBody UpsertRewardRequest req) {
-    RewardEntity r = repo.findById(id).orElseThrow(() -> new NotFoundException("Không tìm thấy khen thưởng"));
-    apply(r, req);
+    RewardEntity r = repo.findById(id).orElseThrow(() -> new NotFoundException("Khong tim thay khen thuong"));
+    apply(r, req, id);
     RewardEntity saved = repo.save(r);
     return RewardDto.fromEntity(saved);
   }
@@ -75,14 +80,28 @@ public class RewardController {
   @DeleteMapping("/{id}")
   public ResponseEntity<?> delete(@PathVariable("id") Integer id) {
     if (!repo.existsById(id)) {
-      throw new NotFoundException("Không tìm thấy khen thưởng");
+      throw new NotFoundException("Khong tim thay khen thuong");
     }
-    repo.deleteById(id);
+    if (payrollItemRepo.countByLoaiAndRefId("KHEN_THUONG", id) > 0) {
+      throw new ConflictException("Khen thuong dang duoc su dung trong bang luong, khong the xoa");
+    }
+    try {
+      repo.deleteById(id);
+    } catch (DataIntegrityViolationException ex) {
+      throw new ConflictException("Khen thuong dang duoc su dung trong bang luong, khong the xoa");
+    }
     return ResponseEntity.noContent().build();
   }
 
-  private void apply(RewardEntity r, UpsertRewardRequest req) {
-    r.setLyDoKhenThuong(req.lyDoKhenThuong);
+  private void apply(RewardEntity r, UpsertRewardRequest req, Integer editingId) {
+    String lyDoKhenThuong = req.lyDoKhenThuong == null ? "" : req.lyDoKhenThuong.trim();
+    boolean duplicate = editingId == null
+        ? repo.existsByLyDoKhenThuongIgnoreCase(lyDoKhenThuong)
+        : repo.existsByLyDoKhenThuongIgnoreCaseAndIdNot(lyDoKhenThuong, editingId);
+    if (duplicate) {
+      throw new ConflictException("Ly do khen thuong da ton tai");
+    }
+    r.setLyDoKhenThuong(lyDoKhenThuong);
     r.setSoTienKhenThuong(req.soTienKhenThuong);
   }
 
@@ -120,4 +139,3 @@ public class RewardController {
     }
   }
 }
-

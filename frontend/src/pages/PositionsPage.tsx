@@ -15,7 +15,6 @@ export function PositionsPage() {
   const [page, setPage] = useState(0)
   const [size] = useState(10)
   const [loading, setLoading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
   const [data, setData] = useState<{ content: Position[]; totalPages: number; totalElements: number }>({
     content: [],
     totalPages: 0,
@@ -29,13 +28,11 @@ export function PositionsPage() {
 
   const load = useCallback(async () => {
     setLoading(true)
-    setError(null)
     try {
       const res = await listPositions({ keyword: keyword.trim() || undefined, page, size })
       setData({ content: res.content, totalPages: res.totalPages, totalElements: res.totalElements })
     } catch (e: any) {
       const msg = String(e?.response?.data?.message ?? e?.message ?? 'Không tải được danh sách')
-      setError(msg)
       toast.error('Tải danh sách thất bại', msg)
     } finally {
       setLoading(false)
@@ -63,7 +60,6 @@ export function PositionsPage() {
 
   async function onSave() {
     setSaving(true)
-    setError(null)
     try {
       const payload: UpsertPosition = { ...form, moTa: form.moTa ? String(form.moTa) : null }
       if (editing) {
@@ -77,7 +73,6 @@ export function PositionsPage() {
       await load()
     } catch (e: any) {
       const msg = String(e?.response?.data?.message ?? e?.message ?? 'Lưu thất bại')
-      setError(msg)
       toast.error('Lưu thất bại', msg)
     } finally {
       setSaving(false)
@@ -86,14 +81,12 @@ export function PositionsPage() {
 
   async function onDelete(id: number) {
     if (!confirm('Xoá chức vụ này?')) return
-    setError(null)
     try {
       await deletePosition(id)
       toast.success('Đã xoá', 'Chức vụ đã được xoá.')
       await load()
     } catch (e: any) {
       const msg = String(e?.response?.data?.message ?? e?.message ?? 'Xoá thất bại')
-      setError(msg)
       toast.error('Xoá thất bại', msg)
     }
   }
@@ -144,12 +137,6 @@ export function PositionsPage() {
             </button>
           </div>
         </div>
-
-        {error ? (
-          <div className="muted" style={{ marginTop: 12, color: 'rgba(251,113,133,0.95)' }}>
-            {error}
-          </div>
-        ) : null}
 
         <div style={{ marginTop: 12, overflow: 'auto' }}>
           <table className="table">
@@ -209,12 +196,6 @@ export function PositionsPage() {
               </div>
             </div>
 
-            {error ? (
-              <div className="muted" style={{ marginBottom: 12, color: 'rgba(251,113,133,0.95)' }}>
-                {error}
-              </div>
-            ) : null}
-
             <div className="stack12" style={{ maxWidth: 720 }}>
               <div className="row" style={{ gap: 12, flexWrap: 'wrap' }}>
                 <div className="stack8" style={{ flex: '1 1 360px' }}>
@@ -258,4 +239,3 @@ export function PositionsPage() {
     </div>
   )
 }
-

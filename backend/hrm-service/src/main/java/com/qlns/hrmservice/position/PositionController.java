@@ -1,7 +1,11 @@
 package com.qlns.hrmservice.position;
 
+import com.qlns.hrmservice.employee.EmployeeRepository;
+import com.qlns.hrmservice.payroll.PayrollRepository;
 import com.qlns.hrmservice.shared.CodeGenerator;
+import com.qlns.hrmservice.web.ConflictException;
 import com.qlns.hrmservice.web.NotFoundException;
+import com.qlns.hrmservice.workhistory.WorkHistoryRepository;
 import javax.validation.Valid;
 import javax.validation.constraints.Min;
 import javax.validation.constraints.NotBlank;
@@ -27,10 +31,22 @@ import org.springframework.web.bind.annotation.RestController;
 public class PositionController {
   private final PositionRepository repo;
   private final CodeGenerator codes;
+  private final EmployeeRepository employeeRepo;
+  private final WorkHistoryRepository workHistoryRepo;
+  private final PayrollRepository payrollRepo;
 
-  public PositionController(PositionRepository repo, CodeGenerator codes) {
+  public PositionController(
+      PositionRepository repo,
+      CodeGenerator codes,
+      EmployeeRepository employeeRepo,
+      WorkHistoryRepository workHistoryRepo,
+      PayrollRepository payrollRepo
+  ) {
     this.repo = repo;
     this.codes = codes;
+    this.employeeRepo = employeeRepo;
+    this.workHistoryRepo = workHistoryRepo;
+    this.payrollRepo = payrollRepo;
   }
 
   @GetMapping
@@ -77,6 +93,22 @@ public class PositionController {
     if (!repo.existsById(id)) {
       throw new NotFoundException("Không tìm thấy chức vụ");
     }
+
+    long usedByEmployees = employeeRepo.countByChucVuId(id);
+    if (usedByEmployees > 0) {
+      throw new ConflictException("Không thể xoá chức vụ vì đang có " + usedByEmployees + " nhân viên đang dùng chức vụ này");
+    }
+
+    long usedByWorkHistory = workHistoryRepo.countByChucVuId(id);
+    if (usedByWorkHistory > 0) {
+      throw new ConflictException("Không thể xoá chức vụ vì đã có " + usedByWorkHistory + " bản ghi quá trình công tác tham chiếu chức vụ này");
+    }
+
+    long usedByPayroll = payrollRepo.countByChucVuId(id);
+    if (usedByPayroll > 0) {
+      throw new ConflictException("Không thể xoá chức vụ vì đã có " + usedByPayroll + " bảng lương tham chiếu chức vụ này");
+    }
+
     repo.deleteById(id);
     return ResponseEntity.noContent().build();
   }
@@ -125,4 +157,3 @@ public class PositionController {
     }
   }
 }
-

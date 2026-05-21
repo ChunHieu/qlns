@@ -1,21 +1,6 @@
-import { useMemo, useState } from 'react'
-import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { clearAccessToken, getRole } from '../lib/token'
 import { ToastProvider } from './toast'
-
-function ChevronDown() {
-  return (
-    <svg className="navGroupChevron" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <path
-        d="M6.5 9.5L12 15l5.5-5.5"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  )
-}
 
 function IconLogo() {
   return (
@@ -40,18 +25,7 @@ function IconLogo() {
 
 export function AppLayout() {
   const nav = useNavigate()
-  const location = useLocation()
   const role = getRole()
-  const section = useMemo(() => {
-    if (location.pathname.startsWith('/hrm') || location.pathname.startsWith('/admin') || location.pathname.startsWith('/reports')) {
-      return 'manage'
-    }
-    if (location.pathname.startsWith('/me')) return 'me'
-    return 'root'
-  }, [location.pathname])
-
-  const [manageOpen, setManageOpen] = useState(section === 'manage')
-  const [meOpen, setMeOpen] = useState(section === 'me')
 
   return (
     <ToastProvider>
@@ -65,6 +39,10 @@ export function AppLayout() {
         <nav className="sidebarNav">
           <NavLink className={({ isActive }) => `navItem ${isActive ? 'active' : ''}`} to="/dashboard" end>
             Dashboard
+          </NavLink>
+
+          <NavLink className={({ isActive }) => `navItem ${isActive ? 'active' : ''}`} to="/chat">
+            Chat HRM
           </NavLink>
 
           {role === 'ADMIN' || role === 'MANAGER' ? (
@@ -136,9 +114,11 @@ export function AppLayout() {
               <NavLink className={({ isActive }) => `navItem navItemSmall ${isActive ? 'active' : ''}`} to="/hrm/work-time">
                 Thời gian làm việc
               </NavLink>
-              <NavLink className={({ isActive }) => `navItem navItemSmall ${isActive ? 'active' : ''}`} to="/admin/users">
-                Tài khoản người dùng
-              </NavLink>
+              {role === 'ADMIN' ? (
+                <NavLink className={({ isActive }) => `navItem navItemSmall ${isActive ? 'active' : ''}`} to="/admin/users">
+                  Tài khoản người dùng
+                </NavLink>
+              ) : null}
               <NavLink className={({ isActive }) => `navItem navItemSmall ${isActive ? 'active' : ''}`} to="/hrm/contracts">
                 Hợp đồng
               </NavLink>

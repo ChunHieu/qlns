@@ -7,6 +7,10 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface PayrollRepository extends JpaRepository<PayrollEntity, Integer> {
+  long countByChucVuId(Integer chucVuId);
+  boolean existsByNhanVienIdAndThoiGianLamViecId(Integer nhanVienId, Integer thoiGianLamViecId);
+  boolean existsByNhanVienIdAndThoiGianLamViecIdAndIdNot(Integer nhanVienId, Integer thoiGianLamViecId, Integer id);
+
   @Query(
       "select p from PayrollEntity p " +
       "where (:employeeId is null or p.nhanVienId = :employeeId) and " +

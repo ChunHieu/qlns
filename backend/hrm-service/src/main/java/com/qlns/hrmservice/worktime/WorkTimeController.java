@@ -1,9 +1,17 @@
 package com.qlns.hrmservice.worktime;
 
+import com.qlns.hrmservice.web.ConflictException;
 import com.qlns.hrmservice.web.NotFoundException;
+import java.time.LocalDate;
+import java.time.YearMonth;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
 import javax.validation.Valid;
+import javax.validation.constraints.Max;
 import javax.validation.constraints.Min;
+import javax.validation.constraints.NotBlank;
 import javax.validation.constraints.NotNull;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -22,6 +30,8 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/work-time")
 public class WorkTimeController {
+  private static final DateTimeFormatter MONTH_FORMAT = DateTimeFormatter.ofPattern("MM/yyyy");
+
   private final WorkTimeRepository repo;
 
   public WorkTimeController(WorkTimeRepository repo) {
@@ -41,22 +51,22 @@ public class WorkTimeController {
 
   @GetMapping("/{id}")
   public WorkTimeDto detail(@PathVariable("id") Integer id) {
-    WorkTimeEntity w = repo.findById(id).orElseThrow(() -> new NotFoundException("Không tìm thấy thời gian làm việc"));
+    WorkTimeEntity w = repo.findById(id).orElseThrow(() -> new NotFoundException("Khong tim thay thoi gian lam viec"));
     return WorkTimeDto.fromEntity(w);
   }
 
   @PostMapping
   public ResponseEntity<WorkTimeDto> create(@Valid @RequestBody UpsertWorkTimeRequest req) {
     WorkTimeEntity w = new WorkTimeEntity();
-    apply(w, req);
+    apply(w, req, null);
     WorkTimeEntity saved = repo.save(w);
     return ResponseEntity.status(HttpStatus.CREATED).body(WorkTimeDto.fromEntity(saved));
   }
 
   @PutMapping("/{id}")
   public WorkTimeDto update(@PathVariable("id") Integer id, @Valid @RequestBody UpsertWorkTimeRequest req) {
-    WorkTimeEntity w = repo.findById(id).orElseThrow(() -> new NotFoundException("Không tìm thấy thời gian làm việc"));
-    apply(w, req);
+    WorkTimeEntity w = repo.findById(id).orElseThrow(() -> new NotFoundException("Khong tim thay thoi gian lam viec"));
+    apply(w, req, id);
     WorkTimeEntity saved = repo.save(w);
     return WorkTimeDto.fromEntity(saved);
   }
@@ -64,16 +74,39 @@ public class WorkTimeController {
   @DeleteMapping("/{id}")
   public ResponseEntity<?> delete(@PathVariable("id") Integer id) {
     if (!repo.existsById(id)) {
-      throw new NotFoundException("Không tìm thấy thời gian làm việc");
+      throw new NotFoundException("Khong tim thay thoi gian lam viec");
     }
-    repo.deleteById(id);
+    try {
+      repo.deleteById(id);
+    } catch (DataIntegrityViolationException ex) {
+      throw new ConflictException("Thoi gian lam viec dang duoc su dung trong bang luong, khong the xoa");
+    }
     return ResponseEntity.noContent().build();
   }
 
-  private void apply(WorkTimeEntity w, UpsertWorkTimeRequest req) {
+  private void apply(WorkTimeEntity w, UpsertWorkTimeRequest req, Integer editingId) {
+    String thangNam = req.thangNam == null ? "" : req.thangNam.trim();
+    LocalDate thang = parseMonthOrThrow(thangNam);
+
+    boolean duplicate = editingId == null
+        ? repo.existsByNhanVienIdAndThang(req.nhanVienId, thang)
+        : repo.existsByNhanVienIdAndThangAndIdNot(req.nhanVienId, thang, editingId);
+    if (duplicate) {
+      throw new ConflictException("Nhan vien da co thoi gian lam viec trong thang nay");
+    }
+
     w.setNhanVienId(req.nhanVienId);
     w.setSoNgayCong(req.soNgayCong);
-    w.setThangNam(req.thangNam);
+    w.setThangNam(thangNam);
+    w.setThang(thang);
+  }
+
+  private LocalDate parseMonthOrThrow(String thangNam) {
+    try {
+      return YearMonth.parse(thangNam, MONTH_FORMAT).atDay(1);
+    } catch (DateTimeParseException ex) {
+      throw new ConflictException("Thang/Nam khong hop le. Dinh dang dung la MM/YYYY");
+    }
   }
 
   public static class UpsertWorkTimeRequest {
@@ -82,8 +115,10 @@ public class WorkTimeController {
 
     @NotNull
     @Min(0)
+    @Max(26)
     public Integer soNgayCong;
 
+    @NotBlank
     public String thangNam;
   }
 
@@ -103,4 +138,3 @@ public class WorkTimeController {
     }
   }
 }
-

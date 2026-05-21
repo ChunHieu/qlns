@@ -8,6 +8,15 @@ import { Combobox } from '../components/Combobox'
 
 const emptyForm: UpsertWorkTime = { nhanVienId: 0, soNgayCong: 0, thangNam: '' }
 
+function parseWorkDays(v: string) {
+  if (v.trim() === '') return 0
+  const n = Number(v)
+  if (!Number.isFinite(n)) return 0
+  if (n < 0) return 0
+  if (n > 26) return 26
+  return n
+}
+
 export function WorkTimePage() {
   const toast = useToast()
   const navigate = useNavigate()
@@ -15,7 +24,6 @@ export function WorkTimePage() {
   const [page, setPage] = useState(0)
   const [size] = useState(10)
   const [loading, setLoading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
   const [data, setData] = useState<{ content: WorkTime[]; totalPages: number; totalElements: number }>({
     content: [],
     totalPages: 0,
@@ -31,14 +39,12 @@ export function WorkTimePage() {
 
   const load = useCallback(async () => {
     setLoading(true)
-    setError(null)
     try {
       const emp = employeeId.trim() ? Number(employeeId.trim()) : undefined
       const res = await listWorkTime({ employeeId: Number.isFinite(emp as any) ? emp : undefined, page, size })
       setData({ content: res.content, totalPages: res.totalPages, totalElements: res.totalElements })
     } catch (e: any) {
       const msg = String(e?.response?.data?.message ?? e?.message ?? 'Không tải được danh sách')
-      setError(msg)
       toast.error('Tải danh sách thất bại', msg)
     } finally {
       setLoading(false)
@@ -77,7 +83,6 @@ export function WorkTimePage() {
 
   async function onSave() {
     setSaving(true)
-    setError(null)
     try {
       if (editing) {
         await updateWorkTime(editing.id, form)
@@ -90,7 +95,6 @@ export function WorkTimePage() {
       await load()
     } catch (e: any) {
       const msg = String(e?.response?.data?.message ?? e?.message ?? 'Lưu thất bại')
-      setError(msg)
       toast.error('Lưu thất bại', msg)
     } finally {
       setSaving(false)
@@ -99,14 +103,12 @@ export function WorkTimePage() {
 
   async function onDelete(id: number) {
     if (!confirm('Xoá dòng thời gian làm việc này?')) return
-    setError(null)
     try {
       await deleteWorkTime(id)
       toast.success('Đã xoá', 'Dòng thời gian làm việc đã được xoá.')
       await load()
     } catch (e: any) {
       const msg = String(e?.response?.data?.message ?? e?.message ?? 'Xoá thất bại')
-      setError(msg)
       toast.error('Xoá thất bại', msg)
     }
   }
@@ -166,12 +168,6 @@ export function WorkTimePage() {
             </button>
           </div>
         </div>
-
-        {error ? (
-          <div className="muted" style={{ marginTop: 12, color: 'rgba(251,113,133,0.95)' }}>
-            {error}
-          </div>
-        ) : null}
 
         <div style={{ marginTop: 12, overflow: 'auto' }}>
           <table className="table">
@@ -264,12 +260,6 @@ export function WorkTimePage() {
               </div>
             </div>
 
-            {error ? (
-              <div className="muted" style={{ marginBottom: 12, color: 'rgba(251,113,133,0.95)' }}>
-                {error}
-              </div>
-            ) : null}
-
             <div className="stack12" style={{ maxWidth: 720 }}>
               <div className="row" style={{ gap: 12, flexWrap: 'wrap' }}>
                 <div className="stack8" style={{ flex: '1 1 300px' }}>
@@ -291,8 +281,10 @@ export function WorkTimePage() {
                   <input
                     className="input"
                     type="number"
+                    min={0}
+                    max={26}
                     value={form.soNgayCong}
-                    onChange={(e) => setForm((s) => ({ ...s, soNgayCong: Number(e.target.value) }))}
+                    onChange={(e) => setForm((s) => ({ ...s, soNgayCong: parseWorkDays(e.target.value) }))}
                   />
                 </div>
                 <div className="stack8" style={{ flex: '1 1 150px' }}>

@@ -29,9 +29,38 @@ public class ReportsController {
     return dto;
   }
 
+  @GetMapping("/overview")
+  public ReportsOverviewDto overview() {
+    ReportsOverviewDto dto = new ReportsOverviewDto();
+    dto.summary = summary();
+    dto.hopDongDangHieuLuc = count(
+        "select count(*) from hopdong " +
+        "where NgayVaoLam <= now() and NgayKetThuc >= now()"
+    );
+    dto.hopDongHetHan = count("select count(*) from hopdong where NgayKetThuc < now()");
+    dto.hopDongSapHetHan30Ngay = count(
+        "select count(*) from hopdong " +
+        "where NgayKetThuc >= now() and NgayKetThuc < date_add(now(), interval 30 day)"
+    );
+    dto.quyLuongThangNay = sumDouble(
+        "select coalesce(sum(TongThuNhap), 0) from luong " +
+        "where year(NgayThanhToan) = year(now()) and month(NgayThanhToan) = month(now())"
+    );
+    dto.banGhiLuongThangNay = count(
+        "select count(*) from luong " +
+        "where year(NgayThanhToan) = year(now()) and month(NgayThanhToan) = month(now())"
+    );
+    return dto;
+  }
+
   private long count(String sql) {
     Long n = jdbc.queryForObject(sql, Long.class);
     return n == null ? 0L : n;
+  }
+
+  private double sumDouble(String sql) {
+    Double n = jdbc.queryForObject(sql, Double.class);
+    return n == null ? 0d : n;
   }
 
   public static class ReportsSummaryDto {
@@ -44,5 +73,14 @@ public class ReportsController {
     public long khenThuong;
     public long phucap;
     public long khoantru;
+  }
+
+  public static class ReportsOverviewDto {
+    public ReportsSummaryDto summary;
+    public long hopDongDangHieuLuc;
+    public long hopDongHetHan;
+    public long hopDongSapHetHan30Ngay;
+    public double quyLuongThangNay;
+    public long banGhiLuongThangNay;
   }
 }

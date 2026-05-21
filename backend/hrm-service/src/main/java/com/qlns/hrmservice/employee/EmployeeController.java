@@ -1,8 +1,9 @@
 package com.qlns.hrmservice.employee;
 
-import com.qlns.hrmservice.shared.CodeGenerator;
 import com.qlns.hrmservice.web.NotFoundException;
 import java.time.LocalDateTime;
+import java.util.List;
+import java.util.stream.Collectors;
 import javax.validation.Valid;
 import javax.validation.constraints.Email;
 import javax.validation.constraints.NotBlank;
@@ -27,11 +28,11 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/employees")
 public class EmployeeController {
   private final EmployeeRepository repo;
-  private final CodeGenerator codes;
+  private final EmployeeDegreeRepository degreeRepo;
 
-  public EmployeeController(EmployeeRepository repo, CodeGenerator codes) {
+  public EmployeeController(EmployeeRepository repo, EmployeeDegreeRepository degreeRepo) {
     this.repo = repo;
-    this.codes = codes;
+    this.degreeRepo = degreeRepo;
   }
 
   @GetMapping
@@ -47,38 +48,89 @@ public class EmployeeController {
 
   @GetMapping("/{id}")
   public EmployeeDto detail(@PathVariable("id") Integer id) {
-    EmployeeEntity e = repo.findById(id).orElseThrow(() -> new NotFoundException("Không tìm thấy nhân viên"));
+    EmployeeEntity e = repo.findById(id).orElseThrow(() -> new NotFoundException("Khong tim thay nhan vien"));
     return EmployeeDto.fromEntity(e);
+  }
+
+  @GetMapping("/{id}/degrees")
+  public List<EmployeeDegreeDto> listDegrees(@PathVariable("id") Integer employeeId) {
+    if (!repo.existsById(employeeId)) throw new NotFoundException("Khong tim thay nhan vien");
+    return degreeRepo.findByNhanVienIdOrderByIdAsc(employeeId).stream()
+        .map(EmployeeDegreeDto::fromEntity)
+        .collect(Collectors.toList());
   }
 
   @GetMapping("/next-code")
   public NextCodeDto nextCode() {
-    return new NextCodeDto(codes.nextNhanVienCode());
+    return new NextCodeDto(buildEmployeeCode(nextEmployeeId()));
   }
 
   @PostMapping
   public ResponseEntity<EmployeeDto> create(@Valid @RequestBody UpsertEmployeeRequest req) {
     EmployeeEntity e = new EmployeeEntity();
-    e.setMaNv(codes.nextNhanVienCode());
+    e.setMaNv("");
     apply(e, req);
     EmployeeEntity saved = repo.save(e);
+    saved.setMaNv(buildEmployeeCode(saved.getId()));
+    saved = repo.save(saved);
     return ResponseEntity.status(HttpStatus.CREATED).body(EmployeeDto.fromEntity(saved));
+  }
+
+  @PostMapping("/{id}/degrees")
+  public ResponseEntity<EmployeeDegreeDto> createDegree(
+      @PathVariable("id") Integer employeeId,
+      @Valid @RequestBody UpsertEmployeeDegreeRequest req
+  ) {
+    EmployeeEntity e = repo.findById(employeeId).orElseThrow(() -> new NotFoundException("Khong tim thay nhan vien"));
+    EmployeeDegreeEntity row = new EmployeeDegreeEntity();
+    row.setNhanVienId(employeeId);
+    applyDegree(row, req);
+    EmployeeDegreeEntity saved = degreeRepo.save(row);
+    syncPrimaryDegreeToEmployee(e, employeeId);
+    return ResponseEntity.status(HttpStatus.CREATED).body(EmployeeDegreeDto.fromEntity(saved));
   }
 
   @PutMapping("/{id}")
   public EmployeeDto update(@PathVariable("id") Integer id, @Valid @RequestBody UpsertEmployeeRequest req) {
-    EmployeeEntity e = repo.findById(id).orElseThrow(() -> new NotFoundException("Không tìm thấy nhân viên"));
+    EmployeeEntity e = repo.findById(id).orElseThrow(() -> new NotFoundException("Khong tim thay nhan vien"));
     apply(e, req);
     EmployeeEntity saved = repo.save(e);
     return EmployeeDto.fromEntity(saved);
   }
 
+  @PutMapping("/{id}/degrees/{rowId}")
+  public EmployeeDegreeDto updateDegree(
+      @PathVariable("id") Integer employeeId,
+      @PathVariable("rowId") Integer rowId,
+      @Valid @RequestBody UpsertEmployeeDegreeRequest req
+  ) {
+    EmployeeEntity e = repo.findById(employeeId).orElseThrow(() -> new NotFoundException("Khong tim thay nhan vien"));
+    EmployeeDegreeEntity row = degreeRepo.findById(rowId).orElseThrow(() -> new NotFoundException("Khong tim thay bang cap nhan vien"));
+    if (!employeeId.equals(row.getNhanVienId())) throw new NotFoundException("Khong tim thay bang cap nhan vien");
+    applyDegree(row, req);
+    EmployeeDegreeEntity saved = degreeRepo.save(row);
+    syncPrimaryDegreeToEmployee(e, employeeId);
+    return EmployeeDegreeDto.fromEntity(saved);
+  }
+
   @DeleteMapping("/{id}")
   public ResponseEntity<?> delete(@PathVariable("id") Integer id) {
-    if (!repo.existsById(id)) {
-      throw new NotFoundException("Không tìm thấy nhân viên");
-    }
+    if (!repo.existsById(id)) throw new NotFoundException("Khong tim thay nhan vien");
+    degreeRepo.deleteByNhanVienId(id);
     repo.deleteById(id);
+    return ResponseEntity.noContent().build();
+  }
+
+  @DeleteMapping("/{id}/degrees/{rowId}")
+  public ResponseEntity<?> deleteDegree(
+      @PathVariable("id") Integer employeeId,
+      @PathVariable("rowId") Integer rowId
+  ) {
+    EmployeeEntity e = repo.findById(employeeId).orElseThrow(() -> new NotFoundException("Khong tim thay nhan vien"));
+    EmployeeDegreeEntity row = degreeRepo.findById(rowId).orElseThrow(() -> new NotFoundException("Khong tim thay bang cap nhan vien"));
+    if (!employeeId.equals(row.getNhanVienId())) throw new NotFoundException("Khong tim thay bang cap nhan vien");
+    degreeRepo.delete(row);
+    syncPrimaryDegreeToEmployee(e, employeeId);
     return ResponseEntity.noContent().build();
   }
 
@@ -104,72 +156,57 @@ public class EmployeeController {
     e.setTonGiaoId(req.tonGiaoId);
   }
 
+  private void applyDegree(EmployeeDegreeEntity row, UpsertEmployeeDegreeRequest req) {
+    row.setBangCapId(req.bangCapId);
+    row.setChuyenNganh(req.chuyenNganh);
+    row.setNoiDaoTao(req.noiDaoTao);
+    row.setNamTotNghiep(req.namTotNghiep);
+    row.setXepLoai(req.xepLoai);
+    row.setLaBangCapChinh(Boolean.TRUE.equals(req.laBangCapChinh));
+  }
+
+  private void syncPrimaryDegreeToEmployee(EmployeeEntity employee, Integer employeeId) {
+    List<EmployeeDegreeEntity> rows = degreeRepo.findByNhanVienIdOrderByIdAsc(employeeId);
+    if (rows.isEmpty()) return;
+    EmployeeDegreeEntity primary = rows.stream()
+        .filter(r -> Boolean.TRUE.equals(r.getLaBangCapChinh()))
+        .findFirst()
+        .orElse(rows.get(0));
+    if (!primary.getBangCapId().equals(employee.getBangCapId())) {
+      employee.setBangCapId(primary.getBangCapId());
+      repo.save(employee);
+    }
+  }
+
   public static class UpsertEmployeeRequest {
-    @NotBlank
-    @Size(max = 100)
-    public String tenNv;
+    @NotBlank @Size(max = 100) public String tenNv;
+    @Size(max = 255) public String hinhAnh;
+    @NotNull public LocalDateTime ngaySinh;
+    @NotBlank @Size(max = 255) public String noiSinh;
+    @NotBlank @Size(max = 10) public String gioiTinh;
+    @NotNull public Integer danTocId;
+    @NotBlank @Email @Size(max = 255) public String email;
+    @NotBlank @Size(max = 20) public String sdt;
+    @NotBlank @Size(max = 20) public String cccd;
+    @NotNull public LocalDateTime ngayCap;
+    @NotBlank @Size(max = 255) public String noiCap;
+    @NotBlank @Size(max = 255) public String diaChi;
+    @NotNull public Integer trinhDoId;
+    @NotNull public Integer phongBanId;
+    @NotNull public Integer chucVuId;
+    @NotNull public Integer bangCapId;
+    @NotNull public Integer chuyenMonId;
+    @NotNull public Integer quocTichId;
+    @NotNull public Integer tonGiaoId;
+  }
 
-    @Size(max = 255)
-    public String hinhAnh;
-
-    @NotNull
-    public LocalDateTime ngaySinh;
-
-    @NotBlank
-    @Size(max = 255)
-    public String noiSinh;
-
-    @NotBlank
-    @Size(max = 10)
-    public String gioiTinh;
-
-    @NotNull
-    public Integer danTocId;
-
-    @NotBlank
-    @Email
-    @Size(max = 255)
-    public String email;
-
-    @NotBlank
-    @Size(max = 20)
-    public String sdt;
-
-    @NotBlank
-    @Size(max = 20)
-    public String cccd;
-
-    @NotNull
-    public LocalDateTime ngayCap;
-
-    @NotBlank
-    @Size(max = 255)
-    public String noiCap;
-
-    @NotBlank
-    @Size(max = 255)
-    public String diaChi;
-
-    @NotNull
-    public Integer trinhDoId;
-
-    @NotNull
-    public Integer phongBanId;
-
-    @NotNull
-    public Integer chucVuId;
-
-    @NotNull
-    public Integer bangCapId;
-
-    @NotNull
-    public Integer chuyenMonId;
-
-    @NotNull
-    public Integer quocTichId;
-
-    @NotNull
-    public Integer tonGiaoId;
+  public static class UpsertEmployeeDegreeRequest {
+    @NotNull public Integer bangCapId;
+    @Size(max = 255) public String chuyenNganh;
+    @Size(max = 255) public String noiDaoTao;
+    public Integer namTotNghiep;
+    @Size(max = 100) public String xepLoai;
+    public Boolean laBangCapChinh;
   }
 
   public static class EmployeeDto {
@@ -222,12 +259,42 @@ public class EmployeeController {
     }
   }
 
-  public static class NextCodeDto {
-    public String code;
+  public static class EmployeeDegreeDto {
+    public Integer id;
+    public Integer nhanVienId;
+    public Integer bangCapId;
+    public String chuyenNganh;
+    public String noiDaoTao;
+    public Integer namTotNghiep;
+    public String xepLoai;
+    public Boolean laBangCapChinh;
 
-    public NextCodeDto(String code) {
-      this.code = code;
+    public static EmployeeDegreeDto fromEntity(EmployeeDegreeEntity e) {
+      EmployeeDegreeDto d = new EmployeeDegreeDto();
+      d.id = e.getId();
+      d.nhanVienId = e.getNhanVienId();
+      d.bangCapId = e.getBangCapId();
+      d.chuyenNganh = e.getChuyenNganh();
+      d.noiDaoTao = e.getNoiDaoTao();
+      d.namTotNghiep = e.getNamTotNghiep();
+      d.xepLoai = e.getXepLoai();
+      d.laBangCapChinh = e.getLaBangCapChinh();
+      return d;
     }
   }
-}
 
+  public static class NextCodeDto {
+    public String code;
+    public NextCodeDto(String code) { this.code = code; }
+  }
+
+  private int nextEmployeeId() {
+    Integer maxId = repo.findMaxId();
+    return (maxId == null ? 0 : maxId) + 1;
+  }
+
+  private String buildEmployeeCode(Integer id) {
+    int numericId = (id == null || id <= 0) ? nextEmployeeId() : id;
+    return String.format("MNV%04d", numericId);
+  }
+}

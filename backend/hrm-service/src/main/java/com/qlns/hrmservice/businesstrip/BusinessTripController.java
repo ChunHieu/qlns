@@ -1,6 +1,8 @@
 package com.qlns.hrmservice.businesstrip;
 
 import com.qlns.hrmservice.shared.CodeGenerator;
+import com.qlns.hrmservice.web.BadRequestException;
+import com.qlns.hrmservice.web.ConflictException;
 import com.qlns.hrmservice.web.NotFoundException;
 import java.time.LocalDateTime;
 import javax.validation.Valid;
@@ -79,12 +81,41 @@ public class BusinessTripController {
   }
 
   private void apply(BusinessTripEntity b, UpsertBusinessTripRequest req) {
+    validateDates(req);
+    validateOverlappedTrip(b.getId(), req);
     b.setNhanVienId(req.nhanVienId);
     b.setNgayBatDau(req.ngayBatDau);
     b.setNgayKetThuc(req.ngayKetThuc);
-    b.setDiaDiem(req.diaDiem);
-    b.setMucDich(req.mucDich);
+    b.setDiaDiem(req.diaDiem.trim());
+    b.setMucDich(req.mucDich.trim());
     b.setTrangThai(req.trangThai);
+  }
+
+  private void validateDates(UpsertBusinessTripRequest req) {
+    if (!req.ngayKetThuc.isAfter(req.ngayBatDau)) {
+      throw new BadRequestException("Ngay ket thuc phai sau ngay bat dau");
+    }
+  }
+
+  private void validateOverlappedTrip(Integer currentId, UpsertBusinessTripRequest req) {
+    boolean overlapped;
+    if (currentId == null) {
+      overlapped = repo.existsByNhanVienIdAndNgayBatDauLessThanAndNgayKetThucGreaterThan(
+          req.nhanVienId,
+          req.ngayKetThuc,
+          req.ngayBatDau
+      );
+    } else {
+      overlapped = repo.existsByNhanVienIdAndNgayBatDauLessThanAndNgayKetThucGreaterThanAndIdNot(
+          req.nhanVienId,
+          req.ngayKetThuc,
+          req.ngayBatDau,
+          currentId
+      );
+    }
+    if (overlapped) {
+      throw new ConflictException("Nhan vien da co lich cong tac trung khoang thoi gian");
+    }
   }
 
   public static class UpsertBusinessTripRequest {

@@ -142,12 +142,6 @@ export function DepartmentsPage() {
           </div>
         </div>
 
-        {error ? (
-          <div className="muted" style={{ marginTop: 12, color: 'rgba(251,113,133,0.95)' }}>
-            {error}
-          </div>
-        ) : null}
-
         <div style={{ marginTop: 12, overflow: 'auto' }}>
           <table className="table">
             <thead>

@@ -1,6 +1,8 @@
 package com.qlns.hrmservice.degree;
 
+import com.qlns.hrmservice.employee.EmployeeRepository;
 import com.qlns.hrmservice.shared.CodeGenerator;
+import com.qlns.hrmservice.web.ConflictException;
 import com.qlns.hrmservice.web.NotFoundException;
 import javax.validation.Valid;
 import javax.validation.constraints.NotBlank;
@@ -25,10 +27,12 @@ import org.springframework.web.bind.annotation.RestController;
 public class DegreeController {
   private final DegreeRepository repo;
   private final CodeGenerator codes;
+  private final EmployeeRepository employeeRepo;
 
-  public DegreeController(DegreeRepository repo, CodeGenerator codes) {
+  public DegreeController(DegreeRepository repo, CodeGenerator codes, EmployeeRepository employeeRepo) {
     this.repo = repo;
     this.codes = codes;
+    this.employeeRepo = employeeRepo;
   }
 
   @GetMapping
@@ -74,6 +78,10 @@ public class DegreeController {
   public ResponseEntity<?> delete(@PathVariable("id") Integer id) {
     if (!repo.existsById(id)) {
       throw new NotFoundException("Không tìm thấy bằng cấp");
+    }
+    long used = employeeRepo.countByBangCapId(id);
+    if (used > 0) {
+      throw new ConflictException("Không thể xoá bằng cấp vì đang có " + used + " nhân viên đang sử dụng bằng cấp này");
     }
     repo.deleteById(id);
     return ResponseEntity.noContent().build();

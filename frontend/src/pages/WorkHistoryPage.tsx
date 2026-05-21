@@ -31,19 +31,18 @@ export function WorkHistoryPage() {
   const [form, setForm] = useState<Partial<WorkHistory>>({
     tuNgay: new Date().toISOString().slice(0, 10),
     diaDiem: '',
-    moTa: ''
+    moTa: '',
   })
 
   const loadLookups = useCallback(async () => {
     try {
-      const [nv, cv, pb] = await Promise.all([
-        getLookup('nhanvien'),
-        getLookup('chucvu'),
-        getLookup('phongban'),
-      ])
+      const [nv, cv, pb] = await Promise.all([getLookup('nhanvien'), getLookup('chucvu'), getLookup('phongban')])
       setLookups({ nhanvien: nv, chucvu: cv, phongban: pb })
-    } catch {}
-  }, [])
+    } catch (err: any) {
+      const msg = String(err?.response?.data?.message ?? err?.message ?? 'Không thể tải danh mục')
+      toast.error('Lỗi', msg)
+    }
+  }, [toast])
 
   const loadData = useCallback(async () => {
     setLoading(true)
@@ -51,45 +50,60 @@ export function WorkHistoryPage() {
       const res = await listWorkHistory({
         employeeId: employeeId || undefined,
         page,
-        size
+        size,
       })
       setData({ content: res.content, totalPages: res.totalPages, totalElements: res.totalElements })
-    } catch (err) {
-      toast.error('Lỗi', 'Không thể tải danh sách quá trình công tác')
+    } catch (err: any) {
+      const msg = String(err?.response?.data?.message ?? err?.message ?? 'Không thể tải danh sách quá trình công tác')
+      toast.error('Lỗi', msg)
     } finally {
       setLoading(false)
     }
   }, [employeeId, page, size, toast])
 
-  useEffect(() => { void loadLookups() }, [loadLookups])
-  useEffect(() => { void loadData() }, [loadData])
+  useEffect(() => {
+    void loadLookups()
+  }, [loadLookups])
+
+  useEffect(() => {
+    void loadData()
+  }, [loadData])
 
   const canPrev = useMemo(() => page > 0, [page])
   const canNext = useMemo(() => page + 1 < (data.totalPages || 0), [page, data.totalPages])
-
-  const nvMap = useMemo(() => new Map(lookups.nhanvien.map(x => [x.id, x.name])), [lookups.nhanvien])
-  const cvMap = useMemo(() => new Map(lookups.chucvu.map(x => [x.id, x.name])), [lookups.chucvu])
-  const pbMap = useMemo(() => new Map(lookups.phongban.map(x => [x.id, x.name])), [lookups.phongban])
+  const nvMap = useMemo(() => new Map(lookups.nhanvien.map((x) => [x.id, x.name])), [lookups.nhanvien])
+  const cvMap = useMemo(() => new Map(lookups.chucvu.map((x) => [x.id, x.name])), [lookups.chucvu])
+  const pbMap = useMemo(() => new Map(lookups.phongban.map((x) => [x.id, x.name])), [lookups.phongban])
 
   async function onSave() {
-    if (!form.nhanVienId || !form.chucVuId || !form.phongBanId || !form.tuNgay || !form.diaDiem) {
+    const diaDiem = String(form.diaDiem ?? '').trim()
+    const moTa = String(form.moTa ?? '').trim()
+    if (!form.nhanVienId || !form.chucVuId || !form.phongBanId || !form.tuNgay || !diaDiem) {
       toast.error('Lỗi', 'Vui lòng điền đầy đủ các trường bắt buộc')
       return
     }
+    if (form.denNgay && form.denNgay < form.tuNgay) {
+      toast.error('Lỗi', 'Đến ngày phải lớn hơn hoặc bằng Từ ngày')
+      return
+    }
+
     setSaving(true)
     try {
       const payload = {
         ...form,
         tuNgay: form.tuNgay + 'T00:00:00',
-        denNgay: form.denNgay ? form.denNgay + 'T00:00:00' : null
+        denNgay: form.denNgay ? form.denNgay + 'T00:00:00' : null,
+        diaDiem,
+        moTa: moTa || null,
       } as WorkHistory
       await createWorkHistory(payload)
       toast.success('Thành công', 'Đã thêm quá trình công tác mới')
       setOpen(false)
       setForm({ tuNgay: new Date().toISOString().slice(0, 10), diaDiem: '', moTa: '' })
       await loadData()
-    } catch (err) {
-      toast.error('Lỗi', 'Không thể lưu dữ liệu')
+    } catch (err: any) {
+      const msg = String(err?.response?.data?.message ?? err?.message ?? 'Không thể lưu dữ liệu')
+      toast.error('Lỗi', msg)
     } finally {
       setSaving(false)
     }
@@ -101,8 +115,9 @@ export function WorkHistoryPage() {
       await deleteWorkHistory(id)
       toast.success('Đã xóa', 'Bản ghi đã được loại bỏ')
       await loadData()
-    } catch (err) {
-      toast.error('Lỗi', 'Không thể xóa')
+    } catch (err: any) {
+      const msg = String(err?.response?.data?.message ?? err?.message ?? 'Không thể xóa')
+      toast.error('Lỗi', msg)
     }
   }
 
@@ -116,17 +131,18 @@ export function WorkHistoryPage() {
           </div>
         </div>
         <div className="row" style={{ gap: 10 }}>
-          <button
-            className="btn"
-            onClick={() => navigate('/hrm/employees')}
-            title="Quay lại danh sách nhân viên"
-          >
+          <button className="btn" onClick={() => navigate('/hrm/employees')} title="Quay lại danh sách nhân viên">
             ← Quay lại danh sách nhân viên
           </button>
-          <button className="btn btnPrimary" onClick={() => {
-            setForm({ tuNgay: new Date().toISOString().slice(0, 10), nhanVienId: employeeId || undefined })
-            setOpen(true)
-          }}>Thêm bản ghi</button>
+          <button
+            className="btn btnPrimary"
+            onClick={() => {
+              setForm({ tuNgay: new Date().toISOString().slice(0, 10), nhanVienId: employeeId || undefined, diaDiem: '', moTa: '' })
+              setOpen(true)
+            }}
+          >
+            Thêm bản ghi
+          </button>
         </div>
       </div>
 
@@ -146,13 +162,18 @@ export function WorkHistoryPage() {
                 placeholder="Lọc theo nhân viên..."
               />
             </div>
-            {employeeId && (
-              <button className="btn" onClick={() => {
-                setEmployeeId(null)
-                setPage(0)
-                setSearchParams({})
-              }}>Xem tất cả</button>
-            )}
+            {employeeId ? (
+              <button
+                className="btn"
+                onClick={() => {
+                  setEmployeeId(null)
+                  setPage(0)
+                  setSearchParams({})
+                }}
+              >
+                Xem tất cả
+              </button>
+            ) : null}
             <span className="pill">Tổng: {data.totalElements}</span>
           </div>
           <div className="row" style={{ gap: 8 }}>
@@ -182,9 +203,17 @@ export function WorkHistoryPage() {
             </thead>
             <tbody>
               {loading ? (
-                <tr><td colSpan={6} className="muted">Đang tải...</td></tr>
+                <tr>
+                  <td colSpan={6} className="muted">
+                    Đang tải...
+                  </td>
+                </tr>
               ) : data.content.length === 0 ? (
-                <tr><td colSpan={6} className="muted">Không có dữ liệu quá trình công tác</td></tr>
+                <tr>
+                  <td colSpan={6} className="muted">
+                    Không có dữ liệu quá trình công tác
+                  </td>
+                </tr>
               ) : (
                 data.content.map((h) => (
                   <tr key={h.id}>
@@ -201,12 +230,14 @@ export function WorkHistoryPage() {
                     </td>
                     <td>
                       <div>Từ: {new Date(h.tuNgay).toLocaleDateString('vi-VN')}</div>
-                      {h.denNgay && <div>Đến: {new Date(h.denNgay).toLocaleDateString('vi-VN')}</div>}
+                      {h.denNgay ? <div>Đến: {new Date(h.denNgay).toLocaleDateString('vi-VN')}</div> : null}
                     </td>
                     <td style={{ fontWeight: 600 }}>{h.diaDiem}</td>
                     <td style={{ fontSize: 13, maxWidth: 200 }}>{h.moTa}</td>
                     <td>
-                      <button className="btn" onClick={() => onDelete(h.id)} style={{ color: '#fb7185' }}>Xóa</button>
+                      <button className="btn" onClick={() => onDelete(h.id)} style={{ color: '#fb7185' }}>
+                        Xóa
+                      </button>
                     </td>
                   </tr>
                 ))
@@ -216,66 +247,105 @@ export function WorkHistoryPage() {
         </div>
       </div>
 
-      {open && (
+      {open ? (
         <div className="modalOverlay" onMouseDown={() => !saving && setOpen(false)}>
-          <div className="card modalCard" onMouseDown={e => e.stopPropagation()} style={{ maxWidth: 500 }}>
+          <div className="card modalCard" onMouseDown={(e) => e.stopPropagation()} style={{ maxWidth: 500 }}>
             <div style={{ fontWeight: 900, fontSize: 18, marginBottom: 20 }}>Thêm quá trình công tác</div>
             <div className="stack12">
               <div className="stack8">
-                <label className="muted" style={{ fontSize: 12 }}>Nhân viên</label>
+                <label className="muted" style={{ fontSize: 12 }}>
+                  Nhân viên
+                </label>
                 <Combobox
                   items={lookups.nhanvien}
                   valueId={form.nhanVienId || null}
-                  onChange={id => setForm(s => ({ ...s, nhanVienId: id || undefined }))}
+                  onChange={(id) => setForm((s) => ({ ...s, nhanVienId: id || undefined }))}
                   placeholder="Chọn nhân viên..."
                 />
               </div>
               <div className="row" style={{ gap: 12 }}>
                 <div className="stack8" style={{ flex: 1 }}>
-                  <label className="muted" style={{ fontSize: 12 }}>Chức vụ</label>
+                  <label className="muted" style={{ fontSize: 12 }}>
+                    Chức vụ
+                  </label>
                   <Combobox
                     items={lookups.chucvu}
                     valueId={form.chucVuId || null}
-                    onChange={id => setForm(s => ({ ...s, chucVuId: id || undefined }))}
+                    onChange={(id) => setForm((s) => ({ ...s, chucVuId: id || undefined }))}
                     placeholder="Chọn chức vụ..."
                   />
                 </div>
                 <div className="stack8" style={{ flex: 1 }}>
-                  <label className="muted" style={{ fontSize: 12 }}>Phòng ban</label>
+                  <label className="muted" style={{ fontSize: 12 }}>
+                    Phòng ban
+                  </label>
                   <Combobox
                     items={lookups.phongban}
                     valueId={form.phongBanId || null}
-                    onChange={id => setForm(s => ({ ...s, phongBanId: id || undefined }))}
+                    onChange={(id) => setForm((s) => ({ ...s, phongBanId: id || undefined }))}
                     placeholder="Chọn phòng ban..."
                   />
                 </div>
               </div>
               <div className="row" style={{ gap: 12 }}>
                 <div className="stack8" style={{ flex: 1 }}>
-                  <label className="muted" style={{ fontSize: 12 }}>Từ ngày</label>
-                  <input type="date" className="input" value={form.tuNgay || ''} onChange={e => setForm(s => ({ ...s, tuNgay: e.target.value }))} />
+                  <label className="muted" style={{ fontSize: 12 }}>
+                    Từ ngày
+                  </label>
+                  <input
+                    type="date"
+                    className="input"
+                    value={form.tuNgay || ''}
+                    onChange={(e) => setForm((s) => ({ ...s, tuNgay: e.target.value }))}
+                  />
                 </div>
                 <div className="stack8" style={{ flex: 1 }}>
-                  <label className="muted" style={{ fontSize: 12 }}>Đến ngày (nếu có)</label>
-                  <input type="date" className="input" value={form.denNgay || ''} onChange={e => setForm(s => ({ ...s, denNgay: e.target.value }))} />
+                  <label className="muted" style={{ fontSize: 12 }}>
+                    Đến ngày (nếu có)
+                  </label>
+                  <input
+                    type="date"
+                    className="input"
+                    value={form.denNgay || ''}
+                    onChange={(e) => setForm((s) => ({ ...s, denNgay: e.target.value }))}
+                  />
                 </div>
               </div>
               <div className="stack8">
-                <label className="muted" style={{ fontSize: 12 }}>Địa điểm làm việc</label>
-                <input className="input" value={form.diaDiem} onChange={e => setForm(s => ({ ...s, diaDiem: e.target.value }))} placeholder="Ví dụ: Trụ sở chính, Chi nhánh HCM..." />
+                <label className="muted" style={{ fontSize: 12 }}>
+                  Địa điểm làm việc
+                </label>
+                <input
+                  className="input"
+                  value={String(form.diaDiem ?? '')}
+                  onChange={(e) => setForm((s) => ({ ...s, diaDiem: e.target.value }))}
+                  placeholder="Ví dụ: Trụ sở chính, Chi nhánh HCM..."
+                />
               </div>
               <div className="stack8">
-                <label className="muted" style={{ fontSize: 12 }}>Mô tả chi tiết</label>
-                <textarea className="input" rows={3} value={form.moTa || ''} onChange={e => setForm(s => ({ ...s, moTa: e.target.value }))} placeholder="Nội dung công việc, thành tích..." />
+                <label className="muted" style={{ fontSize: 12 }}>
+                  Mô tả chi tiết
+                </label>
+                <textarea
+                  className="input"
+                  rows={3}
+                  value={String(form.moTa ?? '')}
+                  onChange={(e) => setForm((s) => ({ ...s, moTa: e.target.value }))}
+                  placeholder="Nội dung công việc, thành tích..."
+                />
               </div>
             </div>
             <div className="row" style={{ gap: 12, marginTop: 24, justifyContent: 'flex-end' }}>
-              <button className="btn" onClick={() => setOpen(false)} disabled={saving}>Hủy</button>
-              <button className="btn btnPrimary" onClick={onSave} disabled={saving}>{saving ? 'Đang lưu...' : 'Lưu lại'}</button>
+              <button className="btn" onClick={() => setOpen(false)} disabled={saving}>
+                Hủy
+              </button>
+              <button className="btn btnPrimary" onClick={onSave} disabled={saving}>
+                {saving ? 'Đang lưu...' : 'Lưu lại'}
+              </button>
             </div>
           </div>
         </div>
-      )}
+      ) : null}
     </div>
   )
 }
