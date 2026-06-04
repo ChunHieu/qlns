@@ -1,0 +1,179 @@
+package com.qlns.hrmservice.payroll;
+
+import java.util.List;
+import java.util.ArrayList;
+import java.util.stream.Collectors;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+public class PayrollRecalculationService {
+  private final PayrollRepository payrollRepo;
+  private final PayrollItemRepository payrollItemRepo;
+  private final JdbcTemplate jdbc;
+
+  public PayrollRecalculationService(
+      PayrollRepository payrollRepo,
+      PayrollItemRepository payrollItemRepo,
+      JdbcTemplate jdbc
+  ) {
+    this.payrollRepo = payrollRepo;
+    this.payrollItemRepo = payrollItemRepo;
+    this.jdbc = jdbc;
+  }
+
+  @Transactional
+  public void recalculateByWorkTimeId(Integer workTimeId) {
+    List<PayrollEntity> payrolls = payrollRepo.findByThoiGianLamViecId(workTimeId);
+    for (PayrollEntity payroll : payrolls) {
+      recalculate(payroll);
+    }
+  }
+
+  @Transactional
+  public void recalculateAll(Integer nhanVienId) {
+    List<PayrollEntity> payrolls = nhanVienId == null
+        ? payrollRepo.findAll()
+        : payrollRepo.findByNhanVienIdOrderByIdDesc(nhanVienId);
+    for (PayrollEntity payroll : payrolls) {
+      recalculate(payroll);
+    }
+  }
+
+  @Transactional
+  public PayrollEntity recalculate(PayrollEntity payroll) {
+    Integer baseSalary = getIntOrDefault(
+        "select LuongCoBan from chucvu where ID = ?",
+        payroll.getChucVuId(),
+        0
+    );
+    Double soNgayCongThuong = getDoubleOrDefault(
+        "select SoNgayCongTinhLuong from thoigianlamviec where ID = ?",
+        payroll.getThoiGianLamViecId(),
+        0d
+    );
+    Double soNgayTangCa = getDoubleOrDefault(
+        "select TongNgayTangCaDaDuyet from thoigianlamviec where ID = ?",
+        payroll.getThoiGianLamViecId(),
+        0d
+    );
+
+    List<PayrollItemEntity> items = payrollItemRepo.findByLuongIdOrderByIdAsc(payroll.getId());
+    List<PayrollItemEntity> refreshedItems = new ArrayList<>();
+    int allowanceTotal = 0;
+    int rewardTotal = 0;
+    int deductionTotal = 0;
+    List<String> allowanceNames = new ArrayList<>();
+    List<String> rewardNames = new ArrayList<>();
+    List<String> deductionNames = new ArrayList<>();
+    Integer firstAllowanceId = 0;
+    Integer firstRewardId = 0;
+    Integer firstDeductionId = 0;
+
+    for (PayrollItemEntity item : items) {
+      RefreshedItem refreshed = refreshItem(item);
+      item.setTenMuc(refreshed.name);
+      item.setSoTien(refreshed.amount);
+      refreshedItems.add(item);
+      if ("PHU_CAP".equals(item.getLoai())) {
+        if (firstAllowanceId == 0) firstAllowanceId = safeInt(item.getRefId());
+        allowanceNames.add(refreshed.name);
+        allowanceTotal += refreshed.amount;
+      } else if ("KHEN_THUONG".equals(item.getLoai())) {
+        if (firstRewardId == 0) firstRewardId = safeInt(item.getRefId());
+        rewardNames.add(refreshed.name);
+        rewardTotal += refreshed.amount;
+      } else if ("KHOAN_TRU".equals(item.getLoai())) {
+        if (firstDeductionId == 0) firstDeductionId = safeInt(item.getRefId());
+        deductionNames.add(refreshed.name);
+        deductionTotal += refreshed.amount;
+      }
+    }
+    payrollItemRepo.saveAll(refreshedItems);
+
+    float luongNgay = baseSalary / 26f;
+    float luongCongThuong = luongNgay * safeDouble(soNgayCongThuong).floatValue();
+    float luongTangCa = luongNgay * safeDouble(soNgayTangCa).floatValue() * 2f;
+    float total = Math.round(luongCongThuong + luongTangCa) + allowanceTotal + rewardTotal - deductionTotal;
+    payroll.setPhuCapId(firstAllowanceId);
+    payroll.setKhenThuongId(firstRewardId);
+    payroll.setKhoanTruId(firstDeductionId);
+    payroll.setTenPhuCapId(joinNames(allowanceNames));
+    payroll.setLyDoKhenThuongId(joinNames(rewardNames));
+    payroll.setTenKhoanTruId(joinNames(deductionNames));
+    payroll.setTongThuNhap(total);
+    return payrollRepo.save(payroll);
+  }
+
+  private RefreshedItem refreshItem(PayrollItemEntity item) {
+    if ("PHU_CAP".equals(item.getLoai())) {
+      return getLookupValue(
+          "select TenPhuCap as TenMuc, SoTienPhuCap as SoTien from phucap where ID = ?",
+          item.getRefId(),
+          item.getTenMuc(),
+          safeInt(item.getSoTien())
+      );
+    }
+    if ("KHEN_THUONG".equals(item.getLoai())) {
+      return getLookupValue(
+          "select LyDoKhenThuong as TenMuc, SoTienKhenThuong as SoTien from khenthuong where ID = ?",
+          item.getRefId(),
+          item.getTenMuc(),
+          safeInt(item.getSoTien())
+      );
+    }
+    if ("KHOAN_TRU".equals(item.getLoai())) {
+      return getLookupValue(
+          "select TenKhoanTru as TenMuc, SoTien as SoTien from khoantru where ID = ?",
+          item.getRefId(),
+          item.getTenMuc(),
+          safeInt(item.getSoTien())
+      );
+    }
+    return new RefreshedItem(item.getTenMuc(), safeInt(item.getSoTien()));
+  }
+
+  private RefreshedItem getLookupValue(String sql, Integer id, String fallbackName, int fallbackAmount) {
+    RefreshedItem value = jdbc.query(
+        sql,
+        ps -> ps.setInt(1, id),
+        rs -> rs.next() ? new RefreshedItem(rs.getString("TenMuc"), rs.getInt("SoTien")) : null
+    );
+    return value == null ? new RefreshedItem(fallbackName, fallbackAmount) : value;
+  }
+
+  private static String joinNames(List<String> names) {
+    return names.stream()
+        .filter(x -> x != null && !x.isBlank())
+        .collect(Collectors.joining(", "));
+  }
+
+  private Integer getIntOrDefault(String sql, Integer id, Integer defaultValue) {
+    Integer value = jdbc.query(sql, ps -> ps.setInt(1, id), rs -> rs.next() ? rs.getInt(1) : null);
+    return value == null ? defaultValue : value;
+  }
+
+  private Double getDoubleOrDefault(String sql, Integer id, Double defaultValue) {
+    Double value = jdbc.query(sql, ps -> ps.setInt(1, id), rs -> rs.next() ? rs.getDouble(1) : null);
+    return value == null ? defaultValue : value;
+  }
+
+  private static Double safeDouble(Double value) {
+    return value == null ? 0d : value;
+  }
+
+  private static int safeInt(Integer value) {
+    return value == null ? 0 : value;
+  }
+
+  private static class RefreshedItem {
+    final String name;
+    final int amount;
+
+    RefreshedItem(String name, int amount) {
+      this.name = name;
+      this.amount = amount;
+    }
+  }
+}

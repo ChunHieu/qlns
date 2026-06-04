@@ -81,14 +81,14 @@ export function AllowancesPage() {
   }
 
   async function onDelete(id: number) {
-    if (!confirm('Xoá phụ cấp này?')) return
+    if (!confirm('Xóa phụ cấp này?')) return
     try {
       await deleteAllowance(id)
-      toast.success('Đã xoá', 'Phụ cấp đã được xoá.')
+      toast.success('Đã xóa', 'Phụ cấp đã được xóa.')
       await load()
     } catch (e: any) {
-      const msg = String(e?.response?.data?.message ?? e?.message ?? 'Xoá thất bại')
-      toast.error('Xoá thất bại', msg)
+      const msg = String(e?.response?.data?.message ?? e?.message ?? 'Xóa thất bại')
+      toast.error('Xóa thất bại', msg)
     }
   }
 
@@ -168,7 +168,7 @@ export function AllowancesPage() {
                           Sửa
                         </button>
                         <button className="btn" onClick={() => onDelete(a.id)}>
-                          Xoá
+                          Xóa
                         </button>
                       </div>
                     </td>

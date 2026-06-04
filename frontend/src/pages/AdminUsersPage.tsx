@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+﻿import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { CreateIdentityUser, IdentityUser, UpdateIdentityUser } from '../lib/identityUsersApi'
 import { createIdentityUser, deleteIdentityUser, listIdentityUsers, updateIdentityUser } from '../lib/identityUsersApi'
 import { getLookup, type LookupItem } from '../lib/lookupsApi'
@@ -17,7 +17,7 @@ const emptyCreate: CreateIdentityUser = {
 }
 
 const roleOptions = [
-  { value: 0, label: 'Nhan vien' },
+  { value: 0, label: 'Nhân viên' },
   { value: 1, label: 'Quan tri vien' },
   { value: 2, label: 'Nhan su / Quan ly' },
 ]
@@ -242,7 +242,7 @@ export function AdminUsersPage() {
               <tr>
                 <th>ID</th>
                 <th>Ten dang nhap</th>
-                <th>Nhan vien</th>
+                <th>Nhân viên</th>
                 <th>Quyen</th>
                 <th>Email</th>
                 <th>SDT</th>
@@ -338,7 +338,7 @@ export function AdminUsersPage() {
               <div className="row" style={{ gap: 12, flexWrap: 'wrap' }}>
                 <div className="stack8" style={{ flex: '1 1 420px' }}>
                   <label className="muted" style={{ fontSize: 13 }}>
-                    Nhan vien
+                    Nhân viên
                   </label>
                   <Combobox
                     items={employees}
@@ -484,3 +484,4 @@ export function AdminUsersPage() {
     </div>
   )
 }
+

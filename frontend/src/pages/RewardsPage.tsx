@@ -81,14 +81,14 @@ export function RewardsPage() {
   }
 
   async function onDelete(id: number) {
-    if (!confirm('Xoá khen thưởng này?')) return
+    if (!confirm('Xóa khen thưởng này?')) return
     try {
       await deleteReward(id)
-      toast.success('Đã xoá', 'Khen thưởng đã được xoá.')
+      toast.success('Đã xóa', 'Khen thưởng đã được xóa.')
       await load()
     } catch (e: any) {
-      const msg = String(e?.response?.data?.message ?? e?.message ?? 'Xoá thất bại')
-      toast.error('Xoá thất bại', msg)
+      const msg = String(e?.response?.data?.message ?? e?.message ?? 'Xóa thất bại')
+      toast.error('Xóa thất bại', msg)
     }
   }
 
@@ -170,7 +170,7 @@ export function RewardsPage() {
                           Sửa
                         </button>
                         <button className="btn" onClick={() => onDelete(r.id)}>
-                          Xoá
+                          Xóa
                         </button>
                       </div>
                     </td>
@@ -228,4 +228,3 @@ export function RewardsPage() {
     </div>
   )
 }
-

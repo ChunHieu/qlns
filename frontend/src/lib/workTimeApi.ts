@@ -3,7 +3,10 @@ import { api } from './api'
 export type WorkTime = {
   id: number
   nhanVienId: number
-  soNgayCong: number
+  soNgayCongGoc: number
+  tongNgayNghiDaDuyet: number
+  tongNgayTangCaDaDuyet: number
+  soNgayCongTinhLuong: number
   thangNam?: string
 }
 
@@ -15,11 +18,15 @@ export type Page<T> = {
   size: number
 }
 
-export type UpsertWorkTime = Omit<WorkTime, 'id'>
+export type UpsertWorkTime = Pick<WorkTime, 'nhanVienId' | 'soNgayCongGoc' | 'thangNam'>
 
 export async function listWorkTime(params: { employeeId?: number; page?: number; size?: number }): Promise<Page<WorkTime>> {
   const res = await api.get<Page<WorkTime>>('/hrm/work-time', { params })
   return res.data
+}
+
+export async function recalculateWorkTime(params: { employeeId?: number } = {}): Promise<void> {
+  await api.post('/hrm/work-time/recalculate', null, { params })
 }
 
 export async function createWorkTime(payload: UpsertWorkTime): Promise<WorkTime> {

@@ -7,8 +7,8 @@ import java.time.YearMonth;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import javax.validation.Valid;
-import javax.validation.constraints.Max;
-import javax.validation.constraints.Min;
+import javax.validation.constraints.DecimalMax;
+import javax.validation.constraints.DecimalMin;
 import javax.validation.constraints.NotBlank;
 import javax.validation.constraints.NotNull;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -17,6 +17,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -33,9 +34,11 @@ public class WorkTimeController {
   private static final DateTimeFormatter MONTH_FORMAT = DateTimeFormatter.ofPattern("MM/yyyy");
 
   private final WorkTimeRepository repo;
+  private final WorkTimeAdjustmentService adjustmentService;
 
-  public WorkTimeController(WorkTimeRepository repo) {
+  public WorkTimeController(WorkTimeRepository repo, WorkTimeAdjustmentService adjustmentService) {
     this.repo = repo;
+    this.adjustmentService = adjustmentService;
   }
 
   @GetMapping
@@ -55,11 +58,19 @@ public class WorkTimeController {
     return WorkTimeDto.fromEntity(w);
   }
 
+  @PostMapping("/recalculate")
+  public ResponseEntity<?> recalculate(
+      @RequestParam(value = "employeeId", required = false) Integer employeeId
+  ) {
+    adjustmentService.recalculateAll(employeeId);
+    return ResponseEntity.noContent().build();
+  }
+
   @PostMapping
   public ResponseEntity<WorkTimeDto> create(@Valid @RequestBody UpsertWorkTimeRequest req) {
     WorkTimeEntity w = new WorkTimeEntity();
     apply(w, req, null);
-    WorkTimeEntity saved = repo.save(w);
+    WorkTimeEntity saved = adjustmentService.initializeAndRecalculate(w);
     return ResponseEntity.status(HttpStatus.CREATED).body(WorkTimeDto.fromEntity(saved));
   }
 
@@ -67,7 +78,7 @@ public class WorkTimeController {
   public WorkTimeDto update(@PathVariable("id") Integer id, @Valid @RequestBody UpsertWorkTimeRequest req) {
     WorkTimeEntity w = repo.findById(id).orElseThrow(() -> new NotFoundException("Khong tim thay thoi gian lam viec"));
     apply(w, req, id);
-    WorkTimeEntity saved = repo.save(w);
+    WorkTimeEntity saved = adjustmentService.initializeAndRecalculate(w);
     return WorkTimeDto.fromEntity(saved);
   }
 
@@ -96,7 +107,7 @@ public class WorkTimeController {
     }
 
     w.setNhanVienId(req.nhanVienId);
-    w.setSoNgayCong(req.soNgayCong);
+    w.setSoNgayCongGoc(req.soNgayCongGoc);
     w.setThangNam(thangNam);
     w.setThang(thang);
   }
@@ -114,9 +125,9 @@ public class WorkTimeController {
     public Integer nhanVienId;
 
     @NotNull
-    @Min(0)
-    @Max(26)
-    public Integer soNgayCong;
+    @DecimalMin("0.0")
+    @DecimalMax("31.0")
+    public Double soNgayCongGoc;
 
     @NotBlank
     public String thangNam;
@@ -125,14 +136,20 @@ public class WorkTimeController {
   public static class WorkTimeDto {
     public Integer id;
     public Integer nhanVienId;
-    public Integer soNgayCong;
+    public Double soNgayCongGoc;
+    public Double tongNgayNghiDaDuyet;
+    public Double tongNgayTangCaDaDuyet;
+    public Double soNgayCongTinhLuong;
     public String thangNam;
 
     public static WorkTimeDto fromEntity(WorkTimeEntity w) {
       WorkTimeDto dto = new WorkTimeDto();
       dto.id = w.getId();
       dto.nhanVienId = w.getNhanVienId();
-      dto.soNgayCong = w.getSoNgayCong();
+      dto.soNgayCongGoc = w.getSoNgayCongGoc();
+      dto.tongNgayNghiDaDuyet = w.getTongNgayNghiDaDuyet();
+      dto.tongNgayTangCaDaDuyet = w.getTongNgayTangCaDaDuyet();
+      dto.soNgayCongTinhLuong = w.getSoNgayCongTinhLuong();
       dto.thangNam = w.getThangNam();
       return dto;
     }

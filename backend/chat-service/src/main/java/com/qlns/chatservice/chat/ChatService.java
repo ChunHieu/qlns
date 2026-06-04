@@ -5,6 +5,8 @@ import com.qlns.chatservice.ai.OpenAiCompatibleClient;
 import com.qlns.chatservice.ai.OpenAiCompatibleClient.Message;
 import com.qlns.chatservice.hrm.HrmClient;
 import com.qlns.chatservice.web.NotFoundException;
+import java.nio.charset.Charset;
+import java.nio.charset.StandardCharsets;
 import java.text.Normalizer;
 import java.time.LocalDateTime;
 import java.time.YearMonth;
@@ -22,6 +24,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class ChatService {
+  private static final Charset WINDOWS_1252 = Charset.forName("windows-1252");
   private final ChatThreadRepository threadRepo;
   private final ChatMessageRepository messageRepo;
   private final OpenAiCompatibleClient ai;
@@ -70,7 +73,13 @@ public class ChatService {
 
   public List<ChatMessageEntity> listMessages(Integer threadId, Integer ownerNhanVienId) {
     getThreadOwned(threadId, ownerNhanVienId);
-    return messageRepo.findByThreadIdOrderByIdAsc(threadId);
+    List<ChatMessageEntity> messages = messageRepo.findByThreadIdOrderByIdAsc(threadId);
+    messages.forEach(message -> {
+      if ("ASSISTANT".equals(message.getSender())) {
+        message.setContent(repairText(message.getContent()));
+      }
+    });
+    return messages;
   }
 
   @Transactional
@@ -110,13 +119,11 @@ public class ChatService {
   public ChatMessageEntity askAi(Integer threadId, Integer ownerNhanVienId, String userId, String role, String userMessage) {
     appendUserMessage(threadId, ownerNhanVienId, userMessage);
 
-    // Deterministic payroll behavior:
-    // - "bang luong" => list payroll by month
-    // - "luong thang .../... " => detail for that month
-    // Avoid AI hallucination on salary numbers.
+    // Prefer deterministic answers for structured HRM queries
+    // to reduce hallucination on payroll, work time, contracts and trips.
     String normalized = normalize(userMessage);
-    if (isPayrollDeterministicQuery(normalized)) {
-      String deterministic = ruleAssistant.answer(userMessage, userId, ownerNhanVienId, role);
+    if (isStructuredDeterministicQuery(normalized)) {
+      String deterministic = repairText(ruleAssistant.answer(userMessage, userId, ownerNhanVienId, role));
       return appendAssistantMessage(threadId, ownerNhanVienId, deterministic);
     }
 
@@ -129,37 +136,104 @@ public class ChatService {
     boolean detailMode = isDetailMode(normalize(userMessage));
 
     String system = ""
-        + "Ban la tro ly HRM. Tra loi bang tieng Viet, bam sat CONTEXT.\n"
-        + "Muc tieu: dung du lieu, gon, de doc.\n"
-        + "Quy tac dinh dang:\n"
-        + "- Mac dinh tra loi toi da 3 dong.\n"
-        + "- Neu nguoi dung yeu cau 'chi tiet' thi toi da 8 dong.\n"
-        + "- Neu khong co du lieu: bat dau bang 'Khong co du lieu ...'.\n"
-        + "- Neu thieu dieu kien loc: noi ro can bo sung gi (thang/nam, nhan vien).\n"
-        + "- Khong biet thi noi khong biet, khong tu suy dien ngoai CONTEXT.\n"
+        + "Bạn là trợ lý HRM. Trả lời bằng tiếng Việt, bám sát CONTEXT.\n"
+        + "Mục tiêu: đúng dữ liệu, gọn, dễ đọc.\n"
+        + "Quy tắc định dạng:\n"
+        + "- Mặc định trả lời tối đa 3 dòng.\n"
+        + "- Nếu người dùng yêu cầu 'chi tiết' thì tối đa 8 dòng.\n"
+        + "- Nếu không có dữ liệu: bắt đầu bằng 'Không có dữ liệu ...'.\n"
+        + "- Nếu thiếu điều kiện lọc: nói rõ cần bổ sung gì (tháng/năm, nhân viên).\n"
+        + "- Không biết thì nói không biết, không tự suy diễn ngoài CONTEXT.\n"
         + "DETAIL_MODE=" + (detailMode ? "ON" : "OFF") + "\n\n"
         + "CONTEXT (JSON):\n"
         + contextJson;
 
-    String answer = ai.chatCompletion(system, msgs);
+    String answer = repairText(ai.chatCompletion(repairText(system), msgs));
     if (shouldFallback(answer)) {
-      answer = ruleAssistant.answer(userMessage, userId, ownerNhanVienId, role);
+      answer = repairText(ruleAssistant.answer(userMessage, userId, ownerNhanVienId, role));
     }
     return appendAssistantMessage(threadId, ownerNhanVienId, answer);
   }
 
-  private static boolean isPayrollDeterministicQuery(String normalizedLower) {
+  static String repairText(String text) {
+    if (text == null || text.isBlank()) return text;
+    String current = text;
+    for (int i = 0; i < 4; i++) {
+      if (!looksBrokenVietnamese(current)) break;
+      String iso = new String(current.getBytes(StandardCharsets.ISO_8859_1), StandardCharsets.UTF_8);
+      String win = new String(current.getBytes(WINDOWS_1252), StandardCharsets.UTF_8);
+      String repaired = pickBetterText(current, iso, win);
+      if (repaired.equals(current)) break;
+      current = repaired;
+    }
+    return current;
+  }
+
+  private static String pickBetterText(String current, String iso, String win) {
+    String best = current;
+    int bestScore = brokenVietnameseScore(current);
+    int isoScore = brokenVietnameseScore(iso);
+    if (isoScore < bestScore) {
+      best = iso;
+      bestScore = isoScore;
+    }
+    int winScore = brokenVietnameseScore(win);
+    if (winScore < bestScore) {
+      best = win;
+    }
+    return best;
+  }
+
+  private static int brokenVietnameseScore(String text) {
+    if (text == null || text.isBlank()) return 0;
+    int score = 0;
+    String[] markers = {"Ã", "Â", "Ä", "Å", "Æ", "á»", "áº", "â€", "â€¢", "�"};
+    for (String marker : markers) {
+      int index = -1;
+      while ((index = text.indexOf(marker, index + 1)) >= 0) {
+        score++;
+      }
+    }
+    return score;
+  }
+
+  private static boolean looksBrokenVietnamese(String text) {
+    return brokenVietnameseScore(text) > 0;
+  }
+
+  private static boolean isStructuredDeterministicQuery(String normalizedLower) {
     if (normalizedLower == null || normalizedLower.isBlank()) return false;
     if (containsAny(normalizedLower, "bang luong", "payroll")) return true;
-    return normalizedLower.contains("luong") && parseYearMonth(normalizedLower).isPresent();
+    if (normalizedLower.contains("luong") && parseYearMonth(normalizedLower).isPresent()) return true;
+    return containsAny(
+        normalizedLower,
+        "ngay cong",
+        "thoi gian lam viec",
+        "work time",
+        "hop dong",
+        "contract",
+        "qua trinh cong tac",
+        "work history",
+        "cong tac",
+        "lich cong tac",
+        "trip",
+        "phu cap",
+        "allowance",
+        "khoan tru",
+        "deduction",
+        "khen thuong",
+        "reward",
+        "nhan vien",
+        "employee"
+    );
   }
 
   private static boolean shouldFallback(String answer) {
     if (answer == null) return true;
     return answer.equals("AI_DISABLED")
-        || answer.startsWith("AI lỗi HTTP")
+        || answer.startsWith("AI lá»—i HTTP")
         || answer.startsWith("AI loi HTTP")
-        || answer.startsWith("AI lỗi:")
+        || answer.startsWith("AI lá»—i:")
         || answer.startsWith("AI loi:");
   }
 
@@ -171,7 +245,7 @@ public class ChatService {
     boolean selfOnly = isSelfOnly(role);
 
     Integer explicitEmployee = parseEmployeeId(raw).orElse(null);
-    Integer namedEmployee = (!selfOnly && explicitEmployee == null) ? resolveEmployeeIdByName(q, userId, ownerNhanVienId, role).orElse(null) : null;
+    Integer namedEmployee = explicitEmployee == null ? resolveEmployeeIdByName(q, userId, ownerNhanVienId, role).orElse(null) : null;
     Integer memoryEmployee = null;
 
     TimeQuery explicitTime = parseTimeQuery(raw);
@@ -363,7 +437,7 @@ public class ChatService {
   private static String normalize(String s) {
     String t = s == null ? "" : s.toLowerCase();
     t = Normalizer.normalize(t, Normalizer.Form.NFD).replaceAll("\\p{M}+", "");
-    t = t.replace('đ', 'd');
+    t = t.replace('\u0111', 'd');
     return t;
   }
 
@@ -634,3 +708,4 @@ public class ChatService {
     }
   }
 }
+

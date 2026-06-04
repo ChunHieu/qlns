@@ -11,10 +11,12 @@ com\qlns\hrmservice\worktime\WorkTimeController$WorkTimeDto.class
 com\qlns\hrmservice\nationality\NationalityController$NationalityDto.class
 com\qlns\hrmservice\workhistory\WorkHistoryController$UpsertWorkHistoryRequest.class
 com\qlns\hrmservice\department\DepartmentController$UpsertDepartmentRequest.class
+com\qlns\hrmservice\leaverequest\LeaveRequestController$ReviewLeaveRequest.class
 com\qlns\hrmservice\web\ApiExceptionHandler.class
 com\qlns\hrmservice\workhistory\WorkHistoryController.class
 com\qlns\hrmservice\specialty\SpecialtyController$UpsertSpecialtyRequest.class
 com\qlns\hrmservice\reports\ReportsController$ReportsOverviewDto.class
+com\qlns\hrmservice\worktime\WorkTimeAdjustmentEntity.class
 com\qlns\hrmservice\department\DepartmentEntity.class
 com\qlns\hrmservice\ethnicity\EthnicityController$EthnicityDto.class
 com\qlns\hrmservice\specialty\SpecialtyRepository.class
@@ -35,6 +37,7 @@ com\qlns\hrmservice\specialty\SpecialtyController$SpecialtyDto.class
 com\qlns\hrmservice\web\MeController.class
 com\qlns\hrmservice\payroll\PayrollController$PayrollItemType.class
 com\qlns\hrmservice\contract\ContractRepository.class
+com\qlns\hrmservice\leaverequest\LeaveRequestController.class
 com\qlns\hrmservice\ethnicity\EthnicityRepository.class
 com\qlns\hrmservice\nationality\NationalityController.class
 com\qlns\hrmservice\reward\RewardEntity.class
@@ -44,6 +47,7 @@ com\qlns\hrmservice\lookup\LookupController.class
 com\qlns\hrmservice\security\SecurityConfig.class
 com\qlns\hrmservice\employee\EmployeeController$EmployeeDegreeDto.class
 com\qlns\hrmservice\employee\EmployeeController$UpsertEmployeeDegreeRequest.class
+com\qlns\hrmservice\payroll\PayrollRecalculationService.class
 com\qlns\hrmservice\web\ConflictException.class
 com\qlns\hrmservice\reward\RewardRepository.class
 com\qlns\hrmservice\degree\DegreeController$NextCodeDto.class
@@ -53,6 +57,7 @@ com\qlns\hrmservice\businesstrip\BusinessTripController$BusinessTripDto.class
 com\qlns\hrmservice\education\EducationLevelController$EducationLevelDto.class
 com\qlns\hrmservice\reward\RewardController$NextCodeDto.class
 com\qlns\hrmservice\payroll\PayrollItemEntity.class
+com\qlns\hrmservice\leaverequest\LeaveRequestEntity.class
 com\qlns\hrmservice\allowance\AllowanceEntity.class
 com\qlns\hrmservice\employee\EmployeeDegreeEntity.class
 com\qlns\hrmservice\specialty\SpecialtyController$NextCodeDto.class
@@ -67,9 +72,11 @@ com\qlns\hrmservice\deduction\DeductionEntity.class
 com\qlns\hrmservice\degree\DegreeController$UpsertDegreeRequest.class
 com\qlns\hrmservice\department\DepartmentController$NextCodeDto.class
 com\qlns\hrmservice\reports\ReportsController.class
+com\qlns\hrmservice\payroll\PayrollRecalculationService$RefreshedItem.class
 com\qlns\hrmservice\religion\ReligionRepository.class
 com\qlns\hrmservice\payroll\PayrollController$UpsertPayrollRequest.class
 com\qlns\hrmservice\worktime\WorkTimeController$UpsertWorkTimeRequest.class
+com\qlns\hrmservice\leaverequest\LeaveRequestController$RequestType.class
 com\qlns\hrmservice\employee\EmployeeDegreeRepository.class
 com\qlns\hrmservice\employee\EmployeeController$UpsertEmployeeRequest.class
 com\qlns\hrmservice\position\PositionEntity.class
@@ -80,8 +87,10 @@ com\qlns\hrmservice\businesstrip\BusinessTripController$UpsertBusinessTripReques
 com\qlns\hrmservice\position\PositionController$UpsertPositionRequest.class
 com\qlns\hrmservice\deduction\DeductionController$UpsertDeductionRequest.class
 com\qlns\hrmservice\web\NotFoundException.class
+com\qlns\hrmservice\worktime\WorkTimeAdjustmentRepository.class
 com\qlns\hrmservice\nationality\NationalityController$UpsertNationalityRequest.class
 com\qlns\hrmservice\ethnicity\EthnicityController$UpsertEthnicityRequest.class
+com\qlns\hrmservice\leaverequest\LeaveRequestController$CreateLeaveRequest.class
 com\qlns\hrmservice\worktime\WorkTimeRepository.class
 com\qlns\hrmservice\department\DepartmentRepository.class
 com\qlns\hrmservice\nationality\NationalityEntity.class
@@ -100,12 +109,16 @@ com\qlns\hrmservice\specialty\SpecialtyEntity.class
 com\qlns\hrmservice\employee\EmployeeController$EmployeeDto.class
 com\qlns\hrmservice\reward\RewardController$UpsertRewardRequest.class
 com\qlns\hrmservice\payroll\PayrollController$EffectivePositionDto.class
+com\qlns\hrmservice\worktime\WorkTimeAdjustmentService.class
 com\qlns\hrmservice\allowance\AllowanceController$UpsertAllowanceRequest.class
 com\qlns\hrmservice\education\EducationLevelController$NextCodeDto.class
 com\qlns\hrmservice\ethnicity\EthnicityController.class
+com\qlns\hrmservice\leaverequest\LeaveRequestController$Status.class
+com\qlns\hrmservice\leaverequest\LeaveRequestController$LeaveRequestDto.class
 com\qlns\hrmservice\nationality\NationalityRepository.class
 com\qlns\hrmservice\payroll\PayrollController$LookupValue.class
 com\qlns\hrmservice\education\EducationLevelController$UpsertEducationLevelRequest.class
+com\qlns\hrmservice\leaverequest\LeaveRequestRepository.class
 com\qlns\hrmservice\contract\ContractController.class
 com\qlns\hrmservice\employee\EmployeeController.class
 com\qlns\hrmservice\religion\ReligionController.class

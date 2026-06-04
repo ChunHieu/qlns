@@ -19,8 +19,17 @@ public class WorkTimeEntity {
   @Column(name = "NhanVienID", nullable = false)
   private Integer nhanVienId;
 
-  @Column(name = "SoNgayCong", nullable = false)
-  private Integer soNgayCong;
+  @Column(name = "SoNgayCongGoc", nullable = false)
+  private Double soNgayCongGoc;
+
+  @Column(name = "TongNgayNghiDaDuyet", nullable = false)
+  private Double tongNgayNghiDaDuyet;
+
+  @Column(name = "TongNgayTangCaDaDuyet", nullable = false)
+  private Double tongNgayTangCaDaDuyet;
+
+  @Column(name = "SoNgayCongTinhLuong", nullable = false)
+  private Double soNgayCongTinhLuong;
 
   @Column(name = "ThangNam", length = 50)
   private String thangNam;
@@ -40,12 +49,36 @@ public class WorkTimeEntity {
     this.nhanVienId = nhanVienId;
   }
 
-  public Integer getSoNgayCong() {
-    return soNgayCong;
+  public Double getSoNgayCongGoc() {
+    return soNgayCongGoc;
   }
 
-  public void setSoNgayCong(Integer soNgayCong) {
-    this.soNgayCong = soNgayCong;
+  public void setSoNgayCongGoc(Double soNgayCongGoc) {
+    this.soNgayCongGoc = soNgayCongGoc;
+  }
+
+  public Double getTongNgayNghiDaDuyet() {
+    return tongNgayNghiDaDuyet;
+  }
+
+  public void setTongNgayNghiDaDuyet(Double tongNgayNghiDaDuyet) {
+    this.tongNgayNghiDaDuyet = tongNgayNghiDaDuyet;
+  }
+
+  public Double getSoNgayCongTinhLuong() {
+    return soNgayCongTinhLuong;
+  }
+
+  public void setSoNgayCongTinhLuong(Double soNgayCongTinhLuong) {
+    this.soNgayCongTinhLuong = soNgayCongTinhLuong;
+  }
+
+  public Double getTongNgayTangCaDaDuyet() {
+    return tongNgayTangCaDaDuyet;
+  }
+
+  public void setTongNgayTangCaDaDuyet(Double tongNgayTangCaDaDuyet) {
+    this.tongNgayTangCaDaDuyet = tongNgayTangCaDaDuyet;
   }
 
   public String getThangNam() {
@@ -64,4 +97,3 @@ public class WorkTimeEntity {
     this.thang = thang;
   }
 }
-

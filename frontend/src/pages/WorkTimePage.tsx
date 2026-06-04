@@ -1,19 +1,19 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import type { WorkTime, UpsertWorkTime } from '../lib/workTimeApi'
-import { createWorkTime, deleteWorkTime, listWorkTime, updateWorkTime } from '../lib/workTimeApi'
+import { createWorkTime, deleteWorkTime, listWorkTime, recalculateWorkTime, updateWorkTime } from '../lib/workTimeApi'
 import { getLookup, type LookupItem } from '../lib/lookupsApi'
 import { useToast } from '../components/toast'
 import { Combobox } from '../components/Combobox'
 
-const emptyForm: UpsertWorkTime = { nhanVienId: 0, soNgayCong: 0, thangNam: '' }
+const emptyForm: UpsertWorkTime = { nhanVienId: 0, soNgayCongGoc: 0, thangNam: '' }
 
 function parseWorkDays(v: string) {
   if (v.trim() === '') return 0
   const n = Number(v)
   if (!Number.isFinite(n)) return 0
   if (n < 0) return 0
-  if (n > 26) return 26
+  if (n > 31) return 31
   return n
 }
 
@@ -51,6 +51,22 @@ export function WorkTimePage() {
     }
   }, [employeeId, page, size, toast])
 
+  const reloadAndRecalculate = useCallback(async () => {
+    setLoading(true)
+    try {
+      const emp = employeeId.trim() ? Number(employeeId.trim()) : undefined
+      await recalculateWorkTime({ employeeId: Number.isFinite(emp as any) ? emp : undefined })
+      const res = await listWorkTime({ employeeId: Number.isFinite(emp as any) ? emp : undefined, page, size })
+      setData({ content: res.content, totalPages: res.totalPages, totalElements: res.totalElements })
+      toast.success('Đã tải lại', 'Đã cập nhật công và bảng lương theo dữ liệu hiện tại.')
+    } catch (e: any) {
+      const msg = String(e?.response?.data?.message ?? e?.message ?? 'Không tải lại được dữ liệu')
+      toast.error('Tải lại thất bại', msg)
+    } finally {
+      setLoading(false)
+    }
+  }, [employeeId, page, size, toast])
+
   useEffect(() => {
     void load()
   }, [load])
@@ -77,7 +93,7 @@ export function WorkTimePage() {
 
   function startEdit(w: WorkTime) {
     setEditing(w)
-    setForm({ nhanVienId: w.nhanVienId, soNgayCong: w.soNgayCong, thangNam: w.thangNam || '' })
+    setForm({ nhanVienId: w.nhanVienId, soNgayCongGoc: w.soNgayCongGoc, thangNam: w.thangNam || '' })
     setOpen(true)
   }
 
@@ -102,14 +118,14 @@ export function WorkTimePage() {
   }
 
   async function onDelete(id: number) {
-    if (!confirm('Xoá dòng thời gian làm việc này?')) return
+    if (!confirm('Xóa dòng thời gian làm việc này?')) return
     try {
       await deleteWorkTime(id)
-      toast.success('Đã xoá', 'Dòng thời gian làm việc đã được xoá.')
+      toast.success('Đã xóa', 'Dòng thời gian làm việc đã được xóa.')
       await load()
     } catch (e: any) {
-      const msg = String(e?.response?.data?.message ?? e?.message ?? 'Xoá thất bại')
-      toast.error('Xoá thất bại', msg)
+      const msg = String(e?.response?.data?.message ?? e?.message ?? 'Xóa thất bại')
+      toast.error('Xóa thất bại', msg)
     }
   }
 
@@ -119,18 +135,14 @@ export function WorkTimePage() {
         <div>
           <div style={{ fontSize: 26, fontWeight: 900, lineHeight: 1.2 }}>Thời gian làm việc</div>
           <div className="muted" style={{ marginTop: 6 }}>
-            Quản lý số ngày công theo nhân viên.
+            Quản lý công gốc, ngày nghỉ đã duyệt, ngày tăng ca đã duyệt và công thường theo nhân viên.
           </div>
         </div>
         <div className="row" style={{ gap: 10 }}>
-          <button
-            className="btn"
-            onClick={() => navigate('/hrm/employees')}
-            title="Quay lại danh sách nhân viên"
-          >
+          <button className="btn" onClick={() => navigate('/hrm/employees')} title="Quay lại danh sách nhân viên">
             ← Quay lại danh sách nhân viên
           </button>
-          <button className="btn" onClick={load} disabled={loading}>
+          <button className="btn" onClick={reloadAndRecalculate} disabled={loading}>
             {loading ? 'Đang tải...' : 'Tải lại'}
           </button>
           <button className="btn btnPrimary" onClick={startCreate}>
@@ -175,7 +187,10 @@ export function WorkTimePage() {
               <tr>
                 <th>ID</th>
                 <th>Nhân viên</th>
-                <th>Số ngày công</th>
+                <th>Công gốc</th>
+                <th>Nghỉ đã duyệt</th>
+                <th>Tăng ca đã duyệt</th>
+                <th>Công thường</th>
                 <th>Tháng/Năm</th>
                 <th style={{ width: 220 }}>Thao tác</th>
               </tr>
@@ -183,7 +198,7 @@ export function WorkTimePage() {
             <tbody>
               {data.content.length === 0 ? (
                 <tr>
-                  <td colSpan={4} className="muted">
+                  <td colSpan={8} className="muted">
                     Không có dữ liệu
                   </td>
                 </tr>
@@ -225,7 +240,10 @@ export function WorkTimePage() {
                         </span>
                       )}
                     </td>
-                    <td style={{ fontWeight: 900 }}>{w.soNgayCong}</td>
+                    <td>{w.soNgayCongGoc}</td>
+                    <td>{w.tongNgayNghiDaDuyet}</td>
+                    <td>{w.tongNgayTangCaDaDuyet}</td>
+                    <td style={{ fontWeight: 900 }}>{w.soNgayCongTinhLuong}</td>
                     <td>{w.thangNam || 'Chưa rõ'}</td>
                     <td>
                       <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
@@ -233,7 +251,7 @@ export function WorkTimePage() {
                           Sửa
                         </button>
                         <button className="btn" onClick={() => onDelete(w.id)}>
-                          Xoá
+                          Xóa
                         </button>
                       </div>
                     </td>
@@ -276,15 +294,16 @@ export function WorkTimePage() {
                 </div>
                 <div className="stack8" style={{ flex: '1 1 150px' }}>
                   <label className="muted" style={{ fontSize: 13 }}>
-                    Số ngày công
+                    Công gốc
                   </label>
                   <input
                     className="input"
                     type="number"
                     min={0}
-                    max={26}
-                    value={form.soNgayCong}
-                    onChange={(e) => setForm((s) => ({ ...s, soNgayCong: parseWorkDays(e.target.value) }))}
+                    max={31}
+                    step="0.5"
+                    value={form.soNgayCongGoc}
+                    onChange={(e) => setForm((s) => ({ ...s, soNgayCongGoc: parseWorkDays(e.target.value) }))}
                   />
                 </div>
                 <div className="stack8" style={{ flex: '1 1 150px' }}>
@@ -294,14 +313,18 @@ export function WorkTimePage() {
                   <input
                     className="input"
                     type="month"
-                    value={form.thangNam ? (() => {
-                      const parts = form.thangNam.split('/')
-                      if (parts.length === 2) {
-                        const [m, y] = parts
-                        return `${y}-${m.padStart(2, '0')}`
-                      }
-                      return form.thangNam
-                    })() : ''}
+                    value={
+                      form.thangNam
+                        ? (() => {
+                            const parts = form.thangNam.split('/')
+                            if (parts.length === 2) {
+                              const [m, y] = parts
+                              return `${y}-${m.padStart(2, '0')}`
+                            }
+                            return form.thangNam
+                          })()
+                        : ''
+                    }
                     onChange={(e) => {
                       const val = e.target.value
                       if (val) {
@@ -321,4 +344,3 @@ export function WorkTimePage() {
     </div>
   )
 }
-

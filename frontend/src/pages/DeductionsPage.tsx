@@ -81,14 +81,14 @@ export function DeductionsPage() {
   }
 
   async function onDelete(id: number) {
-    if (!confirm('Xoá khoản trừ này?')) return
+    if (!confirm('Xóa khoản trừ này?')) return
     try {
       await deleteDeduction(id)
-      toast.success('Đã xoá', 'Khoản trừ đã được xoá.')
+      toast.success('Đã xóa', 'Khoản trừ đã được xóa.')
       await load()
     } catch (e: any) {
-      const msg = String(e?.response?.data?.message ?? e?.message ?? 'Xoá thất bại')
-      toast.error('Xoá thất bại', msg)
+      const msg = String(e?.response?.data?.message ?? e?.message ?? 'Xóa thất bại')
+      toast.error('Xóa thất bại', msg)
     }
   }
 
@@ -170,7 +170,7 @@ export function DeductionsPage() {
                           Sửa
                         </button>
                         <button className="btn" onClick={() => onDelete(d.id)}>
-                          Xoá
+                          Xóa
                         </button>
                       </div>
                     </td>

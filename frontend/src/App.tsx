@@ -11,7 +11,9 @@ import { PositionsPage } from './pages/PositionsPage.tsx'
 import { ContractsPage } from './pages/ContractsPage.tsx'
 import { PayrollPage } from './pages/PayrollPage.tsx'
 import { BusinessTripsPage } from './pages/BusinessTripsPage.tsx'
+import { LeaveRequestsPage } from './pages/LeaveRequestsPage.tsx'
 import { MeProfilePage } from './pages/MeProfilePage.tsx'
+import { MeLeaveRequestsPage } from './pages/MeLeaveRequestsPage.tsx'
 import { MePayrollPage } from './pages/MePayrollPage.tsx'
 import { MeBusinessTripsPage } from './pages/MeBusinessTripsPage.tsx'
 import { MeAccountPage } from './pages/MeAccountPage.tsx'
@@ -185,6 +187,14 @@ export default function App() {
           }
         />
         <Route
+          path="hrm/leave-requests"
+          element={
+            <RequireRole allow={['ADMIN', 'MANAGER']}>
+              <LeaveRequestsPage />
+            </RequireRole>
+          }
+        />
+        <Route
           path="hrm/work-history"
           element={
             <RequireRole allow={['ADMIN', 'MANAGER']}>
@@ -232,6 +242,14 @@ export default function App() {
           element={
             <RequireRole allow={['USER']}>
               <MeBusinessTripsPage />
+            </RequireRole>
+          }
+        />
+        <Route
+          path="me/leave-requests"
+          element={
+            <RequireRole allow={['USER']}>
+              <MeLeaveRequestsPage />
             </RequireRole>
           }
         />

@@ -154,5 +154,16 @@ public class CodeGenerator {
     int next = (max == null ? 0 : max) + 1;
     return String.format("MKTR%04d", next);
   }
+
+  @Transactional(readOnly = true)
+  public String nextDonNghiCode() {
+    Integer max = jdbc.queryForObject(
+        "select max(cast(substring(MaDon, 4) as unsigned)) " +
+            "from donnghiphep where MaDon like 'MDN%'",
+        Integer.class
+    );
+    int next = (max == null ? 0 : max) + 1;
+    return String.format("MDN%04d", next);
+  }
 }
 

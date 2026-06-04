@@ -10,6 +10,8 @@ public interface PayrollRepository extends JpaRepository<PayrollEntity, Integer>
   long countByChucVuId(Integer chucVuId);
   boolean existsByNhanVienIdAndThoiGianLamViecId(Integer nhanVienId, Integer thoiGianLamViecId);
   boolean existsByNhanVienIdAndThoiGianLamViecIdAndIdNot(Integer nhanVienId, Integer thoiGianLamViecId, Integer id);
+  java.util.List<PayrollEntity> findByThoiGianLamViecId(Integer thoiGianLamViecId);
+  java.util.List<PayrollEntity> findByNhanVienIdOrderByIdDesc(Integer nhanVienId);
 
   @Query(
       "select p from PayrollEntity p " +

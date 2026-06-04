@@ -66,6 +66,10 @@ export async function listPayroll(params: {
   return res.data
 }
 
+export async function recalculatePayroll(params: { employeeId?: number } = {}): Promise<void> {
+  await api.post('/hrm/payroll/recalculate', null, { params })
+}
+
 export async function createPayroll(payload: UpsertPayroll): Promise<Payroll> {
   const res = await api.post<Payroll>('/hrm/payroll', payload)
   return res.data

@@ -134,6 +134,9 @@ export function AppLayout() {
               >
                 Quá trình công tác
               </NavLink>
+              <NavLink className={({ isActive }) => `navItem navItemSmall ${isActive ? 'active' : ''}`} to="/hrm/leave-requests">
+                Đơn nghỉ phép / tăng ca
+              </NavLink>
               <NavLink className={({ isActive }) => `navItem navItemSmall ${isActive ? 'active' : ''}`} to="/reports">
                 Thống kê
               </NavLink>
@@ -154,6 +157,9 @@ export function AppLayout() {
                 to="/me/business-trips"
               >
                 Lịch công tác
+              </NavLink>
+              <NavLink className={({ isActive }) => `navItem navItemSmall ${isActive ? 'active' : ''}`} to="/me/leave-requests">
+                Đơn nghỉ phép / tăng ca
               </NavLink>
               <NavLink className={({ isActive }) => `navItem navItemSmall ${isActive ? 'active' : ''}`} to="/me/account">
                 Tài khoản

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { Payroll, PayrollItemType, UpsertPayroll } from '../lib/payrollApi'
-import { createPayroll, deletePayroll, getEffectivePosition, listPayroll, updatePayroll } from '../lib/payrollApi'
+import { createPayroll, deletePayroll, getEffectivePosition, listPayroll, recalculatePayroll, updatePayroll } from '../lib/payrollApi'
 import { useToast } from '../components/toast'
 import { getLookup, type LookupItem } from '../lib/lookupsApi'
 import { Combobox } from '../components/Combobox'
@@ -18,9 +18,9 @@ const emptyForm: UpsertPayroll = {
 type DraftSelections = Record<PayrollItemType, number | null>
 
 const itemTypeLabels: Record<PayrollItemType, string> = {
-  PHU_CAP: 'Phu cap',
-  KHEN_THUONG: 'Khen thuong',
-  KHOAN_TRU: 'Khoan tru',
+  PHU_CAP: 'Phụ cấp',
+  KHEN_THUONG: 'Khen thưởng',
+  KHOAN_TRU: 'Khoản trừ',
 }
 
 function nowLocalDateTimeInputValue() {
@@ -81,6 +81,10 @@ export function PayrollPage() {
     const prefix = `NV ${form.nhanVienId} -`
     return lookups.thoigianlamviec.filter((x) => x.name.startsWith(prefix))
   }, [form.nhanVienId, lookups.thoigianlamviec])
+  const selectedWorkTimeOption = useMemo(
+    () => workTimeOptions.find((item) => item.id === form.thoiGianLamViecId) ?? null,
+    [workTimeOptions, form.thoiGianLamViecId],
+  )
 
   const itemLookupMap = useMemo(
     () => ({
@@ -104,9 +108,32 @@ export function PayrollPage() {
       })
       setData({ content: res.content, totalPages: res.totalPages, totalElements: res.totalElements })
     } catch (e: any) {
-      const msg = String(e?.response?.data?.message ?? e?.message ?? 'Khong tai duoc danh sach')
+      const msg = String(e?.response?.data?.message ?? e?.message ?? 'Không tải được danh sách')
       setError(msg)
-      toast.error('Tai danh sach that bai', msg)
+      toast.error('Tải danh sách thất bại', msg)
+    } finally {
+      setLoading(false)
+    }
+  }, [keyword, employeeId, page, size, toast])
+
+  const reloadAndRecalculate = useCallback(async () => {
+    setLoading(true)
+    setError(null)
+    try {
+      const emp = employeeId.trim() ? Number(employeeId.trim()) : undefined
+      await recalculatePayroll({ employeeId: Number.isFinite(emp as any) ? emp : undefined })
+      const res = await listPayroll({
+        keyword: keyword.trim() || undefined,
+        employeeId: Number.isFinite(emp as any) ? emp : undefined,
+        page,
+        size,
+      })
+      setData({ content: res.content, totalPages: res.totalPages, totalElements: res.totalElements })
+      toast.success('Đã tải lại', 'Bảng lương đã được cập nhật theo dữ liệu hiện tại.')
+    } catch (e: any) {
+      const msg = String(e?.response?.data?.message ?? e?.message ?? 'Không tải được danh sách')
+      setError(msg)
+      toast.error('Tải lại thất bại', msg)
     } finally {
       setLoading(false)
     }
@@ -129,8 +156,8 @@ export function PayrollPage() {
         ])
         setLookups({ nhanvien, chucvu, thoigianlamviec, phucap, khenthuong, khoantru })
       } catch (e: any) {
-        const msg = String(e?.response?.data?.message ?? e?.message ?? 'Khong tai duoc du lieu chon')
-        toast.error('Tai du lieu chon that bai', msg)
+        const msg = String(e?.response?.data?.message ?? e?.message ?? 'Không tải được dữ liệu chọn')
+        toast.error('Tải dữ liệu chọn thất bại', msg)
       }
     })()
   }, [toast])
@@ -188,21 +215,21 @@ export function PayrollPage() {
 
   function handleExport() {
     if (data.content.length === 0) {
-      toast.info('Thong bao', 'Khong co du lieu de xuat.')
+      toast.info('Thông báo', 'Không có dữ liệu để xuất.')
       return
     }
     const exportData = data.content.map((p) => ({
       ID: p.id,
-      'Nhan vien': employeeNameById.get(p.nhanVienId) || `ID: ${p.nhanVienId}`,
-      'Tong thu nhap': p.tongThuNhap,
-      'Ngay thanh toan': p.ngayThanhToan,
-      'Phuong thuc': p.phuongThucThanhToan,
-      'Phu cap': p.tenPhuCapId || '',
-      'Khen thuong': p.lyDoKhenThuongId || '',
-      'Khoan tru': p.tenKhoanTruId || '',
+      'Nhân viên': employeeNameById.get(p.nhanVienId) || `ID: ${p.nhanVienId}`,
+      'Tổng thu nhập': p.tongThuNhap,
+      'Ngày thanh toán': p.ngayThanhToan,
+      'Phương thức': p.phuongThucThanhToan,
+      'Phụ cấp': p.tenPhuCapId || '',
+      'Khen thưởng': p.lyDoKhenThuongId || '',
+      'Khoản trừ': p.tenKhoanTruId || '',
     }))
     exportToExcel(exportData, `Bang_Luong_HRM_${new Date().getTime()}`, 'BangLuong')
-    toast.success('Thanh cong', 'File Excel da duoc tai xuong.')
+    toast.success('Thành công', 'File Excel đã được tải xuống.')
   }
 
   function addItem(type: PayrollItemType) {
@@ -210,7 +237,7 @@ export function PayrollPage() {
     if (!refId) return
     const exists = form.items.some((item) => item.loai === type && item.refId === refId)
     if (exists) {
-      toast.info('Thong bao', `${itemTypeLabels[type]} da duoc chon.`)
+      toast.info('Thông báo', `${itemTypeLabels[type]} đã được chọn.`)
       return
     }
     setForm((s) => ({
@@ -233,33 +260,33 @@ export function PayrollPage() {
     try {
       if (editing) {
         await updatePayroll(editing.id, form)
-        toast.success('Cap nhat thanh cong', 'Bang luong da duoc cap nhat.')
+        toast.success('Cập nhật thành công', 'Bảng lương đã được cập nhật.')
       } else {
         await createPayroll(form)
-        toast.success('Them thanh cong', 'Bang luong moi da duoc tao.')
+        toast.success('Thêm thành công', 'Bảng lương mới đã được tạo.')
       }
       setOpen(false)
       await load()
     } catch (e: any) {
-      const msg = String(e?.response?.data?.message ?? e?.message ?? 'Luu that bai')
+      const msg = String(e?.response?.data?.message ?? e?.message ?? 'Lưu thất bại')
       setError(msg)
-      toast.error('Luu that bai', msg)
+      toast.error('Lưu thất bại', msg)
     } finally {
       setSaving(false)
     }
   }
 
   async function onDelete(id: number) {
-    if (!confirm('Xoa dong luong nay?')) return
+    if (!confirm('Xóa dòng lương này?')) return
     setError(null)
     try {
       await deletePayroll(id)
-      toast.success('Da xoa', 'Dong luong da duoc xoa.')
+      toast.success('Đã xóa', 'Dòng lương đã được xóa.')
       await load()
     } catch (e: any) {
-      const msg = String(e?.response?.data?.message ?? e?.message ?? 'Xoa that bai')
+      const msg = String(e?.response?.data?.message ?? e?.message ?? 'Xóa thất bại')
       setError(msg)
-      toast.error('Xoa that bai', msg)
+      toast.error('Xóa thất bại', msg)
     }
   }
 
@@ -289,20 +316,20 @@ export function PayrollPage() {
     <div className="stack16">
       <div className="row spaceBetween">
         <div>
-          <div style={{ fontSize: 26, fontWeight: 900, lineHeight: 1.2 }}>Luong</div>
+          <div style={{ fontSize: 26, fontWeight: 900, lineHeight: 1.2 }}>Lương</div>
           <div className="muted" style={{ marginTop: 6 }}>
-            Quan ly bang luong theo tung ky cong va danh sach khoan muc.
+            Quản lý bảng lương theo từng kỳ công và danh sách khoản mục.
           </div>
         </div>
         <div className="row" style={{ gap: 10 }}>
-          <button className="btn" onClick={handleExport} title="Xuat du lieu hien tai ra Excel">
-            Xuat Excel
+          <button className="btn" onClick={handleExport} title="Xuất dữ liệu hiện tại ra Excel">
+            Xuất Excel
           </button>
-          <button className="btn" onClick={load} disabled={loading}>
-            {loading ? 'Dang tai...' : 'Tai lai'}
+          <button className="btn" onClick={reloadAndRecalculate} disabled={loading}>
+            {loading ? 'Đang tải...' : 'Tải lại'}
           </button>
           <button className="btn btnPrimary" onClick={startCreate}>
-            Them bang luong
+            Thêm bảng lương
           </button>
         </div>
       </div>
@@ -317,7 +344,7 @@ export function PayrollPage() {
                 setKeyword(e.target.value)
                 setPage(0)
               }}
-              placeholder="Tim theo phuong thuc / phu cap / khen thuong / khoan tru..."
+              placeholder="Tìm theo phương thức / phụ cấp / khen thưởng / khoản trừ..."
               style={{ maxWidth: 520 }}
             />
             <div style={{ width: 260 }}>
@@ -328,15 +355,15 @@ export function PayrollPage() {
                   setEmployeeId(v ? String(v) : '')
                   setPage(0)
                 }}
-                placeholder="Loc theo nhan vien..."
-                emptyText="Khong tim thay nhan vien"
+                placeholder="Lọc theo nhân viên..."
+                emptyText="Không tìm thấy nhân viên"
               />
             </div>
-            <span className="pill">Tong: {data.totalElements}</span>
+            <span className="pill">Tổng: {data.totalElements}</span>
           </div>
           <div className="row">
             <button className="btn" disabled={!canPrev || loading} onClick={() => setPage((p) => Math.max(0, p - 1))}>
-              Truoc
+              Trước
             </button>
             <div className="muted" style={{ fontSize: 13 }}>
               Trang {page + 1}/{Math.max(data.totalPages, 1)}
@@ -359,20 +386,20 @@ export function PayrollPage() {
               <tr>
                 <th>ID</th>
                 <th>NV</th>
-                <th>Phu cap</th>
-                <th>Khen thuong</th>
-                <th>Khoan tru</th>
-                <th>Tong thu nhap</th>
-                <th>Ngay thanh toan</th>
-                <th>Phuong thuc</th>
-                <th style={{ width: 220 }}>Thao tac</th>
+                <th>Phụ cấp</th>
+                <th>Khen thưởng</th>
+                <th>Khoản trừ</th>
+                <th>Tổng thu nhập</th>
+                <th>Ngày thanh toán</th>
+                <th>Phương thức</th>
+                <th style={{ width: 220 }}>Thao tác</th>
               </tr>
             </thead>
             <tbody>
               {data.content.length === 0 ? (
                 <tr>
                   <td colSpan={9} className="muted">
-                    Khong co du lieu
+                    Không có dữ liệu
                   </td>
                 </tr>
               ) : (
@@ -395,7 +422,7 @@ export function PayrollPage() {
                               setEmployeeId(String(p.nhanVienId))
                               setPage(0)
                             }}
-                            title={`Xem tat ca luong cua ${employeeNameById.get(p.nhanVienId)}`}
+                            title={`Xem tất cả lương của ${employeeNameById.get(p.nhanVienId)}`}
                           >
                             {employeeNameById.get(p.nhanVienId)}
                           </span>
@@ -422,10 +449,10 @@ export function PayrollPage() {
                     <td>
                       <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
                         <button className="btn" onClick={() => startEdit(p)}>
-                          Sua
+                          Sửa
                         </button>
                         <button className="btn" onClick={() => onDelete(p.id)}>
-                          Xoa
+                          Xóa
                         </button>
                       </div>
                     </td>
@@ -441,13 +468,13 @@ export function PayrollPage() {
         <div className="modalOverlay" onMouseDown={() => !saving && setOpen(false)}>
           <div className="card modalCard" onMouseDown={(e) => e.stopPropagation()}>
             <div className="row spaceBetween" style={{ marginBottom: 12, gap: 10, flexWrap: 'wrap' }}>
-              <div style={{ fontWeight: 900, fontSize: 18 }}>{editing ? 'Cap nhat bang luong' : 'Them bang luong'}</div>
+              <div style={{ fontWeight: 900, fontSize: 18 }}>{editing ? 'Cập nhật bảng lương' : 'Thêm bảng lương'}</div>
               <div className="row" style={{ gap: 10 }}>
                 <button className="btn" onClick={() => setOpen(false)} disabled={saving}>
-                  Dong
+                  Đóng
                 </button>
                 <button className="btn btnPrimary" onClick={onSave} disabled={saving}>
-                  {saving ? 'Dang luu...' : 'Luu'}
+                  {saving ? 'Đang lưu...' : 'Lưu'}
                 </button>
               </div>
             </div>
@@ -462,7 +489,7 @@ export function PayrollPage() {
               <div className="row" style={{ gap: 12, flexWrap: 'wrap' }}>
                 <div className="stack8" style={{ flex: '1 1 160px' }}>
                   <label className="muted" style={{ fontSize: 13 }}>
-                    NhanVienID
+                    Nhân viên
                   </label>
                   <Combobox
                     items={lookups.nhanvien}
@@ -475,31 +502,36 @@ export function PayrollPage() {
                         chucVuId: 0,
                       }))
                     }
-                    placeholder="Go ten nhan vien..."
-                    emptyText="Khong tim thay nhan vien"
+                    placeholder="Gõ tên nhân viên..."
+                    emptyText="Không tìm thấy nhân viên"
                   />
                 </div>
                 <div className="stack8" style={{ flex: '1 1 160px' }}>
                   <label className="muted" style={{ fontSize: 13 }}>
-                    ChucVuID
+                    Chức vụ
                   </label>
                   <input
                     className="input"
-                    value={effectivePositionName || (form.chucVuId ? `ID: ${form.chucVuId}` : 'Tu dong theo thoi gian lam viec')}
+                    value={effectivePositionName || (form.chucVuId ? `ID: ${form.chucVuId}` : 'Tự động theo thời gian làm việc')}
                     readOnly
                   />
                 </div>
                 <div className="stack8" style={{ flex: '1 1 180px' }}>
                   <label className="muted" style={{ fontSize: 13 }}>
-                    ThoiGianLamViecID
+                    Thời gian làm việc
                   </label>
                   <Combobox
                     items={workTimeOptions}
                     valueId={form.thoiGianLamViecId || null}
                     onChange={(v) => setForm((s) => ({ ...s, thoiGianLamViecId: v ?? 0 }))}
-                    placeholder="Go de tim so ngay cong..."
-                    emptyText={form.nhanVienId ? 'Khong tim thay du lieu' : 'Chon nhan vien truoc'}
+                    placeholder="Gõ để tìm số ngày công..."
+                    emptyText={form.nhanVienId ? 'Không tìm thấy dữ liệu' : 'Chọn nhân viên trước'}
                   />
+                  {selectedWorkTimeOption ? (
+                    <div className="muted" style={{ fontSize: 12 }}>
+                      {selectedWorkTimeOption.name}
+                    </div>
+                  ) : null}
                 </div>
               </div>
 
@@ -514,17 +546,17 @@ export function PayrollPage() {
                         items={type === 'PHU_CAP' ? lookups.phucap : type === 'KHEN_THUONG' ? lookups.khenthuong : lookups.khoantru}
                         valueId={draftSelections[type]}
                         onChange={(v) => setDraftSelections((s) => ({ ...s, [type]: v }))}
-                        placeholder={`Chon ${itemTypeLabels[type].toLowerCase()}...`}
-                        emptyText="Khong tim thay du lieu"
+                        placeholder={`Chọn ${itemTypeLabels[type].toLowerCase()}...`}
+                        emptyText="Không tìm thấy dữ liệu"
                       />
                     </div>
                     <button className="btn" type="button" onClick={() => addItem(type)}>
-                      Them muc
+                      Thêm mục
                     </button>
                   </div>
                   <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
                     {groupedPreview[type].length === 0 ? (
-                      <span className="muted">Chua co muc nao</span>
+                      <span className="muted">Chưa có mục nào</span>
                     ) : (
                       groupedPreview[type].map((item) => (
                         <div key={`${type}-${item.refId}`} className="pill" style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
@@ -547,7 +579,7 @@ export function PayrollPage() {
               <div className="row" style={{ gap: 12, flexWrap: 'wrap' }}>
                 <div className="stack8" style={{ flex: '1 1 260px' }}>
                   <label className="muted" style={{ fontSize: 13 }}>
-                    Ngay thanh toan
+                    Ngày thanh toán
                   </label>
                   <input
                     className="input"
@@ -558,7 +590,7 @@ export function PayrollPage() {
                 </div>
                 <div className="stack8" style={{ flex: '1 1 240px' }}>
                   <label className="muted" style={{ fontSize: 13 }}>
-                    Phuong thuc
+                    Phương thức
                   </label>
                   <input
                     className="input"
@@ -569,12 +601,12 @@ export function PayrollPage() {
               </div>
 
               <div className="card" style={{ padding: 12 }}>
-                <div style={{ fontWeight: 800, marginBottom: 8 }}>Tom tat khoan muc</div>
+                <div style={{ fontWeight: 800, marginBottom: 8 }}>Tóm tắt khoản mục</div>
                 <div className="row" style={{ gap: 12, flexWrap: 'wrap' }}>
-                  <span className="pill">Phu cap: {groupedPreview.PHU_CAP.length}</span>
-                  <span className="pill">Khen thuong: {groupedPreview.KHEN_THUONG.length}</span>
-                  <span className="pill">Khoan tru: {groupedPreview.KHOAN_TRU.length}</span>
-                  <span className="pill">Tong muc: {form.items.length}</span>
+                  <span className="pill">Phụ cấp: {groupedPreview.PHU_CAP.length}</span>
+                  <span className="pill">Khen thưởng: {groupedPreview.KHEN_THUONG.length}</span>
+                  <span className="pill">Khoản trừ: {groupedPreview.KHOAN_TRU.length}</span>
+                  <span className="pill">Tổng mục: {form.items.length}</span>
                 </div>
               </div>
             </div>

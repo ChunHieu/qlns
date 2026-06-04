@@ -48,7 +48,12 @@ public class LookupController {
     if (t.equals("thoigianlamviec")) {
       return new Sql(
           "select ID as id, " +
-              "concat('NV ', NhanVienID, ' - ', SoNgayCong, ' ngay cong (Thang ', coalesce(ThangNam, 'chua ro'), ')') as name " +
+              "concat(" +
+              "  'NV ', NhanVienID, " +
+              "  ' - ', SoNgayCongTinhLuong, ' cong thuong', " +
+              "  ' + ', TongNgayTangCaDaDuyet, ' tang ca', " +
+              "  ' (Thang ', coalesce(ThangNam, 'chua ro'), ')'" +
+              ") as name " +
               "from thoigianlamviec order by ID desc");
     }
     throw new IllegalArgumentException("Unsupported lookup type");

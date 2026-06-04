@@ -45,7 +45,7 @@ export function DashboardPage() {
   const [latestPayroll, setLatestPayroll] = useState<Payroll | null>(null)
   const [upcomingTrips, setUpcomingTrips] = useState<BusinessTrip[]>([])
   const [loading, setLoading] = useState(false)
-  const greetingName = employee?.tenNv || String(identityMe?.principal || (isUser ? 'Nhan vien' : 'Admin'))
+  const greetingName = employee?.tenNv || String(identityMe?.principal || (isUser ? 'Nhân viên' : 'Admin'))
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -73,8 +73,8 @@ export function DashboardPage() {
         }
       }
     } catch (e: any) {
-      const msg = String(e?.response?.data?.message ?? e?.message ?? 'Khong tai duoc du lieu dashboard')
-      toast.error('Tai du lieu that bai', msg)
+      const msg = String(e?.response?.data?.message ?? e?.message ?? 'Không tải được dữ liệu dashboard')
+      toast.error('Tải dữ liệu thất bại', msg)
     } finally {
       setLoading(false)
     }
@@ -90,11 +90,11 @@ export function DashboardPage() {
         <div className="dashHero">
           <div className="row spaceBetween">
             <div>
-              <h1 style={{ fontSize: 32, fontWeight: 900, marginBottom: 8 }}>Xin chao, {greetingName}!</h1>
-              <p className="muted" style={{ fontSize: 16 }}>Tong quan thong tin ca nhan va cong viec cua ban.</p>
+              <h1 style={{ fontSize: 32, fontWeight: 900, marginBottom: 8 }}>Xin chào, {greetingName}!</h1>
+              <p className="muted" style={{ fontSize: 16 }}>Tổng quan thông tin cá nhân và công việc của bạn.</p>
             </div>
             <button className="btn btnPrimary" onClick={load} disabled={loading} style={{ height: 48, padding: '0 24px', borderRadius: 12 }}>
-              {loading ? 'Dang cap nhat...' : 'Lam moi du lieu'}
+              {loading ? 'Đang cập nhật...' : 'Làm mới dữ liệu'}
             </button>
           </div>
         </div>
@@ -103,17 +103,17 @@ export function DashboardPage() {
           <div className="glowCard" role="button" tabIndex={0} onClick={() => navigate('/me/profile')} style={{ cursor: 'pointer' }}>
             <div className="statGlow" style={{ background: 'rgba(110,231,255,.1)', color: 'var(--primary)' }}><IconUsers /></div>
             <div className="statValueLarge">{employee?.maNv ?? '—'}</div>
-            <div className="statLabelSub">{employee?.tenNv ?? 'Thong tin ca nhan'}</div>
+            <div className="statLabelSub">{employee?.tenNv ?? 'Thông tin cá nhân'}</div>
           </div>
           <div className="glowCard" role="button" tabIndex={0} onClick={() => navigate('/me/payroll')} style={{ cursor: 'pointer' }}>
             <div className="statGlow" style={{ background: 'rgba(251,113,133,.1)', color: 'var(--danger)' }}><IconWallet /></div>
             <div className="statValueLarge">{Math.round((latestPayroll?.tongThuNhap ?? 0) / 1_000_000).toLocaleString('vi-VN')}</div>
-            <div className="statLabelSub">Thuc linh gan nhat (trieu)</div>
+            <div className="statLabelSub">Thực lĩnh gần nhất (triệu)</div>
           </div>
           <div className="glowCard" role="button" tabIndex={0} onClick={() => navigate('/me/business-trips')} style={{ cursor: 'pointer' }}>
             <div className="statGlow" style={{ background: 'rgba(34,197,94,.1)', color: 'var(--ok)' }}><IconBriefcase /></div>
             <div className="statValueLarge">{upcomingTrips.length}</div>
-            <div className="statLabelSub">Lich cong tac chua hoan thanh</div>
+            <div className="statLabelSub">Lịch công tác chưa hoàn thành</div>
           </div>
           <div className="glowCard" role="button" tabIndex={0} onClick={() => navigate('/me/account')} style={{ cursor: 'pointer' }}>
             <div className="statGlow" style={{ background: 'rgba(167,139,250,.1)', color: '#a78bfa' }}><IconFileText /></div>
@@ -126,8 +126,8 @@ export function DashboardPage() {
           <div className="card chartCard">
             <div className="chartHeader">
               <div>
-                <h2 style={{ fontSize: 18, fontWeight: 900 }}>Luong gan nhat</h2>
-                <p className="muted" style={{ fontSize: 12 }}>Thong tin ky luong moi nhat cua ban</p>
+                <h2 style={{ fontSize: 18, fontWeight: 900 }}>Lương gần nhất</h2>
+                <p className="muted" style={{ fontSize: 12 }}>Thông tin kỳ lương mới nhất của bạn</p>
               </div>
             </div>
             <div className="stack12">
@@ -138,7 +138,7 @@ export function DashboardPage() {
           </div>
           <div className="stack20">
             <div className="statusCard">
-              <h2 style={{ fontSize: 18, fontWeight: 900, marginBottom: 20 }}>Lich cong tac sap toi</h2>
+              <h2 style={{ fontSize: 18, fontWeight: 900, marginBottom: 20 }}>Lịch công tác sắp tới</h2>
               <div className="stack12">
                 {upcomingTrips.length === 0 ? (
                   <div className="muted" style={{ fontSize: 13 }}>Khong co lich cong tac chua hoan thanh.</div>
@@ -153,7 +153,7 @@ export function DashboardPage() {
               </div>
             </div>
             <div className="card" style={{ padding: 24, borderRadius: 20 }}>
-              <h2 style={{ fontSize: 16, fontWeight: 900, marginBottom: 16 }}>Thong tin tai khoan</h2>
+              <h2 style={{ fontSize: 16, fontWeight: 900, marginBottom: 16 }}>Thông tin tài khoản</h2>
               <div className="stack12">
                 <div className="row spaceBetween"><span className="muted">Username</span><strong>{account?.tenDangNhap ?? '—'}</strong></div>
                 <div className="row spaceBetween"><span className="muted">Ma quyen</span><strong>{account?.quyen ?? '—'}</strong></div>
@@ -186,31 +186,31 @@ export function DashboardPage() {
       <div className="dashHero">
         <div className="row spaceBetween">
           <div>
-            <h1 style={{ fontSize: 32, fontWeight: 900, marginBottom: 8 }}>Xin chao, {greetingName}!</h1>
+            <h1 style={{ fontSize: 32, fontWeight: 900, marginBottom: 8 }}>Xin chào, {greetingName}!</h1>
             <p className="muted" style={{ fontSize: 16 }}>
-              He thong dang van hanh. Hien co <span style={{ color: 'var(--primary)', fontWeight: 800 }}>{summary?.nhanVien ?? 0}</span> nhan su.
+              Hệ thống đang vận hành. Hiện có <span style={{ color: 'var(--primary)', fontWeight: 800 }}>{summary?.nhanVien ?? 0}</span> nhân sự.
             </p>
           </div>
           <button className="btn btnPrimary" onClick={load} disabled={loading} style={{ height: 48, padding: '0 24px', borderRadius: 12 }}>
-            {loading ? 'Dang cap nhat...' : 'Lam moi du lieu'}
+            {loading ? 'Đang cập nhật...' : 'Làm mới dữ liệu'}
           </button>
         </div>
       </div>
 
       <div className="statsGrid">
-        <div className="glowCard" role="button" tabIndex={0} onClick={() => navigate('/hrm/employees')} style={{ cursor: 'pointer' }}><div className="statGlow" style={{ background: 'rgba(110, 231, 255, 0.1)', color: 'var(--primary)' }}><IconUsers /></div><div className="statValueLarge">{summary?.nhanVien ?? 0}</div><div className="statLabelSub">Tong nhan su</div></div>
-        <div className="glowCard" role="button" tabIndex={0} onClick={() => navigate('/hrm/departments')} style={{ cursor: 'pointer' }}><div className="statGlow" style={{ background: 'rgba(167, 139, 250, 0.1)', color: '#a78bfa' }}><IconBriefcase /></div><div className="statValueLarge">{summary?.phongBan ?? 0}</div><div className="statLabelSub">Phong ban</div></div>
-        <div className="glowCard" role="button" tabIndex={0} onClick={() => navigate('/hrm/contracts')} style={{ cursor: 'pointer' }}><div className="statGlow" style={{ background: 'rgba(34, 197, 94, 0.1)', color: 'var(--ok)' }}><IconFileText /></div><div className="statValueLarge">{overview?.hopDongDangHieuLuc ?? 0}</div><div className="statLabelSub">Hop dong hieu luc</div></div>
-        <div className="glowCard" role="button" tabIndex={0} onClick={() => navigate('/hrm/payroll')} style={{ cursor: 'pointer' }}><div className="statGlow" style={{ background: 'rgba(251, 113, 133, 0.1)', color: 'var(--danger)' }}><IconWallet /></div><div className="statValueLarge">{Math.round((overview?.quyLuongThangNay ?? 0) / 1_000_000).toLocaleString('vi-VN')}</div><div className="statLabelSub">Quy luong thang nay (trieu)</div></div>
+        <div className="glowCard" role="button" tabIndex={0} onClick={() => navigate('/hrm/employees')} style={{ cursor: 'pointer' }}><div className="statGlow" style={{ background: 'rgba(110, 231, 255, 0.1)', color: 'var(--primary)' }}><IconUsers /></div><div className="statValueLarge">{summary?.nhanVien ?? 0}</div><div className="statLabelSub">Tổng nhân sự</div></div>
+        <div className="glowCard" role="button" tabIndex={0} onClick={() => navigate('/hrm/departments')} style={{ cursor: 'pointer' }}><div className="statGlow" style={{ background: 'rgba(167, 139, 250, 0.1)', color: '#a78bfa' }}><IconBriefcase /></div><div className="statValueLarge">{summary?.phongBan ?? 0}</div><div className="statLabelSub">Phòng ban</div></div>
+        <div className="glowCard" role="button" tabIndex={0} onClick={() => navigate('/hrm/contracts')} style={{ cursor: 'pointer' }}><div className="statGlow" style={{ background: 'rgba(34, 197, 94, 0.1)', color: 'var(--ok)' }}><IconFileText /></div><div className="statValueLarge">{overview?.hopDongDangHieuLuc ?? 0}</div><div className="statLabelSub">Hợp đồng hiệu lực</div></div>
+        <div className="glowCard" role="button" tabIndex={0} onClick={() => navigate('/hrm/payroll')} style={{ cursor: 'pointer' }}><div className="statGlow" style={{ background: 'rgba(251, 113, 133, 0.1)', color: 'var(--danger)' }}><IconWallet /></div><div className="statValueLarge">{Math.round((overview?.quyLuongThangNay ?? 0) / 1_000_000).toLocaleString('vi-VN')}</div><div className="statLabelSub">Quỹ lương tháng này (triệu)</div></div>
       </div>
 
       <div className="dashboardLayout">
         <div className="card chartCard">
-          <div className="chartHeader"><div><h2 style={{ fontSize: 18, fontWeight: 900 }}>Phan bo tai nguyen</h2><p className="muted" style={{ fontSize: 12 }}>Theo tong so ban ghi hien co</p></div><div className="pill" style={{ background: 'rgba(110, 231, 255, 0.05)' }}>Tong quan</div></div>
+          <div className="chartHeader"><div><h2 style={{ fontSize: 18, fontWeight: 900 }}>Phân bổ tài nguyên</h2><p className="muted" style={{ fontSize: 12 }}>Theo tổng số bản ghi hiện có</p></div><div className="pill" style={{ background: 'rgba(110, 231, 255, 0.05)' }}>Tổng quan</div></div>
           <div className="barChart">
             {resourceItems.map((item) => (
               <div key={item.label} className="barItem">
-                <div className="barLabelRow"><span>{item.label}</span><span style={{ color: item.color }}>{item.val} ban ghi</span></div>
+                <div className="barLabelRow"><span>{item.label}</span><span style={{ color: item.color }}>{item.val} bản ghi</span></div>
                 <div className="barTrack"><div className="barFill" style={{ width: `${Math.round((item.val / maxResource) * 100)}%`, background: item.color }} /></div>
               </div>
             ))}
@@ -220,15 +220,15 @@ export function DashboardPage() {
         <div className="stack20">
           {isAdmin ? (
             <div className="statusCard">
-              <h2 style={{ fontSize: 18, fontWeight: 900, marginBottom: 20 }}>Suc khoe he thong</h2>
+              <h2 style={{ fontSize: 18, fontWeight: 900, marginBottom: 20 }}>Sức khỏe hệ thống</h2>
               <div className="progressCircle">
                 <svg viewBox="0 0 140 140"><circle className="circleBg" cx="70" cy="70" r="65" /><circle className="circleVal" cx="70" cy="70" r="65" style={{ strokeDashoffset: 408 - (408 * healthScore) / 100 }} /></svg>
                 <div className="progressLabel"><div style={{ fontSize: 28, fontWeight: 900 }}>{healthScore}%</div><div className="muted" style={{ fontSize: 10, textTransform: 'uppercase' }}>{healthLabel}</div></div>
               </div>
               <div className="stack12" style={{ marginTop: 20 }}>
-                {services.length === 0 ? <div className="muted" style={{ fontSize: 13 }}>Dang kiem tra trang thai...</div> : services.map((s) => {
+                {services.length === 0 ? <div className="muted" style={{ fontSize: 13 }}>Đang kiểm tra trạng thái...</div> : services.map((s) => {
                   const ok = s.status === 'UP'
-                  return <div key={s.key} className="row spaceBetween"><span className="muted" style={{ fontSize: 13 }}>{s.label}</span><span className="row" style={{ gap: 6, color: ok ? 'var(--ok)' : 'var(--danger)', fontSize: 13, fontWeight: 700 }}><div className="statusIndicator" style={{ color: ok ? 'var(--ok)' : 'var(--danger)' }} />{ok ? 'Muot ma' : 'Gian doan'}</span></div>
+                  return <div key={s.key} className="row spaceBetween"><span className="muted" style={{ fontSize: 13 }}>{s.label}</span><span className="row" style={{ gap: 6, color: ok ? 'var(--ok)' : 'var(--danger)', fontSize: 13, fontWeight: 700 }}><div className="statusIndicator" style={{ color: ok ? 'var(--ok)' : 'var(--danger)' }} />{ok ? 'Mượt mà' : 'Gián đoạn'}</span></div>
                 })}
               </div>
             </div>
@@ -236,10 +236,10 @@ export function DashboardPage() {
           <div className="card" style={{ padding: 24, borderRadius: 20 }}>
             <h2 style={{ fontSize: 16, fontWeight: 900, marginBottom: 16 }}>Chi so hop dong</h2>
             <div className="stack12">
-              <div className="row spaceBetween"><span className="muted">Dang hieu luc</span><strong>{overview?.hopDongDangHieuLuc ?? 0}</strong></div>
-              <div className="row spaceBetween"><span className="muted">Sap het han (30 ngay)</span><strong>{overview?.hopDongSapHetHan30Ngay ?? 0}</strong></div>
-              <div className="row spaceBetween"><span className="muted">Da het han</span><strong>{overview?.hopDongHetHan ?? 0}</strong></div>
-              <div className="row spaceBetween"><span className="muted">Bang luong thang nay</span><strong>{overview?.banGhiLuongThangNay ?? 0}</strong></div>
+              <div className="row spaceBetween"><span className="muted">Đang hiệu lực</span><strong>{overview?.hopDongDangHieuLuc ?? 0}</strong></div>
+              <div className="row spaceBetween"><span className="muted">Sắp hết hạn (30 ngày)</span><strong>{overview?.hopDongSapHetHan30Ngay ?? 0}</strong></div>
+              <div className="row spaceBetween"><span className="muted">Đã hết hạn</span><strong>{overview?.hopDongHetHan ?? 0}</strong></div>
+              <div className="row spaceBetween"><span className="muted">Bảng lương tháng này</span><strong>{overview?.banGhiLuongThangNay ?? 0}</strong></div>
             </div>
           </div>
         </div>

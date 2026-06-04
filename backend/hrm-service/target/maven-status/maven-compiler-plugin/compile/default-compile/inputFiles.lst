@@ -28,6 +28,9 @@ D:\QuanlyNhansu\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\h
 D:\QuanlyNhansu\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\hrm-service\src\main\java\com\qlns\hrmservice\ethnicity\EthnicityEntity.java
 D:\QuanlyNhansu\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\hrm-service\src\main\java\com\qlns\hrmservice\ethnicity\EthnicityRepository.java
 D:\QuanlyNhansu\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\hrm-service\src\main\java\com\qlns\hrmservice\HrmServiceApplication.java
+D:\QuanlyNhansu\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\hrm-service\src\main\java\com\qlns\hrmservice\leaverequest\LeaveRequestController.java
+D:\QuanlyNhansu\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\hrm-service\src\main\java\com\qlns\hrmservice\leaverequest\LeaveRequestEntity.java
+D:\QuanlyNhansu\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\hrm-service\src\main\java\com\qlns\hrmservice\leaverequest\LeaveRequestRepository.java
 D:\QuanlyNhansu\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\hrm-service\src\main\java\com\qlns\hrmservice\lookup\LookupController.java
 D:\QuanlyNhansu\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\hrm-service\src\main\java\com\qlns\hrmservice\nationality\NationalityController.java
 D:\QuanlyNhansu\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\hrm-service\src\main\java\com\qlns\hrmservice\nationality\NationalityEntity.java
@@ -36,6 +39,7 @@ D:\QuanlyNhansu\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\h
 D:\QuanlyNhansu\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\hrm-service\src\main\java\com\qlns\hrmservice\payroll\PayrollEntity.java
 D:\QuanlyNhansu\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\hrm-service\src\main\java\com\qlns\hrmservice\payroll\PayrollItemEntity.java
 D:\QuanlyNhansu\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\hrm-service\src\main\java\com\qlns\hrmservice\payroll\PayrollItemRepository.java
+D:\QuanlyNhansu\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\hrm-service\src\main\java\com\qlns\hrmservice\payroll\PayrollRecalculationService.java
 D:\QuanlyNhansu\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\hrm-service\src\main\java\com\qlns\hrmservice\payroll\PayrollRepository.java
 D:\QuanlyNhansu\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\hrm-service\src\main\java\com\qlns\hrmservice\position\PositionController.java
 D:\QuanlyNhansu\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\hrm-service\src\main\java\com\qlns\hrmservice\position\PositionEntity.java
@@ -63,6 +67,9 @@ D:\QuanlyNhansu\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\h
 D:\QuanlyNhansu\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\hrm-service\src\main\java\com\qlns\hrmservice\workhistory\WorkHistoryController.java
 D:\QuanlyNhansu\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\hrm-service\src\main\java\com\qlns\hrmservice\workhistory\WorkHistoryEntity.java
 D:\QuanlyNhansu\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\hrm-service\src\main\java\com\qlns\hrmservice\workhistory\WorkHistoryRepository.java
+D:\QuanlyNhansu\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\hrm-service\src\main\java\com\qlns\hrmservice\worktime\WorkTimeAdjustmentEntity.java
+D:\QuanlyNhansu\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\hrm-service\src\main\java\com\qlns\hrmservice\worktime\WorkTimeAdjustmentRepository.java
+D:\QuanlyNhansu\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\hrm-service\src\main\java\com\qlns\hrmservice\worktime\WorkTimeAdjustmentService.java
 D:\QuanlyNhansu\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\hrm-service\src\main\java\com\qlns\hrmservice\worktime\WorkTimeController.java
 D:\QuanlyNhansu\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\hrm-service\src\main\java\com\qlns\hrmservice\worktime\WorkTimeEntity.java
 D:\QuanlyNhansu\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\hrm-service\src\main\java\com\qlns\hrmservice\worktime\WorkTimeRepository.java

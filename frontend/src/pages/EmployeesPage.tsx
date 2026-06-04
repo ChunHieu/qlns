@@ -175,7 +175,7 @@ export function EmployeesPage() {
       const res = await listWorkHistory({ employeeId: e.id, size: 100 })
       setHistoryData(res.content)
     } catch {
-      toast.error('Loi', 'Khong the tai qua trinh cong tac')
+      toast.error('Lỗi', 'Không thể tải quá trình công tác')
     } finally {
       setHistoryLoading(false)
     }
@@ -251,12 +251,12 @@ export function EmployeesPage() {
     <div className="stack16">
       <div className="row spaceBetween">
         <div>
-          <div style={{ fontSize: 26, fontWeight: 900, lineHeight: 1.2 }}>Nhan vien</div>
-          <div className="muted" style={{ marginTop: 6 }}>Quan ly danh sach nhan vien.</div>
+          <div style={{ fontSize: 26, fontWeight: 900, lineHeight: 1.2 }}>Nhân viên</div>
+          <div className="muted" style={{ marginTop: 6 }}>Quản lý danh sách nhân viên.</div>
         </div>
         <div className="row" style={{ gap: 10 }}>
-          <button className="btn" onClick={load} disabled={loading}>{loading ? 'Dang tai...' : 'Tai lai'}</button>
-          <button className="btn btnPrimary" onClick={() => void startCreate()}>Them nhan vien</button>
+          <button className="btn" onClick={load} disabled={loading}>{loading ? 'Đang tải...' : 'Tải lại'}</button>
+          <button className="btn btnPrimary" onClick={() => void startCreate()}>Thêm nhân viên</button>
         </div>
       </div>
 
@@ -267,13 +267,13 @@ export function EmployeesPage() {
               className="input"
               value={keyword}
               onChange={(e) => { setKeyword(e.target.value); setPage(0) }}
-              placeholder="Tim theo ma, ten, email, SDT, CCCD..."
+              placeholder="Tìm theo mã, tên, email, SĐT, CCCD..."
               style={{ maxWidth: 420 }}
             />
-            <span className="pill">Tong: {data.totalElements}</span>
+            <span className="pill">Tổng: {data.totalElements}</span>
           </div>
           <div className="row">
-            <button className="btn" disabled={!canPrev || loading} onClick={() => setPage((p) => Math.max(0, p - 1))}>Truoc</button>
+            <button className="btn" disabled={!canPrev || loading} onClick={() => setPage((p) => Math.max(0, p - 1))}>Trước</button>
             <div className="muted" style={{ fontSize: 13 }}>Trang {page + 1}/{Math.max(data.totalPages, 1)}</div>
             <button className="btn" disabled={!canNext || loading} onClick={() => setPage((p) => (canNext ? p + 1 : p))}>Sau</button>
           </div>
@@ -284,11 +284,11 @@ export function EmployeesPage() {
         <div style={{ marginTop: 12, overflow: 'auto' }}>
           <table className="table">
             <thead>
-              <tr><th>ID</th><th>Ma NV</th><th>Ten</th><th>Email</th><th>SDT</th><th>PB</th><th>CV</th><th style={{ width: 220 }}>Thao tac</th></tr>
+              <tr><th>ID</th><th>Mã NV</th><th>Tên</th><th>Email</th><th>SĐT</th><th>PB</th><th>CV</th><th style={{ width: 220 }}>Thao tác</th></tr>
             </thead>
             <tbody>
               {data.content.length === 0 ? (
-                <tr><td colSpan={8} className="muted">Khong co du lieu</td></tr>
+                <tr><td colSpan={8} className="muted">Không có dữ liệu</td></tr>
               ) : (
                 data.content.map((e) => (
                   <tr key={e.id}>

@@ -39,11 +39,18 @@ public class PayrollController {
   private final PayrollRepository repo;
   private final PayrollItemRepository itemRepo;
   private final JdbcTemplate jdbc;
+  private final PayrollRecalculationService recalculationService;
 
-  public PayrollController(PayrollRepository repo, PayrollItemRepository itemRepo, JdbcTemplate jdbc) {
+  public PayrollController(
+      PayrollRepository repo,
+      PayrollItemRepository itemRepo,
+      JdbcTemplate jdbc,
+      PayrollRecalculationService recalculationService
+  ) {
     this.repo = repo;
     this.itemRepo = itemRepo;
     this.jdbc = jdbc;
+    this.recalculationService = recalculationService;
   }
 
   @GetMapping
@@ -66,6 +73,15 @@ public class PayrollController {
   public PayrollDto detail(@PathVariable("id") Integer id) {
     PayrollEntity p = repo.findById(id).orElseThrow(() -> new NotFoundException("Khong tim thay bang luong"));
     return PayrollDto.fromEntity(p, itemRepo.findByLuongIdOrderByIdAsc(id));
+  }
+
+  @PostMapping("/recalculate")
+  @Transactional
+  public ResponseEntity<?> recalculate(
+      @RequestParam(value = "employeeId", required = false) Integer employeeId
+  ) {
+    recalculationService.recalculateAll(employeeId);
+    return ResponseEntity.noContent().build();
   }
 
   @GetMapping("/effective-position")
@@ -132,10 +148,15 @@ public class PayrollController {
         req.chucVuId,
         "Khong tim thay luong co ban cua chuc vu"
     );
-    Integer soNgayCong = getIntOrThrow(
-        "select SoNgayCong from thoigianlamviec where ID = ?",
+    Double soNgayCongThuong = getDoubleOrThrow(
+        "select SoNgayCongTinhLuong from thoigianlamviec where ID = ?",
         req.thoiGianLamViecId,
         "Khong tim thay so ngay cong"
+    );
+    Double soNgayTangCa = getDoubleOrThrow(
+        "select TongNgayTangCaDaDuyet from thoigianlamviec where ID = ?",
+        req.thoiGianLamViecId,
+        "Khong tim thay so ngay tang ca"
     );
     p.setLuongCoBanId(resolveLuongCoBanId(baseSalary, p.getLuongCoBanId()));
 
@@ -158,11 +179,13 @@ public class PayrollController {
     p.setLyDoKhenThuongId(joinNames(rewards));
     p.setTenKhoanTruId(joinNames(deductions));
 
-    float luongThucTe = ((baseSalary == null ? 0f : baseSalary) / 26f) * (soNgayCong == null ? 0 : soNgayCong);
+    float luongNgay = (baseSalary == null ? 0f : baseSalary) / 26f;
+    float luongCongThuong = luongNgay * (soNgayCongThuong == null ? 0f : soNgayCongThuong.floatValue());
+    float luongTangCa = luongNgay * (soNgayTangCa == null ? 0f : soNgayTangCa.floatValue()) * 2f;
     int allowanceTotal = allowances.stream().mapToInt(ResolvedPayrollItem::amount).sum();
     int rewardTotal = rewards.stream().mapToInt(ResolvedPayrollItem::amount).sum();
     int deductionTotal = deductions.stream().mapToInt(ResolvedPayrollItem::amount).sum();
-    float total = Math.round(luongThucTe) + allowanceTotal + rewardTotal - deductionTotal;
+    float total = Math.round(luongCongThuong + luongTangCa) + allowanceTotal + rewardTotal - deductionTotal;
     p.setTongThuNhap(total);
 
     return resolvedItems;
@@ -253,6 +276,14 @@ public class PayrollController {
 
   private Integer getIntOrThrow(String sql, Integer id, String notFoundMessage) {
     Integer v = jdbc.query(sql, ps -> ps.setInt(1, id), rs -> rs.next() ? rs.getInt(1) : null);
+    if (v == null) {
+      throw new NotFoundException(notFoundMessage);
+    }
+    return v;
+  }
+
+  private Double getDoubleOrThrow(String sql, Integer id, String notFoundMessage) {
+    Double v = jdbc.query(sql, ps -> ps.setInt(1, id), rs -> rs.next() ? rs.getDouble(1) : null);
     if (v == null) {
       throw new NotFoundException(notFoundMessage);
     }
