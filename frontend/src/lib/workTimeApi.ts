@@ -20,7 +20,7 @@ export type Page<T> = {
 
 export type UpsertWorkTime = Pick<WorkTime, 'nhanVienId' | 'soNgayCongGoc' | 'thangNam'>
 
-export async function listWorkTime(params: { employeeId?: number; page?: number; size?: number }): Promise<Page<WorkTime>> {
+export async function listWorkTime(params: { employeeId?: number; thangNam?: string; page?: number; size?: number }): Promise<Page<WorkTime>> {
   const res = await api.get<Page<WorkTime>>('/hrm/work-time', { params })
   return res.data
 }

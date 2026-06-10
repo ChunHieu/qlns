@@ -75,6 +75,10 @@ public class HrmClient {
     return get(withQuery("/payroll", q), userId, nhanVienId, role);
   }
 
+  public Map payrollDetail(String userId, String nhanVienId, String role, Integer payrollId) {
+    return get("/payroll/" + payrollId, userId, nhanVienId, role);
+  }
+
   public Map businessTrips(String userId, String nhanVienId, String role, String keyword, Integer employeeId, Boolean status, Integer page, Integer size) {
     Map<String, Object> q = new LinkedHashMap<>();
     if (keyword != null && !keyword.isBlank()) q.put("keyword", keyword);

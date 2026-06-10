@@ -15,6 +15,19 @@ export type Payroll = {
   lyDoKhenThuongId: string
   tenPhuCapId: string
   items: PayrollItem[]
+  tenChucVu?: string
+  luongCoBan?: number
+  luongTheoNgay?: number
+  soNgayCongGoc?: number
+  tongNgayNghiDaDuyet?: number
+  tongNgayTangCaDaDuyet?: number
+  soNgayCongTinhLuong?: number
+  thangNam?: string
+  luongCongThuong?: number
+  luongTangCa?: number
+  tongPhuCap?: number
+  tongKhenThuong?: number
+  tongKhoanTru?: number
 }
 
 export type PayrollItemType = 'PHU_CAP' | 'KHEN_THUONG' | 'KHOAN_TRU'
@@ -59,6 +72,9 @@ export type UpsertPayroll = Pick<
 export async function listPayroll(params: {
   keyword?: string
   employeeId?: number
+  paymentMethod?: string
+  paidFrom?: string
+  paidTo?: string
   page?: number
   size?: number
 }): Promise<Page<Payroll>> {
@@ -77,6 +93,11 @@ export async function createPayroll(payload: UpsertPayroll): Promise<Payroll> {
 
 export async function updatePayroll(id: number, payload: UpsertPayroll): Promise<Payroll> {
   const res = await api.put<Payroll>(`/hrm/payroll/${id}`, payload)
+  return res.data
+}
+
+export async function getPayrollDetail(id: number): Promise<Payroll> {
+  const res = await api.get<Payroll>(`/hrm/payroll/${id}`)
   return res.data
 }
 

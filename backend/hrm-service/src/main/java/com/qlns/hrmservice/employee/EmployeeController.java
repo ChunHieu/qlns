@@ -1,5 +1,6 @@
 package com.qlns.hrmservice.employee;
 
+import com.qlns.hrmservice.security.HrmAccess;
 import com.qlns.hrmservice.web.NotFoundException;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -10,10 +11,12 @@ import javax.validation.constraints.NotBlank;
 import javax.validation.constraints.NotNull;
 import javax.validation.constraints.Size;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -22,6 +25,7 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
@@ -38,22 +42,43 @@ public class EmployeeController {
   @GetMapping
   public Page<EmployeeDto> list(
       @RequestParam(value = "keyword", required = false) String keyword,
+      @RequestParam(value = "phongBanId", required = false) Integer phongBanId,
+      @RequestParam(value = "chucVuId", required = false) Integer chucVuId,
+      @RequestParam(value = "gioiTinh", required = false) String gioiTinh,
       @RequestParam(value = "page", required = false, defaultValue = "0") int page,
-      @RequestParam(value = "size", required = false, defaultValue = "20") int size
+      @RequestParam(value = "size", required = false, defaultValue = "20") int size,
+      @RequestHeader(value = "X-Role", required = false) String role,
+      @RequestHeader(value = "X-NhanVien-Id", required = false) String nhanVienIdHeader
   ) {
     int safeSize = Math.min(Math.max(size, 1), 100);
     PageRequest pageable = PageRequest.of(page, safeSize, Sort.by(Sort.Direction.DESC, "id"));
-    return repo.search(keyword, pageable).map(EmployeeDto::fromEntity);
+    if (HrmAccess.isSelfOnly(role)) {
+      Integer ownEmployeeId = HrmAccess.employeeIdOrThrow(nhanVienIdHeader);
+      return repo.findById(ownEmployeeId)
+          .map(e -> new PageImpl<>(List.of(EmployeeDto.fromEntity(e)), pageable, 1))
+          .orElseGet(() -> new PageImpl<>(List.of(), pageable, 0));
+    }
+    return repo.search(keyword, phongBanId, chucVuId, gioiTinh, pageable).map(EmployeeDto::fromEntity);
   }
 
   @GetMapping("/{id}")
-  public EmployeeDto detail(@PathVariable("id") Integer id) {
+  public EmployeeDto detail(
+      @PathVariable("id") Integer id,
+      @RequestHeader(value = "X-Role", required = false) String role,
+      @RequestHeader(value = "X-NhanVien-Id", required = false) String nhanVienIdHeader
+  ) {
+    HrmAccess.requireCanAccessEmployee(role, nhanVienIdHeader, id);
     EmployeeEntity e = repo.findById(id).orElseThrow(() -> new NotFoundException("Khong tim thay nhan vien"));
     return EmployeeDto.fromEntity(e);
   }
 
   @GetMapping("/{id}/degrees")
-  public List<EmployeeDegreeDto> listDegrees(@PathVariable("id") Integer employeeId) {
+  public List<EmployeeDegreeDto> listDegrees(
+      @PathVariable("id") Integer employeeId,
+      @RequestHeader(value = "X-Role", required = false) String role,
+      @RequestHeader(value = "X-NhanVien-Id", required = false) String nhanVienIdHeader
+  ) {
+    HrmAccess.requireCanAccessEmployee(role, nhanVienIdHeader, employeeId);
     if (!repo.existsById(employeeId)) throw new NotFoundException("Khong tim thay nhan vien");
     return degreeRepo.findByNhanVienIdOrderByIdAsc(employeeId).stream()
         .map(EmployeeDegreeDto::fromEntity)
@@ -61,12 +86,17 @@ public class EmployeeController {
   }
 
   @GetMapping("/next-code")
-  public NextCodeDto nextCode() {
+  public NextCodeDto nextCode(@RequestHeader(value = "X-Role", required = false) String role) {
+    HrmAccess.requireAdminScope(role);
     return new NextCodeDto(buildEmployeeCode(nextEmployeeId()));
   }
 
   @PostMapping
-  public ResponseEntity<EmployeeDto> create(@Valid @RequestBody UpsertEmployeeRequest req) {
+  public ResponseEntity<EmployeeDto> create(
+      @Valid @RequestBody UpsertEmployeeRequest req,
+      @RequestHeader(value = "X-Role", required = false) String role
+  ) {
+    HrmAccess.requireAdminScope(role);
     EmployeeEntity e = new EmployeeEntity();
     e.setMaNv("");
     apply(e, req);
@@ -79,8 +109,10 @@ public class EmployeeController {
   @PostMapping("/{id}/degrees")
   public ResponseEntity<EmployeeDegreeDto> createDegree(
       @PathVariable("id") Integer employeeId,
-      @Valid @RequestBody UpsertEmployeeDegreeRequest req
+      @Valid @RequestBody UpsertEmployeeDegreeRequest req,
+      @RequestHeader(value = "X-Role", required = false) String role
   ) {
+    HrmAccess.requireAdminScope(role);
     EmployeeEntity e = repo.findById(employeeId).orElseThrow(() -> new NotFoundException("Khong tim thay nhan vien"));
     EmployeeDegreeEntity row = new EmployeeDegreeEntity();
     row.setNhanVienId(employeeId);
@@ -91,7 +123,12 @@ public class EmployeeController {
   }
 
   @PutMapping("/{id}")
-  public EmployeeDto update(@PathVariable("id") Integer id, @Valid @RequestBody UpsertEmployeeRequest req) {
+  public EmployeeDto update(
+      @PathVariable("id") Integer id,
+      @Valid @RequestBody UpsertEmployeeRequest req,
+      @RequestHeader(value = "X-Role", required = false) String role
+  ) {
+    HrmAccess.requireAdminScope(role);
     EmployeeEntity e = repo.findById(id).orElseThrow(() -> new NotFoundException("Khong tim thay nhan vien"));
     apply(e, req);
     EmployeeEntity saved = repo.save(e);
@@ -102,8 +139,10 @@ public class EmployeeController {
   public EmployeeDegreeDto updateDegree(
       @PathVariable("id") Integer employeeId,
       @PathVariable("rowId") Integer rowId,
-      @Valid @RequestBody UpsertEmployeeDegreeRequest req
+      @Valid @RequestBody UpsertEmployeeDegreeRequest req,
+      @RequestHeader(value = "X-Role", required = false) String role
   ) {
+    HrmAccess.requireAdminScope(role);
     EmployeeEntity e = repo.findById(employeeId).orElseThrow(() -> new NotFoundException("Khong tim thay nhan vien"));
     EmployeeDegreeEntity row = degreeRepo.findById(rowId).orElseThrow(() -> new NotFoundException("Khong tim thay bang cap nhan vien"));
     if (!employeeId.equals(row.getNhanVienId())) throw new NotFoundException("Khong tim thay bang cap nhan vien");
@@ -114,7 +153,12 @@ public class EmployeeController {
   }
 
   @DeleteMapping("/{id}")
-  public ResponseEntity<?> delete(@PathVariable("id") Integer id) {
+  @Transactional
+  public ResponseEntity<?> delete(
+      @PathVariable("id") Integer id,
+      @RequestHeader(value = "X-Role", required = false) String role
+  ) {
+    HrmAccess.requireAdminScope(role);
     if (!repo.existsById(id)) throw new NotFoundException("Khong tim thay nhan vien");
     degreeRepo.deleteByNhanVienId(id);
     repo.deleteById(id);
@@ -124,8 +168,10 @@ public class EmployeeController {
   @DeleteMapping("/{id}/degrees/{rowId}")
   public ResponseEntity<?> deleteDegree(
       @PathVariable("id") Integer employeeId,
-      @PathVariable("rowId") Integer rowId
+      @PathVariable("rowId") Integer rowId,
+      @RequestHeader(value = "X-Role", required = false) String role
   ) {
+    HrmAccess.requireAdminScope(role);
     EmployeeEntity e = repo.findById(employeeId).orElseThrow(() -> new NotFoundException("Khong tim thay nhan vien"));
     EmployeeDegreeEntity row = degreeRepo.findById(rowId).orElseThrow(() -> new NotFoundException("Khong tim thay bang cap nhan vien"));
     if (!employeeId.equals(row.getNhanVienId())) throw new NotFoundException("Khong tim thay bang cap nhan vien");

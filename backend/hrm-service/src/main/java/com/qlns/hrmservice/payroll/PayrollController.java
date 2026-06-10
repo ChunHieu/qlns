@@ -1,5 +1,6 @@
 package com.qlns.hrmservice.payroll;
 
+import com.qlns.hrmservice.security.HrmAccess;
 import com.qlns.hrmservice.web.ConflictException;
 import com.qlns.hrmservice.web.NotFoundException;
 import java.time.LocalDateTime;
@@ -31,6 +32,7 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
@@ -57,29 +59,47 @@ public class PayrollController {
   public Page<PayrollDto> list(
       @RequestParam(value = "keyword", required = false) String keyword,
       @RequestParam(value = "employeeId", required = false) Integer employeeId,
+      @RequestParam(value = "paymentMethod", required = false) String paymentMethod,
+      @RequestParam(value = "paidFrom", required = false) String paidFrom,
+      @RequestParam(value = "paidTo", required = false) String paidTo,
       @RequestParam(value = "page", required = false, defaultValue = "0") int page,
-      @RequestParam(value = "size", required = false, defaultValue = "20") int size
+      @RequestParam(value = "size", required = false, defaultValue = "20") int size,
+      @RequestHeader(value = "X-Role", required = false) String role,
+      @RequestHeader(value = "X-NhanVien-Id", required = false) String nhanVienIdHeader
   ) {
+    Integer scopedEmployeeId = HrmAccess.scopedEmployeeId(role, nhanVienIdHeader, employeeId);
     int safeSize = Math.min(Math.max(size, 1), 100);
     PageRequest pageable = PageRequest.of(page, safeSize, Sort.by(Sort.Direction.DESC, "id"));
-    Page<PayrollEntity> payrollPage = repo.search(keyword, employeeId, pageable);
+    Page<PayrollEntity> payrollPage = repo.search(keyword, scopedEmployeeId, paymentMethod, parseDateTime(paidFrom), parseDateTime(paidTo), pageable);
     Map<Integer, List<PayrollItemEntity>> itemsByPayrollId = loadItemsByPayrollIds(
         payrollPage.getContent().stream().map(PayrollEntity::getId).collect(Collectors.toList())
     );
-    return payrollPage.map(p -> PayrollDto.fromEntity(p, itemsByPayrollId.getOrDefault(p.getId(), List.of())));
+    return payrollPage.map(p -> toPayrollDto(p, itemsByPayrollId.getOrDefault(p.getId(), List.of())));
+  }
+
+  private LocalDateTime parseDateTime(String value) {
+    if (value == null || value.isBlank()) return null;
+    return LocalDateTime.parse(value.trim());
   }
 
   @GetMapping("/{id}")
-  public PayrollDto detail(@PathVariable("id") Integer id) {
+  public PayrollDto detail(
+      @PathVariable("id") Integer id,
+      @RequestHeader(value = "X-Role", required = false) String role,
+      @RequestHeader(value = "X-NhanVien-Id", required = false) String nhanVienIdHeader
+  ) {
     PayrollEntity p = repo.findById(id).orElseThrow(() -> new NotFoundException("Khong tim thay bang luong"));
-    return PayrollDto.fromEntity(p, itemRepo.findByLuongIdOrderByIdAsc(id));
+    HrmAccess.requireCanAccessEmployee(role, nhanVienIdHeader, p.getNhanVienId());
+    return toPayrollDto(p, itemRepo.findByLuongIdOrderByIdAsc(id));
   }
 
   @PostMapping("/recalculate")
   @Transactional
   public ResponseEntity<?> recalculate(
-      @RequestParam(value = "employeeId", required = false) Integer employeeId
+      @RequestParam(value = "employeeId", required = false) Integer employeeId,
+      @RequestHeader(value = "X-Role", required = false) String role
   ) {
+    HrmAccess.requireAdminScope(role);
     recalculationService.recalculateAll(employeeId);
     return ResponseEntity.noContent().build();
   }
@@ -87,8 +107,11 @@ public class PayrollController {
   @GetMapping("/effective-position")
   public EffectivePositionDto effectivePosition(
       @RequestParam("nhanVienId") Integer nhanVienId,
-      @RequestParam("thoiGianLamViecId") Integer thoiGianLamViecId
+      @RequestParam("thoiGianLamViecId") Integer thoiGianLamViecId,
+      @RequestHeader(value = "X-Role", required = false) String role,
+      @RequestHeader(value = "X-NhanVien-Id", required = false) String nhanVienIdHeader
   ) {
+    HrmAccess.requireCanAccessEmployee(role, nhanVienIdHeader, nhanVienId);
     WorkTimeInfo workTime = getWorkTimeOrThrow(thoiGianLamViecId);
     if (!nhanVienId.equals(workTime.nhanVienId)) {
       throw new NotFoundException("Thoi gian lam viec khong thuoc nhan vien da chon");
@@ -103,31 +126,44 @@ public class PayrollController {
 
   @PostMapping
   @Transactional
-  public ResponseEntity<PayrollDto> create(@Valid @RequestBody UpsertPayrollRequest req) {
+  public ResponseEntity<PayrollDto> create(
+      @Valid @RequestBody UpsertPayrollRequest req,
+      @RequestHeader(value = "X-Role", required = false) String role
+  ) {
+    HrmAccess.requireAdminScope(role);
     validateUniquePayroll(req.nhanVienId, req.thoiGianLamViecId, null);
     PayrollEntity p = new PayrollEntity();
     List<ResolvedPayrollItem> resolvedItems = apply(p, req);
     PayrollEntity saved = repo.save(p);
     saveItems(saved.getId(), resolvedItems);
     return ResponseEntity.status(HttpStatus.CREATED)
-        .body(PayrollDto.fromEntity(saved, itemRepo.findByLuongIdOrderByIdAsc(saved.getId())));
+        .body(toPayrollDto(saved, itemRepo.findByLuongIdOrderByIdAsc(saved.getId())));
   }
 
   @PutMapping("/{id}")
   @Transactional
-  public PayrollDto update(@PathVariable("id") Integer id, @Valid @RequestBody UpsertPayrollRequest req) {
+  public PayrollDto update(
+      @PathVariable("id") Integer id,
+      @Valid @RequestBody UpsertPayrollRequest req,
+      @RequestHeader(value = "X-Role", required = false) String role
+  ) {
+    HrmAccess.requireAdminScope(role);
     validateUniquePayroll(req.nhanVienId, req.thoiGianLamViecId, id);
     PayrollEntity p = repo.findById(id).orElseThrow(() -> new NotFoundException("Khong tim thay bang luong"));
     List<ResolvedPayrollItem> resolvedItems = apply(p, req);
     PayrollEntity saved = repo.save(p);
     itemRepo.deleteByLuongId(saved.getId());
     saveItems(saved.getId(), resolvedItems);
-    return PayrollDto.fromEntity(saved, itemRepo.findByLuongIdOrderByIdAsc(saved.getId()));
+    return toPayrollDto(saved, itemRepo.findByLuongIdOrderByIdAsc(saved.getId()));
   }
 
   @DeleteMapping("/{id}")
   @Transactional
-  public ResponseEntity<?> delete(@PathVariable("id") Integer id) {
+  public ResponseEntity<?> delete(
+      @PathVariable("id") Integer id,
+      @RequestHeader(value = "X-Role", required = false) String role
+  ) {
+    HrmAccess.requireAdminScope(role);
     if (!repo.existsById(id)) {
       throw new NotFoundException("Khong tim thay bang luong");
     }
@@ -362,6 +398,80 @@ public class PayrollController {
     return items.stream().map(ResolvedPayrollItem::name).filter(Objects::nonNull).collect(Collectors.joining(", "));
   }
 
+  private PayrollDto toPayrollDto(PayrollEntity payroll, List<PayrollItemEntity> items) {
+    PayrollDto dto = PayrollDto.fromEntity(payroll, items);
+    Integer luongCoBan = getIntOrThrow(
+        "select LuongCoBan from chucvu where ID = ?",
+        payroll.getChucVuId(),
+        "Khong tim thay luong co ban cua chuc vu"
+    );
+    String tenChucVu = getStringOrThrow(
+        "select TenChucVu from chucvu where ID = ?",
+        payroll.getChucVuId(),
+        "Khong tim thay chuc vu"
+    );
+    WorkTimeBreakdown workTime = getWorkTimeBreakdownOrThrow(payroll.getThoiGianLamViecId());
+
+    int tongPhuCap = items.stream()
+        .filter(item -> PayrollItemType.PHU_CAP.name().equals(item.getLoai()))
+        .map(PayrollItemEntity::getSoTien)
+        .filter(Objects::nonNull)
+        .mapToInt(Integer::intValue)
+        .sum();
+    int tongKhenThuong = items.stream()
+        .filter(item -> PayrollItemType.KHEN_THUONG.name().equals(item.getLoai()))
+        .map(PayrollItemEntity::getSoTien)
+        .filter(Objects::nonNull)
+        .mapToInt(Integer::intValue)
+        .sum();
+    int tongKhoanTru = items.stream()
+        .filter(item -> PayrollItemType.KHOAN_TRU.name().equals(item.getLoai()))
+        .map(PayrollItemEntity::getSoTien)
+        .filter(Objects::nonNull)
+        .mapToInt(Integer::intValue)
+        .sum();
+
+    float luongNgay = luongCoBan / 26f;
+    float luongCongThuong = luongNgay * workTime.soNgayCongTinhLuong.floatValue();
+    float luongTangCa = luongNgay * workTime.tongNgayTangCaDaDuyet.floatValue() * 2f;
+
+    dto.tenChucVu = tenChucVu;
+    dto.luongCoBan = luongCoBan;
+    dto.luongTheoNgay = luongNgay;
+    dto.soNgayCongGoc = workTime.soNgayCongGoc;
+    dto.tongNgayNghiDaDuyet = workTime.tongNgayNghiDaDuyet;
+    dto.tongNgayTangCaDaDuyet = workTime.tongNgayTangCaDaDuyet;
+    dto.soNgayCongTinhLuong = workTime.soNgayCongTinhLuong;
+    dto.thangNam = workTime.thangNam;
+    dto.luongCongThuong = Math.round(luongCongThuong);
+    dto.luongTangCa = Math.round(luongTangCa);
+    dto.tongPhuCap = tongPhuCap;
+    dto.tongKhenThuong = tongKhenThuong;
+    dto.tongKhoanTru = tongKhoanTru;
+    return dto;
+  }
+
+  private WorkTimeBreakdown getWorkTimeBreakdownOrThrow(Integer id) {
+    WorkTimeBreakdown info = jdbc.query(
+        "select SoNgayCongGoc, TongNgayNghiDaDuyet, TongNgayTangCaDaDuyet, SoNgayCongTinhLuong, ThangNam " +
+            "from thoigianlamviec where ID = ?",
+        ps -> ps.setInt(1, id),
+        rs -> rs.next()
+            ? new WorkTimeBreakdown(
+                rs.getDouble("SoNgayCongGoc"),
+                rs.getDouble("TongNgayNghiDaDuyet"),
+                rs.getDouble("TongNgayTangCaDaDuyet"),
+                rs.getDouble("SoNgayCongTinhLuong"),
+                rs.getString("ThangNam")
+            )
+            : null
+    );
+    if (info == null) {
+      throw new NotFoundException("Khong tim thay du lieu thoi gian lam viec");
+    }
+    return info;
+  }
+
   private static class WorkTimeInfo {
     final Integer nhanVienId;
     final LocalDateTime thang;
@@ -369,6 +479,28 @@ public class PayrollController {
     WorkTimeInfo(Integer nhanVienId, LocalDateTime thang) {
       this.nhanVienId = nhanVienId;
       this.thang = thang;
+    }
+  }
+
+  private static class WorkTimeBreakdown {
+    final Double soNgayCongGoc;
+    final Double tongNgayNghiDaDuyet;
+    final Double tongNgayTangCaDaDuyet;
+    final Double soNgayCongTinhLuong;
+    final String thangNam;
+
+    WorkTimeBreakdown(
+        Double soNgayCongGoc,
+        Double tongNgayNghiDaDuyet,
+        Double tongNgayTangCaDaDuyet,
+        Double soNgayCongTinhLuong,
+        String thangNam
+    ) {
+      this.soNgayCongGoc = soNgayCongGoc;
+      this.tongNgayNghiDaDuyet = tongNgayNghiDaDuyet;
+      this.tongNgayTangCaDaDuyet = tongNgayTangCaDaDuyet;
+      this.soNgayCongTinhLuong = soNgayCongTinhLuong;
+      this.thangNam = thangNam;
     }
   }
 
@@ -474,6 +606,19 @@ public class PayrollController {
     public String lyDoKhenThuongId;
     public String tenPhuCapId;
     public List<PayrollItemDto> items;
+    public String tenChucVu;
+    public Integer luongCoBan;
+    public Float luongTheoNgay;
+    public Double soNgayCongGoc;
+    public Double tongNgayNghiDaDuyet;
+    public Double tongNgayTangCaDaDuyet;
+    public Double soNgayCongTinhLuong;
+    public String thangNam;
+    public Integer luongCongThuong;
+    public Integer luongTangCa;
+    public Integer tongPhuCap;
+    public Integer tongKhenThuong;
+    public Integer tongKhoanTru;
 
     public static PayrollDto fromEntity(PayrollEntity p, List<PayrollItemEntity> items) {
       PayrollDto dto = new PayrollDto();

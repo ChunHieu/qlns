@@ -16,8 +16,9 @@ public interface WorkTimeRepository extends JpaRepository<WorkTimeEntity, Intege
 
   @Query(
       "select w from WorkTimeEntity w " +
-      "where (:employeeId is null or w.nhanVienId = :employeeId)"
+      "where (:employeeId is null or w.nhanVienId = :employeeId) " +
+      "and (:thangNam is null or :thangNam = '' or w.thangNam = :thangNam)"
   )
-  Page<WorkTimeEntity> search(@Param("employeeId") Integer employeeId, Pageable pageable);
+  Page<WorkTimeEntity> search(@Param("employeeId") Integer employeeId, @Param("thangNam") String thangNam, Pageable pageable);
 }
 

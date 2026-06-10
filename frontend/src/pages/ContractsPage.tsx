@@ -5,6 +5,7 @@ import { createContract, deleteContract, listContracts, updateContract } from '.
 import { getLookup, type LookupItem } from '../lib/lookupsApi'
 import { useToast } from '../components/toast'
 import { Combobox } from '../components/Combobox'
+import { useConfirm } from '../components/confirm'
 
 function toDatetimeLocal(value?: string | null): string {
   if (!value) return ''
@@ -14,6 +15,31 @@ function toDatetimeLocal(value?: string | null): string {
 function fromDatetimeLocal(value: string): string {
   if (!value) return ''
   return value.length === 16 ? `${value}:00` : value
+}
+
+function toDisplayDateTime(value?: string | null): string {
+  if (!value) return '-'
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return value
+  return date.toLocaleString('vi-VN')
+}
+
+function getContractStatus(contract: Contract): string {
+  const now = new Date()
+  const end = new Date(contract.ngayKetThuc)
+  if (Number.isNaN(end.getTime())) return 'Chưa rõ'
+  if (end.getTime() < now.getTime()) return 'Đã hết hạn'
+  const daysLeft = Math.ceil((end.getTime() - now.getTime()) / (1000 * 60 * 60 * 24))
+  if (daysLeft <= 30) return 'Sắp hết hạn'
+  return 'Còn hiệu lực'
+}
+
+function getContractDurationText(contract: Contract): string {
+  const start = new Date(contract.ngayVaoLam)
+  const end = new Date(contract.ngayKetThuc)
+  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return '-'
+  const days = Math.max(0, Math.ceil((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24)))
+  return `${days.toLocaleString('vi-VN')} ngày`
 }
 
 const emptyForm: UpsertContract = {
@@ -46,9 +72,11 @@ function buildDefaultContractForm(): UpsertContract {
 
 export function ContractsPage() {
   const toast = useToast()
+  const confirm = useConfirm()
   const navigate = useNavigate()
   const [keyword, setKeyword] = useState('')
   const [employeeId, setEmployeeId] = useState<string>('')
+  const [statusFilter, setStatusFilter] = useState('')
   const [page, setPage] = useState(0)
   const [size] = useState(10)
   const [loading, setLoading] = useState(false)
@@ -62,6 +90,7 @@ export function ContractsPage() {
   const employeeNameById = useMemo(() => new Map(employees.map((x) => [x.id, x.name])), [employees])
   const [open, setOpen] = useState(false)
   const [editing, setEditing] = useState<Contract | null>(null)
+  const [detailContract, setDetailContract] = useState<Contract | null>(null)
   const [form, setForm] = useState<UpsertContract>(emptyForm)
   const [saving, setSaving] = useState(false)
 
@@ -72,6 +101,7 @@ export function ContractsPage() {
       const res = await listContracts({
         keyword: keyword.trim() || undefined,
         employeeId: Number.isFinite(emp as any) ? emp : undefined,
+        status: statusFilter || undefined,
         page,
         size,
       })
@@ -82,7 +112,7 @@ export function ContractsPage() {
     } finally {
       setLoading(false)
     }
-  }, [keyword, employeeId, page, size, toast])
+  }, [keyword, employeeId, statusFilter, page, size, toast])
 
   useEffect(() => {
     void load()
@@ -118,6 +148,10 @@ export function ContractsPage() {
       ngayKy: c.ngayKy,
     })
     setOpen(true)
+  }
+
+  function openDetail(c: Contract) {
+    setDetailContract(c)
   }
 
   async function onSave() {
@@ -168,7 +202,13 @@ export function ContractsPage() {
   }
 
   async function onDelete(id: number) {
-    if (!confirm('Xoá hợp đồng này?')) return
+    const ok = await confirm({
+      title: 'Xóa hợp đồng?',
+      message: 'Hợp đồng này sẽ bị xóa khỏi hồ sơ nhân viên.',
+      confirmText: 'Xóa',
+      tone: 'danger',
+    })
+    if (!ok) return
     try {
       await deleteContract(id)
       toast.success('Đã xoá', 'Hợp đồng đã được xoá.')
@@ -245,11 +285,46 @@ export function ContractsPage() {
           </div>
         </div>
 
+        <div className="filterGrid" style={{ marginTop: 12 }}>
+          <select
+            className="input"
+            value={statusFilter}
+            onChange={(event) => {
+              setStatusFilter(event.target.value)
+              setPage(0)
+            }}
+          >
+            <option value="">Tất cả trạng thái</option>
+            <option value="ACTIVE">Còn hiệu lực</option>
+            <option value="EXPIRING">Sắp hết hạn 30 ngày</option>
+            <option value="EXPIRED">Đã hết hạn</option>
+          </select>
+          <button
+            className="btn"
+            type="button"
+            onClick={() => {
+              setKeyword('')
+              setEmployeeId('')
+              setStatusFilter('')
+              setPage(0)
+            }}
+          >
+            Xóa lọc
+          </button>
+        </div>
+
         <div style={{ marginTop: 12, overflow: 'auto' }}>
-          <table className="table">
+          <table className="table" style={{ tableLayout: 'fixed', width: '100%' }}>
+            <colgroup>
+              <col style={{ width: '14%' }} />
+              <col style={{ width: '22%' }} />
+              <col style={{ width: '14%' }} />
+              <col style={{ width: '14%' }} />
+              <col style={{ width: '14%' }} />
+              <col style={{ width: '22%' }} />
+            </colgroup>
             <thead>
               <tr>
-                <th>ID</th>
                 <th>Mã</th>
                 <th>Nhân viên</th>
                 <th>Ngày ký</th>
@@ -261,15 +336,18 @@ export function ContractsPage() {
             <tbody>
               {data.content.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="muted">
+                  <td colSpan={6} className="muted">
                     Không có dữ liệu
                   </td>
                 </tr>
               ) : (
                 data.content.map((c) => (
                   <tr key={c.id}>
-                    <td>{c.id}</td>
-                    <td style={{ fontWeight: 900 }}>{c.maHopDong}</td>
+                    <td title={c.maHopDong}>
+                      <span style={{ display: 'inline-block', maxWidth: '100%', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', verticalAlign: 'bottom', fontWeight: 900 }}>
+                        {c.maHopDong}
+                      </span>
+                    </td>
                     <td>
                       {employeeNameById.get(c.nhanVienId) ? (
                         <>
@@ -281,6 +359,12 @@ export function ContractsPage() {
                               textDecoration: 'underline',
                               textUnderlineOffset: '4px',
                               textDecorationColor: 'rgba(110, 231, 255, 0.3)',
+                              whiteSpace: 'nowrap',
+                              display: 'inline-block',
+                              maxWidth: '100%',
+                              overflow: 'hidden',
+                              textOverflow: 'ellipsis',
+                              verticalAlign: 'bottom',
                             }}
                             onClick={() => {
                               setEmployeeId(String(c.nhanVienId))
@@ -304,15 +388,30 @@ export function ContractsPage() {
                         </span>
                       )}
                     </td>
-                    <td>{toDatetimeLocal(c.ngayKy)}</td>
-                    <td>{toDatetimeLocal(c.ngayVaoLam)}</td>
-                    <td>{toDatetimeLocal(c.ngayKetThuc)}</td>
+                    <td title={toDatetimeLocal(c.ngayKy)}>
+                      <span style={{ display: 'inline-block', maxWidth: '100%', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', verticalAlign: 'bottom' }}>
+                        {toDatetimeLocal(c.ngayKy)}
+                      </span>
+                    </td>
+                    <td title={toDatetimeLocal(c.ngayVaoLam)}>
+                      <span style={{ display: 'inline-block', maxWidth: '100%', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', verticalAlign: 'bottom' }}>
+                        {toDatetimeLocal(c.ngayVaoLam)}
+                      </span>
+                    </td>
+                    <td title={toDatetimeLocal(c.ngayKetThuc)}>
+                      <span style={{ display: 'inline-block', maxWidth: '100%', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', verticalAlign: 'bottom' }}>
+                        {toDatetimeLocal(c.ngayKetThuc)}
+                      </span>
+                    </td>
                     <td>
-                      <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
-                        <button className="btn" onClick={() => startEdit(c)}>
+                      <div className="row" style={{ gap: 4, flexWrap: 'nowrap', whiteSpace: 'nowrap' }}>
+                        <button className="btn" style={{ padding: '8px 10px', fontSize: 12 }} onClick={() => openDetail(c)}>
+                          Chi tiết
+                        </button>
+                        <button className="btn" style={{ padding: '8px 10px', fontSize: 12 }} onClick={() => startEdit(c)}>
                           Sửa
                         </button>
-                        <button className="btn" onClick={() => onDelete(c.id)}>
+                        <button className="btn" style={{ padding: '8px 10px', fontSize: 12 }} onClick={() => onDelete(c.id)}>
                           Xoá
                         </button>
                       </div>
@@ -402,6 +501,64 @@ export function ContractsPage() {
                   value={String(form.moTa ?? '')}
                   onChange={(e) => setForm((s) => ({ ...s, moTa: e.target.value }))}
                 />
+              </div>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {detailContract ? (
+        <div className="modalOverlay" onMouseDown={() => setDetailContract(null)}>
+          <div className="card modalCard" style={{ maxWidth: 860 }} onMouseDown={(e) => e.stopPropagation()}>
+            <div className="row spaceBetween" style={{ marginBottom: 16, gap: 10, flexWrap: 'wrap' }}>
+              <div>
+                <div style={{ fontWeight: 900, fontSize: 18 }}>Chi tiết hợp đồng</div>
+                <div className="muted" style={{ marginTop: 6 }}>
+                  {detailContract.maHopDong} · {employeeNameById.get(detailContract.nhanVienId) || `ID: ${detailContract.nhanVienId}`}
+                </div>
+              </div>
+              <button className="btn" onClick={() => setDetailContract(null)}>
+                Đóng
+              </button>
+            </div>
+
+            <div className="stack16">
+              <div className="detailGrid">
+                <div>
+                  <span className="muted">Mã hợp đồng</span>
+                  <strong>{detailContract.maHopDong}</strong>
+                </div>
+                <div>
+                  <span className="muted">Nhân viên</span>
+                  <strong>{employeeNameById.get(detailContract.nhanVienId) || `ID: ${detailContract.nhanVienId}`}</strong>
+                </div>
+                <div>
+                  <span className="muted">Trạng thái</span>
+                  <strong>{getContractStatus(detailContract)}</strong>
+                </div>
+                <div>
+                  <span className="muted">Thời hạn</span>
+                  <strong>{getContractDurationText(detailContract)}</strong>
+                </div>
+                <div>
+                  <span className="muted">Ngày ký</span>
+                  <strong>{toDisplayDateTime(detailContract.ngayKy)}</strong>
+                </div>
+                <div>
+                  <span className="muted">Ngày vào làm</span>
+                  <strong>{toDisplayDateTime(detailContract.ngayVaoLam)}</strong>
+                </div>
+                <div>
+                  <span className="muted">Ngày kết thúc</span>
+                  <strong>{toDisplayDateTime(detailContract.ngayKetThuc)}</strong>
+                </div>
+              </div>
+
+              <div className="card" style={{ padding: 14 }}>
+                <div style={{ fontWeight: 800, marginBottom: 8 }}>Mô tả</div>
+                <div style={{ whiteSpace: 'pre-wrap', lineHeight: 1.6 }}>
+                  {detailContract.moTa?.trim() ? detailContract.moTa : 'Không có mô tả'}
+                </div>
               </div>
             </div>
           </div>

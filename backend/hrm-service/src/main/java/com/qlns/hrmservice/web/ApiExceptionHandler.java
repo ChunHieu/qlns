@@ -26,6 +26,11 @@ public class ApiExceptionHandler {
     return ResponseEntity.badRequest().body(Map.of("message", ex.getMessage()));
   }
 
+  @ExceptionHandler(ForbiddenException.class)
+  public ResponseEntity<?> forbidden(ForbiddenException ex) {
+    return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of("message", ex.getMessage()));
+  }
+
   @ExceptionHandler(MethodArgumentNotValidException.class)
   public ResponseEntity<?> validation(MethodArgumentNotValidException ex) {
     String msg = ex.getBindingResult().getFieldErrors().stream()

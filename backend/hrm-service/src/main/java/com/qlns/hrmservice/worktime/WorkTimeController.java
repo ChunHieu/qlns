@@ -1,5 +1,6 @@
 package com.qlns.hrmservice.worktime;
 
+import com.qlns.hrmservice.security.HrmAccess;
 import com.qlns.hrmservice.web.ConflictException;
 import com.qlns.hrmservice.web.NotFoundException;
 import java.time.LocalDate;
@@ -26,6 +27,7 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
@@ -44,30 +46,45 @@ public class WorkTimeController {
   @GetMapping
   public Page<WorkTimeDto> list(
       @RequestParam(value = "employeeId", required = false) Integer employeeId,
+      @RequestParam(value = "thangNam", required = false) String thangNam,
       @RequestParam(value = "page", required = false, defaultValue = "0") int page,
-      @RequestParam(value = "size", required = false, defaultValue = "20") int size
+      @RequestParam(value = "size", required = false, defaultValue = "20") int size,
+      @RequestHeader(value = "X-Role", required = false) String role,
+      @RequestHeader(value = "X-NhanVien-Id", required = false) String nhanVienIdHeader
   ) {
+    Integer scopedEmployeeId = HrmAccess.scopedEmployeeId(role, nhanVienIdHeader, employeeId);
     int safeSize = Math.min(Math.max(size, 1), 100);
     PageRequest pageable = PageRequest.of(page, safeSize, Sort.by(Sort.Direction.DESC, "id"));
-    return repo.search(employeeId, pageable).map(WorkTimeDto::fromEntity);
+    return repo.search(scopedEmployeeId, thangNam, pageable).map(WorkTimeDto::fromEntity);
   }
 
   @GetMapping("/{id}")
-  public WorkTimeDto detail(@PathVariable("id") Integer id) {
+  public WorkTimeDto detail(
+      @PathVariable("id") Integer id,
+      @RequestHeader(value = "X-Role", required = false) String role,
+      @RequestHeader(value = "X-NhanVien-Id", required = false) String nhanVienIdHeader
+  ) {
     WorkTimeEntity w = repo.findById(id).orElseThrow(() -> new NotFoundException("Khong tim thay thoi gian lam viec"));
+    HrmAccess.requireCanAccessEmployee(role, nhanVienIdHeader, w.getNhanVienId());
     return WorkTimeDto.fromEntity(w);
   }
 
   @PostMapping("/recalculate")
   public ResponseEntity<?> recalculate(
-      @RequestParam(value = "employeeId", required = false) Integer employeeId
+      @RequestParam(value = "employeeId", required = false) Integer employeeId,
+      @RequestHeader(value = "X-Role", required = false) String role
   ) {
+    HrmAccess.requireAdminScope(role);
     adjustmentService.recalculateAll(employeeId);
     return ResponseEntity.noContent().build();
   }
 
   @PostMapping
-  public ResponseEntity<WorkTimeDto> create(@Valid @RequestBody UpsertWorkTimeRequest req) {
+  public ResponseEntity<WorkTimeDto> create(
+      @Valid @RequestBody UpsertWorkTimeRequest req,
+      @RequestHeader(value = "X-Role", required = false) String role
+  ) {
+    HrmAccess.requireAdminScope(role);
     WorkTimeEntity w = new WorkTimeEntity();
     apply(w, req, null);
     WorkTimeEntity saved = adjustmentService.initializeAndRecalculate(w);
@@ -75,7 +92,12 @@ public class WorkTimeController {
   }
 
   @PutMapping("/{id}")
-  public WorkTimeDto update(@PathVariable("id") Integer id, @Valid @RequestBody UpsertWorkTimeRequest req) {
+  public WorkTimeDto update(
+      @PathVariable("id") Integer id,
+      @Valid @RequestBody UpsertWorkTimeRequest req,
+      @RequestHeader(value = "X-Role", required = false) String role
+  ) {
+    HrmAccess.requireAdminScope(role);
     WorkTimeEntity w = repo.findById(id).orElseThrow(() -> new NotFoundException("Khong tim thay thoi gian lam viec"));
     apply(w, req, id);
     WorkTimeEntity saved = adjustmentService.initializeAndRecalculate(w);
@@ -83,7 +105,11 @@ public class WorkTimeController {
   }
 
   @DeleteMapping("/{id}")
-  public ResponseEntity<?> delete(@PathVariable("id") Integer id) {
+  public ResponseEntity<?> delete(
+      @PathVariable("id") Integer id,
+      @RequestHeader(value = "X-Role", required = false) String role
+  ) {
+    HrmAccess.requireAdminScope(role);
     if (!repo.existsById(id)) {
       throw new NotFoundException("Khong tim thay thoi gian lam viec");
     }

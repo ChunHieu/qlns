@@ -24,9 +24,18 @@ public interface EmployeeRepository extends JpaRepository<EmployeeEntity, Intege
       "  lower(e.email) like lower(concat('%', :kw, '%')) or " +
       "  lower(e.sdt) like lower(concat('%', :kw, '%')) or " +
       "  lower(e.cccd) like lower(concat('%', :kw, '%'))" +
-      ")"
+      ") " +
+      "and (:phongBanId is null or e.phongBanId = :phongBanId) " +
+      "and (:chucVuId is null or e.chucVuId = :chucVuId) " +
+      "and (:gioiTinh is null or :gioiTinh = '' or lower(e.gioiTinh) = lower(:gioiTinh))"
   )
-  Page<EmployeeEntity> search(@Param("kw") String keyword, Pageable pageable);
+  Page<EmployeeEntity> search(
+      @Param("kw") String keyword,
+      @Param("phongBanId") Integer phongBanId,
+      @Param("chucVuId") Integer chucVuId,
+      @Param("gioiTinh") String gioiTinh,
+      Pageable pageable
+  );
 
   @Query("select max(e.id) from EmployeeEntity e")
   Integer findMaxId();

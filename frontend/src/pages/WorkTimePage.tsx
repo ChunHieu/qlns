@@ -5,8 +5,16 @@ import { createWorkTime, deleteWorkTime, listWorkTime, recalculateWorkTime, upda
 import { getLookup, type LookupItem } from '../lib/lookupsApi'
 import { useToast } from '../components/toast'
 import { Combobox } from '../components/Combobox'
+import { exportToExcel } from '../lib/excelExport'
+import { useConfirm } from '../components/confirm'
 
 const emptyForm: UpsertWorkTime = { nhanVienId: 0, soNgayCongGoc: 0, thangNam: '' }
+
+function monthInputToThangNam(value: string): string {
+  if (!value) return ''
+  const [year, month] = value.split('-')
+  return year && month ? `${month}/${year}` : ''
+}
 
 function parseWorkDays(v: string) {
   if (v.trim() === '') return 0
@@ -19,8 +27,10 @@ function parseWorkDays(v: string) {
 
 export function WorkTimePage() {
   const toast = useToast()
+  const confirm = useConfirm()
   const navigate = useNavigate()
   const [employeeId, setEmployeeId] = useState<string>('')
+  const [monthFilter, setMonthFilter] = useState('')
   const [page, setPage] = useState(0)
   const [size] = useState(10)
   const [loading, setLoading] = useState(false)
@@ -41,7 +51,7 @@ export function WorkTimePage() {
     setLoading(true)
     try {
       const emp = employeeId.trim() ? Number(employeeId.trim()) : undefined
-      const res = await listWorkTime({ employeeId: Number.isFinite(emp as any) ? emp : undefined, page, size })
+      const res = await listWorkTime({ employeeId: Number.isFinite(emp as any) ? emp : undefined, thangNam: monthInputToThangNam(monthFilter) || undefined, page, size })
       setData({ content: res.content, totalPages: res.totalPages, totalElements: res.totalElements })
     } catch (e: any) {
       const msg = String(e?.response?.data?.message ?? e?.message ?? 'Không tải được danh sách')
@@ -49,14 +59,14 @@ export function WorkTimePage() {
     } finally {
       setLoading(false)
     }
-  }, [employeeId, page, size, toast])
+  }, [employeeId, monthFilter, page, size, toast])
 
   const reloadAndRecalculate = useCallback(async () => {
     setLoading(true)
     try {
       const emp = employeeId.trim() ? Number(employeeId.trim()) : undefined
       await recalculateWorkTime({ employeeId: Number.isFinite(emp as any) ? emp : undefined })
-      const res = await listWorkTime({ employeeId: Number.isFinite(emp as any) ? emp : undefined, page, size })
+      const res = await listWorkTime({ employeeId: Number.isFinite(emp as any) ? emp : undefined, thangNam: monthInputToThangNam(monthFilter) || undefined, page, size })
       setData({ content: res.content, totalPages: res.totalPages, totalElements: res.totalElements })
       toast.success('Đã tải lại', 'Đã cập nhật công và bảng lương theo dữ liệu hiện tại.')
     } catch (e: any) {
@@ -65,7 +75,7 @@ export function WorkTimePage() {
     } finally {
       setLoading(false)
     }
-  }, [employeeId, page, size, toast])
+  }, [employeeId, monthFilter, page, size, toast])
 
   useEffect(() => {
     void load()
@@ -118,7 +128,13 @@ export function WorkTimePage() {
   }
 
   async function onDelete(id: number) {
-    if (!confirm('Xóa dòng thời gian làm việc này?')) return
+    const ok = await confirm({
+      title: 'Xóa dòng ngày công?',
+      message: 'Dữ liệu ngày công này sẽ bị xóa. Nếu đang được dùng trong bảng lương, hệ thống có thể từ chối xóa.',
+      confirmText: 'Xóa',
+      tone: 'danger',
+    })
+    if (!ok) return
     try {
       await deleteWorkTime(id)
       toast.success('Đã xóa', 'Dòng thời gian làm việc đã được xóa.')
@@ -126,6 +142,43 @@ export function WorkTimePage() {
     } catch (e: any) {
       const msg = String(e?.response?.data?.message ?? e?.message ?? 'Xóa thất bại')
       toast.error('Xóa thất bại', msg)
+    }
+  }
+
+  async function exportAllRows() {
+    setLoading(true)
+    try {
+      const emp = employeeId.trim() ? Number(employeeId.trim()) : undefined
+      const params = { employeeId: Number.isFinite(emp as any) ? emp : undefined, thangNam: monthInputToThangNam(monthFilter) || undefined, size: 500 }
+      const first = await listWorkTime({ ...params, page: 0 })
+      const rows = [...first.content]
+      for (let nextPage = 1; nextPage < first.totalPages; nextPage += 1) {
+        const next = await listWorkTime({ ...params, page: nextPage })
+        rows.push(...next.content)
+      }
+      if (rows.length === 0) {
+        toast.info('Thông báo', 'Không có dữ liệu để xuất.')
+        return
+      }
+      exportToExcel(
+        rows.map((row) => ({
+          id: row.id,
+          nhanVienId: row.nhanVienId,
+          nhanVien: employeeNameById.get(row.nhanVienId) ?? '',
+          soNgayCongGoc: row.soNgayCongGoc,
+          tongNgayNghiDaDuyet: row.tongNgayNghiDaDuyet,
+          tongNgayTangCaDaDuyet: row.tongNgayTangCaDaDuyet,
+          soNgayCongTinhLuong: row.soNgayCongTinhLuong,
+          thangNam: row.thangNam ?? '',
+        })),
+        `Ngay_Cong_${Date.now()}`,
+        'NgayCong',
+      )
+      toast.success('Xuất Excel thành công', `Đã xuất ${rows.length} dòng ngày công.`)
+    } catch (e: any) {
+      toast.error('Xuất Excel thất bại', String(e?.response?.data?.message ?? e?.message ?? 'Không tải được toàn bộ dữ liệu'))
+    } finally {
+      setLoading(false)
     }
   }
 
@@ -139,6 +192,7 @@ export function WorkTimePage() {
           </div>
         </div>
         <div className="row" style={{ gap: 10 }}>
+          <button className="btn" onClick={() => void exportAllRows()}>Xuất Excel</button>
           <button className="btn" onClick={() => navigate('/hrm/employees')} title="Quay lại danh sách nhân viên">
             ← Quay lại danh sách nhân viên
           </button>
@@ -181,11 +235,42 @@ export function WorkTimePage() {
           </div>
         </div>
 
+        <div className="filterGrid" style={{ marginTop: 12 }}>
+          <input
+            className="input"
+            type="month"
+            value={monthFilter}
+            onChange={(event) => {
+              setMonthFilter(event.target.value)
+              setPage(0)
+            }}
+          />
+          <button
+            className="btn"
+            type="button"
+            onClick={() => {
+              setEmployeeId('')
+              setMonthFilter('')
+              setPage(0)
+            }}
+          >
+            Xóa lọc
+          </button>
+        </div>
+
         <div style={{ marginTop: 12, overflow: 'auto' }}>
-          <table className="table">
+          <table className="table" style={{ tableLayout: 'fixed', width: '100%' }}>
+            <colgroup>
+              <col style={{ width: '26%' }} />
+              <col style={{ width: '10%' }} />
+              <col style={{ width: '12%' }} />
+              <col style={{ width: '12%' }} />
+              <col style={{ width: '10%' }} />
+              <col style={{ width: '12%' }} />
+              <col style={{ width: '18%' }} />
+            </colgroup>
             <thead>
               <tr>
-                <th>ID</th>
                 <th>Nhân viên</th>
                 <th>Công gốc</th>
                 <th>Nghỉ đã duyệt</th>
@@ -198,14 +283,13 @@ export function WorkTimePage() {
             <tbody>
               {data.content.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="muted">
+                  <td colSpan={7} className="muted">
                     Không có dữ liệu
                   </td>
                 </tr>
               ) : (
                 data.content.map((w) => (
                   <tr key={w.id}>
-                    <td>{w.id}</td>
                     <td>
                       {employeeNameById.get(w.nhanVienId) ? (
                         <>
@@ -217,6 +301,12 @@ export function WorkTimePage() {
                               textDecoration: 'underline',
                               textUnderlineOffset: '4px',
                               textDecorationColor: 'rgba(110, 231, 255, 0.3)',
+                              whiteSpace: 'nowrap',
+                              display: 'inline-block',
+                              maxWidth: '100%',
+                              overflow: 'hidden',
+                              textOverflow: 'ellipsis',
+                              verticalAlign: 'bottom',
                             }}
                             onClick={() => {
                               setEmployeeId(String(w.nhanVienId))
@@ -226,7 +316,6 @@ export function WorkTimePage() {
                           >
                             {employeeNameById.get(w.nhanVienId)}
                           </span>
-                          <span className="muted"> (ID: {w.nhanVienId})</span>
                         </>
                       ) : (
                         <span
@@ -246,11 +335,11 @@ export function WorkTimePage() {
                     <td style={{ fontWeight: 900 }}>{w.soNgayCongTinhLuong}</td>
                     <td>{w.thangNam || 'Chưa rõ'}</td>
                     <td>
-                      <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
-                        <button className="btn" onClick={() => startEdit(w)}>
+                      <div className="row" style={{ gap: 4, flexWrap: 'nowrap', whiteSpace: 'nowrap' }}>
+                        <button className="btn" style={{ padding: '8px 10px', fontSize: 12 }} onClick={() => startEdit(w)}>
                           Sửa
                         </button>
-                        <button className="btn" onClick={() => onDelete(w.id)}>
+                        <button className="btn" style={{ padding: '8px 10px', fontSize: 12 }} onClick={() => onDelete(w.id)}>
                           Xóa
                         </button>
                       </div>
@@ -265,7 +354,7 @@ export function WorkTimePage() {
 
       {open ? (
         <div className="modalOverlay" onMouseDown={() => !saving && setOpen(false)}>
-          <div className="card modalCard" onMouseDown={(e) => e.stopPropagation()}>
+          <div className="card modalCard" onMouseDown={(e) => e.stopPropagation()} style={{ overflow: 'visible' }}>
             <div className="row spaceBetween" style={{ marginBottom: 12, gap: 10, flexWrap: 'wrap' }}>
               <div style={{ fontWeight: 900, fontSize: 18 }}>{editing ? 'Cập nhật' : 'Thêm'}</div>
               <div className="row" style={{ gap: 10 }}>

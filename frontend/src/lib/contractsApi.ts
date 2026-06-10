@@ -23,6 +23,7 @@ export type UpsertContract = Omit<Contract, 'id' | 'maHopDong'>
 export async function listContracts(params: {
   keyword?: string
   employeeId?: number
+  status?: string
   page?: number
   size?: number
 }): Promise<Page<Contract>> {

@@ -5,29 +5,44 @@ import { getReportsOverview, type ReportsOverview } from '../lib/reportsApi'
 import { getServicesHealth, type ServiceHealth } from '../lib/healthApi'
 import { getRole } from '../lib/token'
 import { getMyEmployee, listMyBusinessTrips, listMyPayroll } from '../lib/selfHrmApi'
-import type { Employee } from '../lib/employeesApi'
-import type { Payroll } from '../lib/payrollApi'
-import type { BusinessTrip } from '../lib/businessTripsApi'
+import { listEmployees, type Employee } from '../lib/employeesApi'
+import { listPayroll, type Payroll } from '../lib/payrollApi'
+import { listBusinessTrips, type BusinessTrip } from '../lib/businessTripsApi'
+import { listContracts, type Contract } from '../lib/contractsApi'
+import { listLeaveRequests, type LeaveRequest } from '../lib/leaveRequestsApi'
 import { useToast } from '../components/toast'
 
 type MePayload = { principal?: string | number }
+type DashboardAlert = {
+  title: string
+  description: string
+  count: number
+  route: string
+  tone: 'danger' | 'warning' | 'info' | 'success'
+}
 
 function IconUsers() {
-  return <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+  return <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /></svg>
 }
 function IconBriefcase() {
-  return <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/></svg>
+  return <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="2" y="7" width="20" height="14" rx="2" ry="2" /></svg>
 }
 function IconFileText() {
-  return <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/></svg>
+  return <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /></svg>
 }
 function IconWallet() {
-  return <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M20 12V8H6a2 2 0 0 1-2-2"/><path d="M4 6v12c0 1.1.9 2 2 2h14v-4"/></svg>
+  return <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M20 12V8H6a2 2 0 0 1-2-2" /><path d="M4 6v12c0 1.1.9 2 2 2h14v-4" /></svg>
 }
 
-function formatDate(v?: string | null): string {
-  if (!v) return '—'
-  return new Date(v).toLocaleDateString('vi-VN')
+function formatDate(value?: string | null): string {
+  if (!value) return '—'
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return value
+  return date.toLocaleDateString('vi-VN')
+}
+
+function currentMonthKey(): string {
+  return new Date().toISOString().slice(0, 7)
 }
 
 export function DashboardPage() {
@@ -44,8 +59,26 @@ export function DashboardPage() {
   const [account, setAccount] = useState<MyAccount | null>(null)
   const [latestPayroll, setLatestPayroll] = useState<Payroll | null>(null)
   const [upcomingTrips, setUpcomingTrips] = useState<BusinessTrip[]>([])
+  const [alerts, setAlerts] = useState<DashboardAlert[]>([])
+  const [expiringContracts, setExpiringContracts] = useState<Contract[]>([])
+  const [pendingLeaves, setPendingLeaves] = useState<LeaveRequest[]>([])
   const [loading, setLoading] = useState(false)
+
   const greetingName = employee?.tenNv || String(identityMe?.principal || (isUser ? 'Nhân viên' : 'Admin'))
+  const summary = overview?.summary
+  const upCount = services.filter((service) => service.status === 'UP').length
+  const healthScore = services.length === 0 ? 0 : Math.round((upCount / services.length) * 100)
+  const healthLabel = healthScore === 100 ? 'Ổn định' : healthScore >= 50 ? 'Suy giảm' : 'Sự cố'
+  const resourceItems = useMemo(
+    () => [
+      { label: 'Khen thưởng', val: summary?.khenThuong ?? 0, color: 'var(--primary)' },
+      { label: 'Công tác', val: summary?.congTac ?? 0, color: 'var(--primary2)' },
+      { label: 'Phụ cấp', val: summary?.phucap ?? 0, color: 'var(--ok)' },
+      { label: 'Khoản trừ', val: summary?.khoantru ?? 0, color: 'var(--danger)' },
+    ],
+    [summary],
+  )
+  const maxResource = Math.max(1, ...resourceItems.map((item) => item.val))
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -53,6 +86,7 @@ export function DashboardPage() {
       const [id, emp] = await Promise.all([getIdentityMe().catch(() => null), getMyEmployee().catch(() => null)])
       setIdentityMe(id as MePayload | null)
       setEmployee(emp)
+
       if (isUser) {
         const [acc, payrollPage, tripPage] = await Promise.all([
           getMyAccount(),
@@ -62,15 +96,61 @@ export function DashboardPage() {
         setAccount(acc)
         setLatestPayroll(payrollPage.content[0] ?? null)
         setUpcomingTrips(tripPage.content)
+        return
+      }
+
+      const [rep, contractPage, leavePage, tripPage, employeePage, payrollPage] = await Promise.all([
+        getReportsOverview(),
+        listContracts({ page: 0, size: 100 }),
+        listLeaveRequests({ status: 'PENDING', page: 0, size: 20 }),
+        listBusinessTrips({ status: false, page: 0, size: 20 }),
+        listEmployees({ page: 0, size: 1 }),
+        listPayroll({ page: 0, size: 500 }),
+      ])
+      setOverview(rep)
+      const now = Date.now()
+      const inThirtyDays = now + 30 * 24 * 60 * 60 * 1000
+      setExpiringContracts(contractPage.content.filter((contract) => {
+        const end = new Date(contract.ngayKetThuc).getTime()
+        return Number.isFinite(end) && end >= now && end <= inThirtyDays
+      }))
+      setPendingLeaves(leavePage.content)
+      const payrollThisMonth = payrollPage.content.filter((row) => String(row.ngayThanhToan || '').startsWith(currentMonthKey())).length
+      const missingPayroll = Math.max(0, employeePage.totalElements - payrollThisMonth)
+      setAlerts([
+        {
+          title: 'Đơn nghỉ phép chờ duyệt',
+          description: 'Cần HR/Manager xử lý để cập nhật ngày công.',
+          count: leavePage.totalElements,
+          route: '/hrm/leave-requests',
+          tone: leavePage.totalElements > 0 ? 'warning' : 'success',
+        },
+        {
+          title: 'Hợp đồng sắp hết hạn',
+          description: 'Các hợp đồng cần gia hạn trong 30 ngày tới.',
+          count: rep.hopDongSapHetHan30Ngay,
+          route: '/hrm/contracts',
+          tone: rep.hopDongSapHetHan30Ngay > 0 ? 'danger' : 'success',
+        },
+        {
+          title: 'Chưa có bảng lương tháng này',
+          description: 'Số nhân viên chưa có bản ghi lương trong tháng hiện tại.',
+          count: missingPayroll,
+          route: '/hrm/payroll',
+          tone: missingPayroll > 0 ? 'info' : 'success',
+        },
+        {
+          title: 'Công tác chưa hoàn thành',
+          description: 'Lịch công tác đang mở cần theo dõi.',
+          count: tripPage.totalElements,
+          route: '/hrm/business-trips',
+          tone: tripPage.totalElements > 0 ? 'warning' : 'success',
+        },
+      ])
+      if (isAdmin) {
+        setServices(await getServicesHealth())
       } else {
-        const rep = await getReportsOverview()
-        setOverview(rep)
-        if (isAdmin) {
-          const health = await getServicesHealth()
-          setServices(health)
-        } else {
-          setServices([])
-        }
+        setServices([])
       }
     } catch (e: any) {
       const msg = String(e?.response?.data?.message ?? e?.message ?? 'Không tải được dữ liệu dashboard')
@@ -78,7 +158,7 @@ export function DashboardPage() {
     } finally {
       setLoading(false)
     }
-  }, [isUser, toast])
+  }, [isAdmin, isUser, toast])
 
   useEffect(() => {
     void load()
@@ -118,7 +198,7 @@ export function DashboardPage() {
           <div className="glowCard" role="button" tabIndex={0} onClick={() => navigate('/me/account')} style={{ cursor: 'pointer' }}>
             <div className="statGlow" style={{ background: 'rgba(167,139,250,.1)', color: '#a78bfa' }}><IconFileText /></div>
             <div className="statValueLarge">{account?.tenDangNhap ?? '—'}</div>
-            <div className="statLabelSub">Tai khoan dang nhap</div>
+            <div className="statLabelSub">Tài khoản đăng nhập</div>
           </div>
         </div>
 
@@ -131,9 +211,9 @@ export function DashboardPage() {
               </div>
             </div>
             <div className="stack12">
-              <div className="row spaceBetween"><span className="muted">Ngay thanh toan</span><strong>{formatDate(latestPayroll?.ngayThanhToan)}</strong></div>
-              <div className="row spaceBetween"><span className="muted">Tong thu nhap</span><strong>{(latestPayroll?.tongThuNhap ?? 0).toLocaleString('vi-VN')}</strong></div>
-              <div className="row spaceBetween"><span className="muted">Phuong thuc</span><strong>{latestPayroll?.phuongThucThanhToan ?? '—'}</strong></div>
+              <div className="row spaceBetween"><span className="muted">Ngày thanh toán</span><strong>{formatDate(latestPayroll?.ngayThanhToan)}</strong></div>
+              <div className="row spaceBetween"><span className="muted">Tổng thu nhập</span><strong>{(latestPayroll?.tongThuNhap ?? 0).toLocaleString('vi-VN')}</strong></div>
+              <div className="row spaceBetween"><span className="muted">Phương thức</span><strong>{latestPayroll?.phuongThucThanhToan ?? '—'}</strong></div>
             </div>
           </div>
           <div className="stack20">
@@ -141,23 +221,21 @@ export function DashboardPage() {
               <h2 style={{ fontSize: 18, fontWeight: 900, marginBottom: 20 }}>Lịch công tác sắp tới</h2>
               <div className="stack12">
                 {upcomingTrips.length === 0 ? (
-                  <div className="muted" style={{ fontSize: 13 }}>Khong co lich cong tac chua hoan thanh.</div>
-                ) : (
-                  upcomingTrips.map((t) => (
-                    <div key={t.id} className="row spaceBetween">
-                      <span className="muted" style={{ fontSize: 13 }}>{t.diaDiem}</span>
-                      <strong style={{ fontSize: 13 }}>{formatDate(t.ngayBatDau)} - {formatDate(t.ngayKetThuc)}</strong>
-                    </div>
-                  ))
-                )}
+                  <div className="muted" style={{ fontSize: 13 }}>Không có lịch công tác chưa hoàn thành.</div>
+                ) : upcomingTrips.map((trip) => (
+                  <div key={trip.id} className="row spaceBetween">
+                    <span className="muted" style={{ fontSize: 13 }}>{trip.diaDiem}</span>
+                    <strong style={{ fontSize: 13 }}>{formatDate(trip.ngayBatDau)} - {formatDate(trip.ngayKetThuc)}</strong>
+                  </div>
+                ))}
               </div>
             </div>
             <div className="card" style={{ padding: 24, borderRadius: 20 }}>
               <h2 style={{ fontSize: 16, fontWeight: 900, marginBottom: 16 }}>Thông tin tài khoản</h2>
               <div className="stack12">
                 <div className="row spaceBetween"><span className="muted">Username</span><strong>{account?.tenDangNhap ?? '—'}</strong></div>
-                <div className="row spaceBetween"><span className="muted">Ma quyen</span><strong>{account?.quyen ?? '—'}</strong></div>
-                <div className="row spaceBetween"><span className="muted">Nhan vien ID</span><strong>{account?.nhanVienId ?? '—'}</strong></div>
+                <div className="row spaceBetween"><span className="muted">Mã quyền</span><strong>{account?.quyen ?? '—'}</strong></div>
+                <div className="row spaceBetween"><span className="muted">ID nhân viên</span><strong>{account?.nhanVienId ?? '—'}</strong></div>
               </div>
             </div>
           </div>
@@ -165,21 +243,6 @@ export function DashboardPage() {
       </div>
     )
   }
-
-  const summary = overview?.summary
-  const upCount = services.filter((s) => s.status === 'UP').length
-  const healthScore = services.length === 0 ? 0 : Math.round((upCount / services.length) * 100)
-  const healthLabel = healthScore === 100 ? 'On dinh' : healthScore >= 50 ? 'Suy giam' : 'Su co'
-  const resourceItems = useMemo(
-    () => [
-      { label: 'Khen thuong', val: summary?.khenThuong ?? 0, color: 'var(--primary)' },
-      { label: 'Cong tac', val: summary?.congTac ?? 0, color: 'var(--primary2)' },
-      { label: 'Phu cap', val: summary?.phucap ?? 0, color: 'var(--ok)' },
-      { label: 'Khoan tru', val: summary?.khoantru ?? 0, color: 'var(--danger)' },
-    ],
-    [summary]
-  )
-  const maxResource = Math.max(1, ...resourceItems.map((x) => x.val))
 
   return (
     <div className="dashboardContainer">
@@ -204,6 +267,49 @@ export function DashboardPage() {
         <div className="glowCard" role="button" tabIndex={0} onClick={() => navigate('/hrm/payroll')} style={{ cursor: 'pointer' }}><div className="statGlow" style={{ background: 'rgba(251, 113, 133, 0.1)', color: 'var(--danger)' }}><IconWallet /></div><div className="statValueLarge">{Math.round((overview?.quyLuongThangNay ?? 0) / 1_000_000).toLocaleString('vi-VN')}</div><div className="statLabelSub">Quỹ lương tháng này (triệu)</div></div>
       </div>
 
+      <div className="card" style={{ padding: 20 }}>
+        <div className="row spaceBetween" style={{ gap: 12, flexWrap: 'wrap', marginBottom: 14 }}>
+          <div>
+            <h2 style={{ fontSize: 18, fontWeight: 900, margin: 0 }}>Việc cần xử lý</h2>
+            <p className="muted" style={{ fontSize: 13, marginTop: 4 }}>Các cảnh báo nghiệp vụ cần theo dõi trong hệ thống.</p>
+          </div>
+          <button className="btn" type="button" onClick={load} disabled={loading}>{loading ? 'Đang tải...' : 'Cập nhật'}</button>
+        </div>
+        <div className="taskGrid">
+          {alerts.map((alert) => (
+            <button key={alert.title} className={`taskCard ${alert.tone}`} type="button" onClick={() => navigate(alert.route)}>
+              <span className="taskCount">{alert.count}</span>
+              <span className="taskTitle">{alert.title}</span>
+              <span className="taskDescription">{alert.description}</span>
+            </button>
+          ))}
+        </div>
+        <div className="taskPreviewGrid">
+          <div>
+            <h3 style={{ fontSize: 14, fontWeight: 900, margin: '16px 0 8px' }}>Hợp đồng sắp hết hạn</h3>
+            <div className="stack8">
+              {expiringContracts.length === 0 ? <div className="muted">Không có hợp đồng sắp hết hạn.</div> : expiringContracts.slice(0, 4).map((contract) => (
+                <div key={contract.id} className="taskItem">
+                  <span>{contract.maHopDong}</span>
+                  <strong>{formatDate(contract.ngayKetThuc)}</strong>
+                </div>
+              ))}
+            </div>
+          </div>
+          <div>
+            <h3 style={{ fontSize: 14, fontWeight: 900, margin: '16px 0 8px' }}>Đơn chờ duyệt</h3>
+            <div className="stack8">
+              {pendingLeaves.length === 0 ? <div className="muted">Không có đơn nghỉ phép chờ duyệt.</div> : pendingLeaves.slice(0, 4).map((request) => (
+                <div key={request.id} className="taskItem">
+                  <span>{request.maDon}</span>
+                  <strong>{formatDate(request.tuNgay)}</strong>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+
       <div className="dashboardLayout">
         <div className="card chartCard">
           <div className="chartHeader"><div><h2 style={{ fontSize: 18, fontWeight: 900 }}>Phân bổ tài nguyên</h2><p className="muted" style={{ fontSize: 12 }}>Theo tổng số bản ghi hiện có</p></div><div className="pill" style={{ background: 'rgba(110, 231, 255, 0.05)' }}>Tổng quan</div></div>
@@ -226,15 +332,15 @@ export function DashboardPage() {
                 <div className="progressLabel"><div style={{ fontSize: 28, fontWeight: 900 }}>{healthScore}%</div><div className="muted" style={{ fontSize: 10, textTransform: 'uppercase' }}>{healthLabel}</div></div>
               </div>
               <div className="stack12" style={{ marginTop: 20 }}>
-                {services.length === 0 ? <div className="muted" style={{ fontSize: 13 }}>Đang kiểm tra trạng thái...</div> : services.map((s) => {
-                  const ok = s.status === 'UP'
-                  return <div key={s.key} className="row spaceBetween"><span className="muted" style={{ fontSize: 13 }}>{s.label}</span><span className="row" style={{ gap: 6, color: ok ? 'var(--ok)' : 'var(--danger)', fontSize: 13, fontWeight: 700 }}><div className="statusIndicator" style={{ color: ok ? 'var(--ok)' : 'var(--danger)' }} />{ok ? 'Mượt mà' : 'Gián đoạn'}</span></div>
+                {services.length === 0 ? <div className="muted" style={{ fontSize: 13 }}>Đang kiểm tra trạng thái...</div> : services.map((service) => {
+                  const ok = service.status === 'UP'
+                  return <div key={service.key} className="row spaceBetween"><span className="muted" style={{ fontSize: 13 }}>{service.label}</span><span className="row" style={{ gap: 6, color: ok ? 'var(--ok)' : 'var(--danger)', fontSize: 13, fontWeight: 700 }}><div className="statusIndicator" style={{ color: ok ? 'var(--ok)' : 'var(--danger)' }} />{ok ? 'Mượt mà' : 'Gián đoạn'}</span></div>
                 })}
               </div>
             </div>
           ) : null}
           <div className="card" style={{ padding: 24, borderRadius: 20 }}>
-            <h2 style={{ fontSize: 16, fontWeight: 900, marginBottom: 16 }}>Chi so hop dong</h2>
+            <h2 style={{ fontSize: 16, fontWeight: 900, marginBottom: 16 }}>Chỉ số hợp đồng</h2>
             <div className="stack12">
               <div className="row spaceBetween"><span className="muted">Đang hiệu lực</span><strong>{overview?.hopDongDangHieuLuc ?? 0}</strong></div>
               <div className="row spaceBetween"><span className="muted">Sắp hết hạn (30 ngày)</span><strong>{overview?.hopDongSapHetHan30Ngay ?? 0}</strong></div>

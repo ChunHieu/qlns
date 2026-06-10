@@ -1,7 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import type { BusinessTrip, UpsertBusinessTrip } from '../lib/businessTripsApi'
-import { createBusinessTrip, deleteBusinessTrip, listBusinessTrips, updateBusinessTrip } from '../lib/businessTripsApi'
+import {
+  createBusinessTrip,
+  deleteBusinessTrip,
+  listBusinessTrips,
+  updateBusinessTrip,
+  updateBusinessTripStatus,
+} from '../lib/businessTripsApi'
 import { getLookup, type LookupItem } from '../lib/lookupsApi'
 import { useToast } from '../components/toast'
 import { Combobox } from '../components/Combobox'
@@ -15,6 +21,23 @@ function toDatetimeLocal(value?: string | null): string {
 function fromDatetimeLocal(value: string): string {
   if (!value) return ''
   return value.length === 16 ? `${value}:00` : value
+}
+
+function toDisplayDateTime(value?: string | null): string {
+  if (!value) return '-'
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return value
+  return date.toLocaleString('vi-VN')
+}
+
+function getTripDurationText(trip: BusinessTrip): string {
+  const start = new Date(trip.ngayBatDau)
+  const end = new Date(trip.ngayKetThuc)
+  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return '-'
+  const hours = Math.max(0, Math.round((end.getTime() - start.getTime()) / (1000 * 60 * 60)))
+  if (hours < 24) return `${hours} giờ`
+  const days = Math.round(hours / 24)
+  return `${days} ngày`
 }
 
 const emptyForm: UpsertBusinessTrip = {
@@ -64,6 +87,7 @@ export function BusinessTripsPage() {
   const employeeNameById = useMemo(() => new Map(employees.map((x) => [x.id, x.name])), [employees])
   const [open, setOpen] = useState(false)
   const [editing, setEditing] = useState<BusinessTrip | null>(null)
+  const [detailTrip, setDetailTrip] = useState<BusinessTrip | null>(null)
   const [form, setForm] = useState<UpsertBusinessTrip>(emptyForm)
   const [saving, setSaving] = useState(false)
 
@@ -106,6 +130,46 @@ export function BusinessTripsPage() {
   const canPrev = useMemo(() => page > 0, [page])
   const canNext = useMemo(() => page + 1 < (data.totalPages || 0), [page, data.totalPages])
 
+  async function handleExportAll() {
+    setLoading(true)
+    try {
+      const emp = employeeId.trim() ? Number(employeeId.trim()) : undefined
+      const st = status === '' ? undefined : status === 'true'
+      const params = {
+        keyword: keyword.trim() || undefined,
+        employeeId: Number.isFinite(emp as any) ? emp : undefined,
+        status: st,
+        size: 500,
+      }
+      const first = await listBusinessTrips({ ...params, page: 0 })
+      const rows = [...first.content]
+      for (let nextPage = 1; nextPage < first.totalPages; nextPage += 1) {
+        const next = await listBusinessTrips({ ...params, page: nextPage })
+        rows.push(...next.content)
+      }
+      if (rows.length === 0) {
+        toast.info('Thong bao', 'Khong co du lieu de xuat.')
+        return
+      }
+      const exportData = rows.map((b) => ({
+        ID: b.id,
+        Ma: b.maCongTac,
+        'Nhan vien': employeeNameById.get(b.nhanVienId) || `ID: ${b.nhanVienId}`,
+        'Bat dau': b.ngayBatDau,
+        'Ket thuc': b.ngayKetThuc,
+        'Dia diem': b.diaDiem,
+        'Muc dich': b.mucDich,
+        'Trang thai': b.trangThai ? 'Da hoan thanh' : 'Chua hoan thanh',
+      }))
+      exportToExcel(exportData, `Lich_Cong_Tac_HRM_${new Date().getTime()}`, 'LichCongTac')
+      toast.success('Xuat Excel thanh cong', `Da xuat ${rows.length} lich cong tac.`)
+    } catch (e: any) {
+      toast.error('Xuat Excel that bai', String(e?.response?.data?.message ?? e?.message ?? 'Khong tai duoc toan bo du lieu'))
+    } finally {
+      setLoading(false)
+    }
+  }
+
   function startCreate() {
     setEditing(null)
     setForm(buildDefaultTripForm())
@@ -125,7 +189,13 @@ export function BusinessTripsPage() {
     setOpen(true)
   }
 
+  function openDetail(b: BusinessTrip) {
+    setDetailTrip(b)
+  }
+
   function handleExport() {
+    void handleExportAll()
+    return
     if (data.content.length === 0) {
       toast.info('Thông báo', 'Không có dữ liệu để xuất.')
       return
@@ -182,7 +252,19 @@ export function BusinessTripsPage() {
         trangThai: Boolean(form.trangThai),
       }
       if (editing) {
-        await updateBusinessTrip(editing.id, payload)
+        const onlyStatusChanged =
+          editing.trangThai !== payload.trangThai &&
+          editing.nhanVienId === payload.nhanVienId &&
+          new Date(editing.ngayBatDau).getTime() === new Date(payload.ngayBatDau).getTime() &&
+          new Date(editing.ngayKetThuc).getTime() === new Date(payload.ngayKetThuc).getTime() &&
+          editing.diaDiem.trim() === payload.diaDiem &&
+          editing.mucDich.trim() === payload.mucDich
+
+        if (onlyStatusChanged) {
+          await updateBusinessTripStatus(editing.id, payload.trangThai)
+        } else {
+          await updateBusinessTrip(editing.id, payload)
+        }
         toast.success('Cập nhật thành công', 'Lịch công tác đã được cập nhật.')
       } else {
         await createBusinessTrip(payload)
@@ -223,7 +305,7 @@ export function BusinessTripsPage() {
           <button className="btn" onClick={() => navigate('/hrm/employees')} title="Quay lại danh sách nhân viên">
             ← Quay lại danh sách nhân viên
           </button>
-          <button className="btn" onClick={handleExport} title="Xuất dữ liệu hiện tại ra Excel">
+          <button className="btn" onClick={handleExport} title="Xuất toàn bộ dữ liệu theo bộ lọc hiện tại ra Excel">
             Xuất Excel
           </button>
           <button className="btn" onClick={load} disabled={loading}>
@@ -289,10 +371,17 @@ export function BusinessTripsPage() {
         </div>
 
         <div style={{ marginTop: 12, overflow: 'auto' }}>
-          <table className="table">
+          <table className="table" style={{ tableLayout: 'fixed', width: '100%' }}>
+            <colgroup>
+              <col style={{ width: '15%' }} />
+              <col style={{ width: '24%' }} />
+              <col style={{ width: '14%' }} />
+              <col style={{ width: '14%' }} />
+              <col style={{ width: '11%' }} />
+              <col style={{ width: '22%' }} />
+            </colgroup>
             <thead>
               <tr>
-                <th>ID</th>
                 <th>Mã</th>
                 <th>Nhân viên</th>
                 <th>Bắt đầu</th>
@@ -304,15 +393,18 @@ export function BusinessTripsPage() {
             <tbody>
               {data.content.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="muted">
+                  <td colSpan={6} className="muted">
                     Không có dữ liệu
                   </td>
                 </tr>
               ) : (
                 data.content.map((b) => (
                   <tr key={b.id}>
-                    <td>{b.id}</td>
-                    <td style={{ fontWeight: 900 }}>{b.maCongTac}</td>
+                    <td title={b.maCongTac}>
+                      <span style={{ display: 'inline-block', maxWidth: '100%', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', verticalAlign: 'bottom', fontWeight: 900 }}>
+                        {b.maCongTac}
+                      </span>
+                    </td>
                     <td>
                       {employeeNameById.get(b.nhanVienId) ? (
                         <>
@@ -324,6 +416,12 @@ export function BusinessTripsPage() {
                               textDecoration: 'underline',
                               textUnderlineOffset: '4px',
                               textDecorationColor: 'rgba(110, 231, 255, 0.3)',
+                              whiteSpace: 'nowrap',
+                              display: 'inline-block',
+                              maxWidth: '100%',
+                              overflow: 'hidden',
+                              textOverflow: 'ellipsis',
+                              verticalAlign: 'bottom',
                             }}
                             onClick={() => {
                               setEmployeeId(String(b.nhanVienId))
@@ -347,15 +445,26 @@ export function BusinessTripsPage() {
                         </span>
                       )}
                     </td>
-                    <td>{toDatetimeLocal(b.ngayBatDau)}</td>
-                    <td>{toDatetimeLocal(b.ngayKetThuc)}</td>
+                    <td title={toDatetimeLocal(b.ngayBatDau)}>
+                      <span style={{ display: 'inline-block', maxWidth: '100%', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', verticalAlign: 'bottom' }}>
+                        {toDatetimeLocal(b.ngayBatDau)}
+                      </span>
+                    </td>
+                    <td title={toDatetimeLocal(b.ngayKetThuc)}>
+                      <span style={{ display: 'inline-block', maxWidth: '100%', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', verticalAlign: 'bottom' }}>
+                        {toDatetimeLocal(b.ngayKetThuc)}
+                      </span>
+                    </td>
                     <td>{b.trangThai ? 'Đã hoàn thành' : 'Chưa hoàn thành'}</td>
                     <td>
-                      <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
-                        <button className="btn" onClick={() => startEdit(b)}>
+                      <div className="row" style={{ gap: 4, flexWrap: 'nowrap', whiteSpace: 'nowrap' }}>
+                        <button className="btn" style={{ padding: '8px 10px', fontSize: 12 }} onClick={() => openDetail(b)}>
+                          Chi tiết
+                        </button>
+                        <button className="btn" style={{ padding: '8px 10px', fontSize: 12 }} onClick={() => startEdit(b)}>
                           Sửa
                         </button>
-                        <button className="btn" onClick={() => onDelete(b.id)}>
+                        <button className="btn" style={{ padding: '8px 10px', fontSize: 12 }} onClick={() => onDelete(b.id)}>
                           Xoá
                         </button>
                       </div>
@@ -459,6 +568,67 @@ export function BusinessTripsPage() {
                   value={String(form.mucDich ?? '')}
                   onChange={(e) => setForm((s) => ({ ...s, mucDich: e.target.value }))}
                 />
+              </div>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {detailTrip ? (
+        <div className="modalOverlay" onMouseDown={() => setDetailTrip(null)}>
+          <div className="card modalCard" style={{ maxWidth: 860 }} onMouseDown={(e) => e.stopPropagation()}>
+            <div className="row spaceBetween" style={{ marginBottom: 16, gap: 10, flexWrap: 'wrap' }}>
+              <div>
+                <div style={{ fontWeight: 900, fontSize: 18 }}>Chi tiết lịch công tác</div>
+                <div className="muted" style={{ marginTop: 6 }}>
+                  {detailTrip.maCongTac} · {employeeNameById.get(detailTrip.nhanVienId) || `ID: ${detailTrip.nhanVienId}`}
+                </div>
+              </div>
+              <button className="btn" onClick={() => setDetailTrip(null)}>
+                Đóng
+              </button>
+            </div>
+
+            <div className="stack16">
+              <div className="detailGrid">
+                <div>
+                  <span className="muted">Mã công tác</span>
+                  <strong>{detailTrip.maCongTac}</strong>
+                </div>
+                <div>
+                  <span className="muted">Nhân viên</span>
+                  <strong>{employeeNameById.get(detailTrip.nhanVienId) || `ID: ${detailTrip.nhanVienId}`}</strong>
+                </div>
+                <div>
+                  <span className="muted">Trạng thái</span>
+                  <strong>{detailTrip.trangThai ? 'Đã hoàn thành' : 'Chưa hoàn thành'}</strong>
+                </div>
+                <div>
+                  <span className="muted">Thời lượng</span>
+                  <strong>{getTripDurationText(detailTrip)}</strong>
+                </div>
+                <div>
+                  <span className="muted">Bắt đầu</span>
+                  <strong>{toDisplayDateTime(detailTrip.ngayBatDau)}</strong>
+                </div>
+                <div>
+                  <span className="muted">Kết thúc</span>
+                  <strong>{toDisplayDateTime(detailTrip.ngayKetThuc)}</strong>
+                </div>
+              </div>
+
+              <div className="card" style={{ padding: 14 }}>
+                <div style={{ fontWeight: 800, marginBottom: 8 }}>Địa điểm</div>
+                <div style={{ whiteSpace: 'pre-wrap', lineHeight: 1.6 }}>
+                  {detailTrip.diaDiem?.trim() ? detailTrip.diaDiem : 'Không có địa điểm'}
+                </div>
+              </div>
+
+              <div className="card" style={{ padding: 14 }}>
+                <div style={{ fontWeight: 800, marginBottom: 8 }}>Mục đích</div>
+                <div style={{ whiteSpace: 'pre-wrap', lineHeight: 1.6 }}>
+                  {detailTrip.mucDich?.trim() ? detailTrip.mucDich : 'Không có mục đích'}
+                </div>
               </div>
             </div>
           </div>

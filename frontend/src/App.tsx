@@ -7,6 +7,7 @@ import { LoginPage } from './pages/LoginPage.tsx'
 import { DepartmentsPage } from './pages/DepartmentsPage.tsx'
 import { DegreesPage } from './pages/DegreesPage.tsx'
 import { EmployeesPage } from './pages/EmployeesPage.tsx'
+import { EmployeeDetailPage } from './pages/EmployeeDetailPage.tsx'
 import { PositionsPage } from './pages/PositionsPage.tsx'
 import { ContractsPage } from './pages/ContractsPage.tsx'
 import { PayrollPage } from './pages/PayrollPage.tsx'
@@ -53,6 +54,14 @@ export default function App() {
           element={
             <RequireRole allow={['ADMIN', 'MANAGER']}>
               <EmployeesPage />
+            </RequireRole>
+          }
+        />
+        <Route
+          path="hrm/employees/:id"
+          element={
+            <RequireRole allow={['ADMIN', 'MANAGER']}>
+              <EmployeeDetailPage />
             </RequireRole>
           }
         />

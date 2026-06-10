@@ -53,6 +53,7 @@ com\qlns\hrmservice\reward\RewardRepository.class
 com\qlns\hrmservice\degree\DegreeController$NextCodeDto.class
 com\qlns\hrmservice\education\EducationLevelController.class
 com\qlns\hrmservice\position\PositionController.class
+com\qlns\hrmservice\web\ForbiddenException.class
 com\qlns\hrmservice\businesstrip\BusinessTripController$BusinessTripDto.class
 com\qlns\hrmservice\education\EducationLevelController$EducationLevelDto.class
 com\qlns\hrmservice\reward\RewardController$NextCodeDto.class
@@ -85,6 +86,8 @@ com\qlns\hrmservice\employee\EmployeeEntity.class
 com\qlns\hrmservice\reports\ReportsController$ReportsSummaryDto.class
 com\qlns\hrmservice\businesstrip\BusinessTripController$UpsertBusinessTripRequest.class
 com\qlns\hrmservice\position\PositionController$UpsertPositionRequest.class
+com\qlns\hrmservice\security\HrmAccess.class
+com\qlns\hrmservice\businesstrip\BusinessTripController$UpdateBusinessTripStatusRequest.class
 com\qlns\hrmservice\deduction\DeductionController$UpsertDeductionRequest.class
 com\qlns\hrmservice\web\NotFoundException.class
 com\qlns\hrmservice\worktime\WorkTimeAdjustmentRepository.class
@@ -107,6 +110,7 @@ com\qlns\hrmservice\reward\RewardController.class
 com\qlns\hrmservice\businesstrip\BusinessTripEntity.class
 com\qlns\hrmservice\specialty\SpecialtyEntity.class
 com\qlns\hrmservice\employee\EmployeeController$EmployeeDto.class
+com\qlns\hrmservice\payroll\PayrollController$WorkTimeBreakdown.class
 com\qlns\hrmservice\reward\RewardController$UpsertRewardRequest.class
 com\qlns\hrmservice\payroll\PayrollController$EffectivePositionDto.class
 com\qlns\hrmservice\worktime\WorkTimeAdjustmentService.class

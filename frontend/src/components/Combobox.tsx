@@ -53,7 +53,7 @@ export function Combobox({
     // Using capture: true to ensure we catch the event before stopPropagation()
     document.addEventListener('mousedown', onDocMouseDown, true)
     return () => document.removeEventListener('mousedown', onDocMouseDown, true)
-  }, [])
+  }, [filtered, highlight, onChange, open, query])
 
   useEffect(() => {
     if (open) setHighlight(0)

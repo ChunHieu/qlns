@@ -35,19 +35,41 @@ public class HrmRuleAssistant {
     String q = normalize(raw);
 
     if (isGreeting(q)) {
-      return "ChÃƒÆ’Ã‚Â o bÃƒÂ¡Ã‚ÂºÃ‚Â¡n. TÃƒÆ’Ã‚Â´i cÃƒÆ’Ã‚Â³ thÃƒÂ¡Ã‚Â»Ã†â€™ hÃƒÂ¡Ã‚Â»Ã¢â‚¬â€ trÃƒÂ¡Ã‚Â»Ã‚Â£ tra cÃƒÂ¡Ã‚Â»Ã‚Â©u nhÃƒÆ’Ã‚Â¢n viÃƒÆ’Ã‚Âªn, lÃƒâ€ Ã‚Â°Ãƒâ€ Ã‚Â¡ng, hÃƒÂ¡Ã‚Â»Ã‚Â£p Ãƒâ€žÃ¢â‚¬ËœÃƒÂ¡Ã‚Â»Ã¢â‚¬Å“ng, lÃƒÂ¡Ã‚Â»Ã¢â‚¬Â¹ch cÃƒÆ’Ã‚Â´ng tÃƒÆ’Ã‚Â¡c vÃƒÆ’Ã‚Â  ngÃƒÆ’Ã‚Â y cÃƒÆ’Ã‚Â´ng. BÃƒÂ¡Ã‚ÂºÃ‚Â¡n cÃƒÂ¡Ã‚ÂºÃ‚Â§n xem gÃƒÆ’Ã‚Â¬?";
+      return "Chao ban. Toi co the ho tro tra cuu nhan vien, luong, hop dong, lich cong tac va ngay cong. Ban can xem gi?";
     }
     if (isThanks(q)) {
-      return "KhÃƒÆ’Ã‚Â´ng cÃƒÆ’Ã‚Â³ gÃƒÆ’Ã‚Â¬. NÃƒÂ¡Ã‚ÂºÃ‚Â¿u cÃƒÂ¡Ã‚ÂºÃ‚Â§n tra cÃƒÂ¡Ã‚Â»Ã‚Â©u chÃƒÆ’Ã‚Â­nh xÃƒÆ’Ã‚Â¡c hÃƒâ€ Ã‚Â¡n, hÃƒÆ’Ã‚Â£y nÃƒÆ’Ã‚Â³i rÃƒÆ’Ã‚Âµ thÃƒÆ’Ã‚Â¡ng/nÃƒâ€žÃ†â€™m hoÃƒÂ¡Ã‚ÂºÃ‚Â·c mÃƒÆ’Ã‚Â£ nhÃƒÆ’Ã‚Â¢n viÃƒÆ’Ã‚Âªn.";
+      return "Khong co gi. Neu can tra cuu chinh xac hon, hay noi ro thang/nam hoac ma nhan vien.";
     }
 
     boolean selfOnly = isSelfOnly(role);
     boolean elevated = !selfOnly;
 
+    if (selfOnly && isEmployeeAggregateQuery(q)) {
+      return selfOnlyAggregateMessage();
+    }
+
     Integer targetEmployeeId = parseEmployeeId(raw).orElse(null);
     List<Map<String, Object>> employeeCandidates = targetEmployeeId == null
         ? resolveEmployeeCandidatesByName(raw, userId, ownerNhanVienId, role)
         : List.of();
+    if (selfOnly && targetEmployeeId != null && !targetEmployeeId.equals(ownerNhanVienId)) {
+      return selfOnlyEmployeeMessage();
+    }
+    if (selfOnly && employeeCandidates.size() > 1) {
+      List<Map<String, Object>> ownMatches = new ArrayList<>();
+      for (Map<String, Object> candidate : employeeCandidates) {
+        if (ownerNhanVienId.equals(toInt(candidate.get("id")))) {
+          ownMatches.add(candidate);
+        }
+      }
+      employeeCandidates = ownMatches;
+      if (employeeCandidates.isEmpty()) {
+        return selfOnlyEmployeeMessage();
+      }
+    }
+    if (selfOnly && employeeCandidates.size() == 1 && !ownerNhanVienId.equals(toInt(employeeCandidates.get(0).get("id")))) {
+      return selfOnlyEmployeeMessage();
+    }
     if (targetEmployeeId == null && employeeCandidates.size() > 1) {
       return buildEmployeeDisambiguation(employeeCandidates);
     }
@@ -56,7 +78,7 @@ public class HrmRuleAssistant {
         : null;
     Integer requestedEmployeeId = targetEmployeeId != null ? targetEmployeeId : namedEmployeeId;
     if (selfOnly && requestedEmployeeId != null && !requestedEmployeeId.equals(ownerNhanVienId)) {
-      return "TÃƒÆ’Ã‚Â i khoÃƒÂ¡Ã‚ÂºÃ‚Â£n hiÃƒÂ¡Ã‚Â»Ã¢â‚¬Â¡n tÃƒÂ¡Ã‚ÂºÃ‚Â¡i chÃƒÂ¡Ã‚Â»Ã¢â‚¬Â° Ãƒâ€žÃ¢â‚¬ËœÃƒâ€ Ã‚Â°ÃƒÂ¡Ã‚Â»Ã‚Â£c xem dÃƒÂ¡Ã‚Â»Ã‚Â¯ liÃƒÂ¡Ã‚Â»Ã¢â‚¬Â¡u cÃƒÂ¡Ã‚Â»Ã‚Â§a chÃƒÆ’Ã‚Â­nh mÃƒÆ’Ã‚Â¬nh. HÃƒÆ’Ã‚Â£y bÃƒÂ¡Ã‚Â»Ã‚Â phÃƒÂ¡Ã‚ÂºÃ‚Â§n nhÃƒÆ’Ã‚Â¢n viÃƒÆ’Ã‚Âªn khÃƒÆ’Ã‚Â¡c hoÃƒÂ¡Ã‚ÂºÃ‚Â·c Ãƒâ€žÃ¢â‚¬ËœÃƒâ€žÃ†â€™ng nhÃƒÂ¡Ã‚ÂºÃ‚Â­p bÃƒÂ¡Ã‚ÂºÃ‚Â±ng tÃƒÆ’Ã‚Â i khoÃƒÂ¡Ã‚ÂºÃ‚Â£n quÃƒÂ¡Ã‚ÂºÃ‚Â£n trÃƒÂ¡Ã‚Â»Ã¢â‚¬Â¹.";
+      return selfOnlyEmployeeMessage();
     }
 
     Integer effectiveEmployeeId = requestedEmployeeId != null ? requestedEmployeeId : ownerNhanVienId;
@@ -65,13 +87,107 @@ public class HrmRuleAssistant {
     Optional<YearMonth> ym = parseYearMonth(raw);
     Optional<Integer> year = parseYear(raw);
 
+    boolean employeeOrganizationQuery = containsAny(
+        q,
+        "thuoc phong nao",
+        "phong ban nao",
+        "chuc vu gi",
+        "giu chuc vu gi",
+        "lam vi tri gi"
+    );
+    boolean hasEmployeeTarget = requestedEmployeeId != null || selfOnly || containsAny(q, "toi", "cua toi");
+    if (employeeOrganizationQuery && hasEmployeeTarget) {
+      Map employee = selfOnly
+          ? hrm.myEmployee(userId, String.valueOf(ownerNhanVienId), role)
+          : hrm.employeeDetail(userId, String.valueOf(ownerNhanVienId), role, effectiveEmployeeId);
+      if (employee == null || employee.get("id") == null) {
+        return "Không tìm thấy nhân viên cần tra cứu.";
+      }
+      Integer departmentId = toInt(employee.get("phongBanId"));
+      Integer positionId = toInt(employee.get("chucVuId"));
+      String departmentName = departmentId == null
+          ? "chưa có thông tin"
+          : resolveLookupName("phongban", departmentId, userId, ownerNhanVienId, role).orElse("phòng ban #" + departmentId);
+      String positionName = positionId == null
+          ? "chưa có thông tin"
+          : resolveLookupName("chucvu", positionId, userId, ownerNhanVienId, role).orElse("chức vụ #" + positionId);
+      String name = cleanDataText(String.valueOf(employee.get("tenNv")));
+      return name + " (#" + employee.get("id") + ") thuộc " + departmentName
+          + " và giữ chức vụ " + positionName + ".";
+    }
+
+    boolean organizationPersonQuery = containsAny(
+        q,
+        "ai la",
+        "la ai",
+        "ai lam",
+        "nguoi nao",
+        "giu chuc vu",
+        "phu trach",
+        "quan ly phong",
+        "co ai lam"
+    );
+    if (elevated && organizationPersonQuery) {
+      Optional<Integer> deptId = resolveLookupId("phongban", raw, userId, ownerNhanVienId, role);
+      if (deptId.isEmpty()) {
+        deptId = resolveLookupIdByAnyMention("phongban", raw, userId, ownerNhanVienId, role);
+      }
+      Optional<Integer> positionId = resolveLookupIdByAnyMention("chucvu", raw, userId, ownerNhanVienId, role);
+      if (positionId.isEmpty() && containsAny(q, "quan ly phong", "phu trach phong")) {
+        positionId = resolveLookupIdByAnyMention("chucvu", "Trưởng phòng", userId, ownerNhanVienId, role);
+      }
+      if (positionId.isEmpty()) {
+        return "Hãy ghi rõ chức vụ cần tìm. Ví dụ: \"Ai là Giám đốc?\" hoặc \"Phòng Kế toán ai là Trưởng phòng?\".";
+      }
+
+      Map empPage = hrm.employees(userId, String.valueOf(ownerNhanVienId), role, null, 0, 100);
+      List<Map<String, Object>> matches = new ArrayList<>();
+      for (Map<String, Object> employee : extractContent(empPage)) {
+        Integer employeeDepartmentId = toInt(employee.get("phongBanId"));
+        Integer employeePositionId = toInt(employee.get("chucVuId"));
+        boolean departmentMatches = deptId.isEmpty() || deptId.get().equals(employeeDepartmentId);
+        if (departmentMatches && positionId.get().equals(employeePositionId)) {
+          matches.add(employee);
+        }
+      }
+
+      String positionName = resolveLookupName("chucvu", positionId.get(), userId, ownerNhanVienId, role)
+          .orElse("chức vụ #" + positionId.get());
+      String departmentSuffix = "";
+      if (deptId.isPresent()) {
+        departmentSuffix = " tại " + resolveLookupName("phongban", deptId.get(), userId, ownerNhanVienId, role)
+            .orElse("phòng ban #" + deptId.get());
+      }
+      if (matches.isEmpty()) {
+        return "Hiện chưa có nhân viên nào giữ chức vụ " + positionName + departmentSuffix + ".";
+      }
+      if (matches.size() == 1) {
+        Map<String, Object> employee = matches.get(0);
+        return positionName + departmentSuffix + " là " + cleanDataText(String.valueOf(employee.get("tenNv")))
+            + " (#" + employee.get("id") + ").";
+      }
+
+      StringBuilder answer = new StringBuilder("Các nhân viên giữ chức vụ ")
+          .append(positionName)
+          .append(departmentSuffix)
+          .append(":\n");
+      for (Map<String, Object> employee : matches) {
+        answer.append("- #")
+            .append(employee.get("id"))
+            .append(": ")
+            .append(cleanDataText(String.valueOf(employee.get("tenNv"))))
+            .append("\n");
+      }
+      return answer.toString().trim();
+    }
+
     if (elevated && (containsAny(q, "nhan vien theo phong", "theo phong ban", "nhan vien phong", "phong ban") || q.contains("phong "))) {
       Optional<Integer> deptId = resolveLookupId("phongban", raw, userId, ownerNhanVienId, role);
       if (deptId.isEmpty()) {
         deptId = resolveLookupIdByAnyMention("phongban", raw, userId, ownerNhanVienId, role);
       }
       if (deptId.isEmpty()) {
-        return "HÃƒÆ’Ã‚Â£y ghi rÃƒÆ’Ã‚Âµ tÃƒÆ’Ã‚Âªn phÃƒÆ’Ã‚Â²ng ban. VÃƒÆ’Ã‚Â­ dÃƒÂ¡Ã‚Â»Ã‚Â¥: \"NhÃƒÆ’Ã‚Â¢n viÃƒÆ’Ã‚Âªn theo phÃƒÆ’Ã‚Â²ng ban PhÃƒÆ’Ã‚Â²ng IT\".";
+        return "Hay ghi ro ten phong ban. Vi du: \"Nhan vien theo phong ban Phong IT\".";
       }
       Map empPage = hrm.employees(userId, String.valueOf(ownerNhanVienId), role, null, 0, 100);
       List<Map<String, Object>> rows = extractContent(empPage);
@@ -82,22 +198,22 @@ public class HrmRuleAssistant {
           filtered.add(r);
         }
       }
-      String deptName = resolveLookupName("phongban", deptId.get(), userId, ownerNhanVienId, role).orElse("phÃƒÆ’Ã‚Â²ng ban #" + deptId.get());
+      String deptName = resolveLookupName("phongban", deptId.get(), userId, ownerNhanVienId, role).orElse("phong ban #" + deptId.get());
       if (filtered.isEmpty()) {
-        return "KhÃƒÆ’Ã‚Â´ng cÃƒÆ’Ã‚Â³ nhÃƒÆ’Ã‚Â¢n viÃƒÆ’Ã‚Âªn thuÃƒÂ¡Ã‚Â»Ã¢â€žÂ¢c " + deptName + ".";
+        return "Khong co nhan vien thuoc " + deptName + ".";
       }
       if (containsAny(q, "bao nhieu", "co may", "count")) {
-        return "SÃƒÂ¡Ã‚Â»Ã¢â‚¬Ëœ nhÃƒÆ’Ã‚Â¢n viÃƒÆ’Ã‚Âªn thuÃƒÂ¡Ã‚Â»Ã¢â€žÂ¢c " + deptName + ": " + filtered.size() + ".";
+        return "So nhan vien thuoc " + deptName + ": " + filtered.size() + ".";
       }
       StringBuilder sb = new StringBuilder();
-      sb.append("NhÃƒÆ’Ã‚Â¢n viÃƒÆ’Ã‚Âªn thuÃƒÂ¡Ã‚Â»Ã¢â€žÂ¢c ").append(deptName).append(":\n");
+      sb.append("Nhan vien thuoc ").append(deptName).append(":\n");
       int max = Math.min(filtered.size(), 50);
       for (int i = 0; i < max; i++) {
         Map<String, Object> e = filtered.get(i);
-        sb.append("- #").append(String.valueOf(e.get("id"))).append(": ").append(String.valueOf(e.get("tenNv"))).append("\n");
+        sb.append("- #").append(String.valueOf(e.get("id"))).append(": ").append(cleanDataText(String.valueOf(e.get("tenNv")))).append("\n");
       }
       if (filtered.size() > max) {
-        sb.append("... (cÃƒÆ’Ã‚Â²n ").append(filtered.size() - max).append(" ngÃƒâ€ Ã‚Â°ÃƒÂ¡Ã‚Â»Ã‚Âi)\n");
+        sb.append("... (con ").append(filtered.size() - max).append(" nguoi)\n");
       }
       return sb.toString().trim();
     }
@@ -105,7 +221,7 @@ public class HrmRuleAssistant {
     if (elevated && containsAny(q, "nhan vien theo chuc vu", "theo chuc vu", "chuc vu")) {
       Optional<Integer> posId = resolveLookupId("chucvu", raw, userId, ownerNhanVienId, role);
       if (posId.isEmpty()) {
-        return "HÃƒÆ’Ã‚Â£y ghi rÃƒÆ’Ã‚Âµ tÃƒÆ’Ã‚Âªn chÃƒÂ¡Ã‚Â»Ã‚Â©c vÃƒÂ¡Ã‚Â»Ã‚Â¥. VÃƒÆ’Ã‚Â­ dÃƒÂ¡Ã‚Â»Ã‚Â¥: \"NhÃƒÆ’Ã‚Â¢n viÃƒÆ’Ã‚Âªn theo chÃƒÂ¡Ã‚Â»Ã‚Â©c vÃƒÂ¡Ã‚Â»Ã‚Â¥ KÃƒÂ¡Ã‚ÂºÃ‚Â¿ toÃƒÆ’Ã‚Â¡n\".";
+        return "Hay ghi ro ten chuc vu. Vi du: \"Nhan vien theo chuc vu Ke toan\".";
       }
       Map empPage = hrm.employees(userId, String.valueOf(ownerNhanVienId), role, null, 0, 100);
       List<Map<String, Object>> rows = extractContent(empPage);
@@ -116,56 +232,59 @@ public class HrmRuleAssistant {
           filtered.add(r);
         }
       }
-      String posName = resolveLookupName("chucvu", posId.get(), userId, ownerNhanVienId, role).orElse("chÃƒÂ¡Ã‚Â»Ã‚Â©c vÃƒÂ¡Ã‚Â»Ã‚Â¥ #" + posId.get());
+      String posName = resolveLookupName("chucvu", posId.get(), userId, ownerNhanVienId, role).orElse("chuc vu #" + posId.get());
       if (filtered.isEmpty()) {
-        return "KhÃƒÆ’Ã‚Â´ng cÃƒÆ’Ã‚Â³ nhÃƒÆ’Ã‚Â¢n viÃƒÆ’Ã‚Âªn thuÃƒÂ¡Ã‚Â»Ã¢â€žÂ¢c " + posName + ".";
+        return "Khong co nhan vien thuoc " + posName + ".";
       }
       if (containsAny(q, "bao nhieu", "co may", "count")) {
-        return "SÃƒÂ¡Ã‚Â»Ã¢â‚¬Ëœ nhÃƒÆ’Ã‚Â¢n viÃƒÆ’Ã‚Âªn thuÃƒÂ¡Ã‚Â»Ã¢â€žÂ¢c " + posName + ": " + filtered.size() + ".";
+        return "So nhan vien thuoc " + posName + ": " + filtered.size() + ".";
       }
       StringBuilder sb = new StringBuilder();
-      sb.append("NhÃƒÆ’Ã‚Â¢n viÃƒÆ’Ã‚Âªn thuÃƒÂ¡Ã‚Â»Ã¢â€žÂ¢c ").append(posName).append(":\n");
+      sb.append("Nhan vien thuoc ").append(posName).append(":\n");
       int max = Math.min(filtered.size(), 50);
       for (int i = 0; i < max; i++) {
         Map<String, Object> e = filtered.get(i);
-        sb.append("- #").append(String.valueOf(e.get("id"))).append(": ").append(String.valueOf(e.get("tenNv"))).append("\n");
+        sb.append("- #").append(String.valueOf(e.get("id"))).append(": ").append(cleanDataText(String.valueOf(e.get("tenNv")))).append("\n");
       }
       if (filtered.size() > max) {
-        sb.append("... (cÃƒÆ’Ã‚Â²n ").append(filtered.size() - max).append(" ngÃƒâ€ Ã‚Â°ÃƒÂ¡Ã‚Â»Ã‚Âi)\n");
+        sb.append("... (con ").append(filtered.size() - max).append(" nguoi)\n");
       }
       return sb.toString().trim();
     }
 
-    if (containsAny(q, "bao nhieu nhan vien", "co bao nhieu nhan vien", "tong nhan vien", "count employee")) {
+    if (isEmployeeAggregateQuery(q)) {
+      if (selfOnly) {
+        return selfOnlyAggregateMessage();
+      }
       Map page = hrm.employees(userId, String.valueOf(ownerNhanVienId), role, null, 0, 1);
       Object total = page == null ? null : page.get("totalElements");
       if (total == null) {
-        return "ChÃƒâ€ Ã‚Â°a lÃƒÂ¡Ã‚ÂºÃ‚Â¥y Ãƒâ€žÃ¢â‚¬ËœÃƒâ€ Ã‚Â°ÃƒÂ¡Ã‚Â»Ã‚Â£c tÃƒÂ¡Ã‚Â»Ã¢â‚¬Â¢ng sÃƒÂ¡Ã‚Â»Ã¢â‚¬Ëœ nhÃƒÆ’Ã‚Â¢n viÃƒÆ’Ã‚Âªn (HRM_UNAVAILABLE).";
+        return "Chua lay duoc tong so nhan vien (HRM_UNAVAILABLE).";
       }
-      return "TÃƒÂ¡Ã‚Â»Ã¢â‚¬Â¢ng sÃƒÂ¡Ã‚Â»Ã¢â‚¬Ëœ nhÃƒÆ’Ã‚Â¢n viÃƒÆ’Ã‚Âªn hiÃƒÂ¡Ã‚Â»Ã¢â‚¬Â¡n cÃƒÆ’Ã‚Â³: " + total + ".";
+      return "Tong so nhan vien hien co: " + total + ".";
     }
 
     if (elevated && containsAny(q, "quy luong", "tong quy luong", "tong luong thang", "tong thu nhap thang")) {
       if (ym.isEmpty()) {
-        return "H?y n?i r? th?ng/nam. V? d?: \"Qu? luong th?ng 04/2026\".";
+        return "Hay noi ro thang/nam. Vi du: \"Quy luong thang 04/2026\".";
       }
       YearMonth target = ym.get();
       Map pPage = hrm.payroll(userId, String.valueOf(ownerNhanVienId), role, null, null, 0, 500);
       List<Map<String, Object>> rows = filterPayroll(extractContent(pPage), Optional.of(target), Optional.empty());
       if (rows.isEmpty()) {
-        return "Kh?ng c? d? li?u b?ng luong trong " + target.format(DateTimeFormatter.ofPattern("MM/yyyy")) + ".";
+        return "Khong co du lieu bang luong trong " + target.format(DateTimeFormatter.ofPattern("MM/yyyy")) + ".";
       }
       BigDecimal totalAmount = BigDecimal.ZERO;
       for (Map<String, Object> row : rows) {
         totalAmount = totalAmount.add(toMoneyDecimal(row.get("tongThuNhap")));
       }
-      return "Qu? luong th?ng " + target.format(DateTimeFormatter.ofPattern("MM/yyyy"))
-          + ": " + formatMoney(totalAmount) + " cho " + rows.size() + " b?ng luong.";
+      return "Quy luong thang " + target.format(DateTimeFormatter.ofPattern("MM/yyyy"))
+          + ": " + formatMoney(totalAmount) + " cho " + rows.size() + " bang luong.";
     }
 
     if (elevated && containsAny(q, "chua co bang luong", "chua tao bang luong", "nhan vien chua co luong")) {
       if (ym.isEmpty()) {
-        return "H?y n?i r? th?ng/nam. V? d?: \"Nh?n vi?n chua c? b?ng luong th?ng 04/2026\".";
+        return "Hay noi ro thang/nam. Vi du: \"Nhan vien chua co bang luong thang 04/2026\".";
       }
       YearMonth target = ym.get();
       Map employeePage = hrm.employees(userId, String.valueOf(ownerNhanVienId), role, null, 0, 500);
@@ -187,10 +306,10 @@ public class HrmRuleAssistant {
         }
       }
       if (missing.isEmpty()) {
-        return "T?t c? nh?n vi?n hi?n c? d?u d? c? b?ng luong th?ng " + target.format(DateTimeFormatter.ofPattern("MM/yyyy")) + ".";
+        return "Tat ca nhan vien hien co deu da co bang luong thang " + target.format(DateTimeFormatter.ofPattern("MM/yyyy")) + ".";
       }
       StringBuilder sb = new StringBuilder();
-      sb.append("Nh?n vi?n chua c? b?ng luong th?ng ")
+      sb.append("Nhan vien chua co bang luong thang ")
           .append(target.format(DateTimeFormatter.ofPattern("MM/yyyy")))
           .append(":\n");
       int max = Math.min(missing.size(), 20);
@@ -199,27 +318,27 @@ public class HrmRuleAssistant {
         sb.append("- ").append(formatEmployeeLabel(employee, toInt(employee.get("id")))).append("\n");
       }
       if (missing.size() > max) {
-        sb.append("... (c?n ").append(missing.size() - max).append(" ngu?i)\n");
+        sb.append("... (con ").append(missing.size() - max).append(" nguoi)\n");
       }
       return sb.toString().trim();
     }
 
     if (elevated && containsAny(q, "luong phong ban", "bang luong phong ban", "quy luong phong ban")) {
       if (ym.isEmpty()) {
-        return "H?y n?i r? th?ng/nam. V? d?: \"B?ng luong ph?ng ban IT th?ng 04/2026\".";
+        return "Hay noi ro thang/nam. Vi du: \"Bang luong phong ban IT thang 04/2026\".";
       }
       Optional<Integer> deptId = resolveLookupId("phongban", raw, userId, ownerNhanVienId, role);
       if (deptId.isEmpty()) {
         deptId = resolveLookupIdByAnyMention("phongban", raw, userId, ownerNhanVienId, role);
       }
       if (deptId.isEmpty()) {
-        return "H?y ghi r? t?n ph?ng ban. V? d?: \"B?ng luong ph?ng ban IT th?ng 04/2026\".";
+        return "Hay ghi ro ten phong ban. Vi du: \"Bang luong phong ban IT thang 04/2026\".";
       }
       YearMonth target = ym.get();
-      String deptName = resolveLookupName("phongban", deptId.get(), userId, ownerNhanVienId, role).orElse("ph?ng ban #" + deptId.get());
+      String deptName = resolveLookupName("phongban", deptId.get(), userId, ownerNhanVienId, role).orElse("phong ban #" + deptId.get());
       Set<Integer> employeeIds = resolveDepartmentEmployeeIdsForMonth(userId, ownerNhanVienId, role, deptId.get(), target);
       if (employeeIds.isEmpty()) {
-        return "Kh?ng c? nh?n vi?n thu?c " + deptName + " trong " + target.format(DateTimeFormatter.ofPattern("MM/yyyy")) + ".";
+        return "Khong co nhan vien thuoc " + deptName + " trong " + target.format(DateTimeFormatter.ofPattern("MM/yyyy")) + ".";
       }
       Map payrollPage = hrm.payroll(userId, String.valueOf(ownerNhanVienId), role, null, null, 0, 500);
       List<Map<String, Object>> payrollRows = filterPayroll(extractContent(payrollPage), Optional.of(target), Optional.empty());
@@ -233,14 +352,14 @@ public class HrmRuleAssistant {
         }
       }
       if (filtered.isEmpty()) {
-        return "Kh?ng c? b?ng luong n?o c?a " + deptName + " trong " + target.format(DateTimeFormatter.ofPattern("MM/yyyy")) + ".";
+        return "Khong co bang luong nao cua " + deptName + " trong " + target.format(DateTimeFormatter.ofPattern("MM/yyyy")) + ".";
       }
       filtered.sort(Comparator.<Map<String, Object>, BigDecimal>comparing(r -> toMoneyDecimal(r.get("tongThuNhap"))).reversed());
       StringBuilder sb = new StringBuilder();
-      sb.append("B?ng luong c?a ").append(deptName).append(" th?ng ")
+      sb.append("Bang luong cua ").append(deptName).append(" thang ")
           .append(target.format(DateTimeFormatter.ofPattern("MM/yyyy"))).append(":\n");
-      sb.append("- T?ng qu? luong: ").append(formatMoney(totalAmount)).append("\n");
-      sb.append("- S? b?ng luong: ").append(filtered.size()).append("\n");
+      sb.append("- Tong quy luong: ").append(formatMoney(totalAmount)).append("\n");
+      sb.append("- So bang luong: ").append(filtered.size()).append("\n");
       int max = Math.min(filtered.size(), 20);
       for (int i = 0; i < max; i++) {
         Map<String, Object> row = filtered.get(i);
@@ -249,7 +368,7 @@ public class HrmRuleAssistant {
             .append(": ").append(formatMoney(row.get("tongThuNhap"))).append("\n");
       }
       if (filtered.size() > max) {
-        sb.append("... (c?n ").append(filtered.size() - max).append(" d?ng)\n");
+        sb.append("... (con ").append(filtered.size() - max).append(" dong)\n");
       }
       return sb.toString().trim();
     }
@@ -258,7 +377,7 @@ public class HrmRuleAssistant {
       int topN = parseTopN(raw).orElse(10);
       Optional<YearMonth> target = ym.isPresent() ? ym : parseYearMonthOrNow(raw);
       if (target.isEmpty()) {
-        return "HÃƒÆ’Ã‚Â£y ghi rÃƒÆ’Ã‚Âµ thÃƒÆ’Ã‚Â¡ng/nÃƒâ€žÃ†â€™m. VÃƒÆ’Ã‚Â­ dÃƒÂ¡Ã‚Â»Ã‚Â¥: \"Top 10 lÃƒâ€ Ã‚Â°Ãƒâ€ Ã‚Â¡ng cao nhÃƒÂ¡Ã‚ÂºÃ‚Â¥t thÃƒÆ’Ã‚Â¡ng 04/2026\".";
+        return "Hay ghi ro thang/nam. Vi du: \"Top 10 luong cao nhat thang 04/2026\".";
       }
       YearMonth t = target.get();
       Map pPage = hrm.payroll(userId, String.valueOf(ownerNhanVienId), role, null, null, 0, 100);
@@ -271,11 +390,11 @@ public class HrmRuleAssistant {
         }
       }
       if (filtered.isEmpty()) {
-        return "KhÃƒÆ’Ã‚Â´ng cÃƒÆ’Ã‚Â³ dÃƒÂ¡Ã‚Â»Ã‚Â¯ liÃƒÂ¡Ã‚Â»Ã¢â‚¬Â¡u lÃƒâ€ Ã‚Â°Ãƒâ€ Ã‚Â¡ng trong " + t.format(DateTimeFormatter.ofPattern("MM/yyyy")) + ".";
+        return "Khong co du lieu luong trong " + t.format(DateTimeFormatter.ofPattern("MM/yyyy")) + ".";
       }
       filtered.sort(Comparator.<Map<String, Object>, BigDecimal>comparing(r -> toMoneyDecimal(r.get("tongThuNhap"))).reversed());
       StringBuilder sb = new StringBuilder();
-      sb.append("Top ").append(Math.min(topN, filtered.size())).append(" lÃƒâ€ Ã‚Â°Ãƒâ€ Ã‚Â¡ng cao nhÃƒÂ¡Ã‚ÂºÃ‚Â¥t thÃƒÆ’Ã‚Â¡ng ")
+      sb.append("Top ").append(Math.min(topN, filtered.size())).append(" luong cao nhat thang ")
           .append(t.format(DateTimeFormatter.ofPattern("MM/yyyy"))).append(":\n");
       int max = Math.min(topN, filtered.size());
       for (int i = 0; i < max; i++) {
@@ -299,11 +418,11 @@ public class HrmRuleAssistant {
         }
       }
       if (filtered.isEmpty()) {
-        return "KhÃƒÆ’Ã‚Â´ng cÃƒÆ’Ã‚Â³ hÃƒÂ¡Ã‚Â»Ã‚Â£p Ãƒâ€žÃ¢â‚¬ËœÃƒÂ¡Ã‚Â»Ã¢â‚¬Å“ng nÃƒÆ’Ã‚Â o sÃƒÂ¡Ã‚ÂºÃ‚Â¯p hÃƒÂ¡Ã‚ÂºÃ‚Â¿t hÃƒÂ¡Ã‚ÂºÃ‚Â¡n trong " + days + " ngÃƒÆ’Ã‚Â y tÃƒÂ¡Ã‚Â»Ã¢â‚¬Âºi.";
+        return "Khong co hop dong nao sap het han trong " + days + " ngay toi.";
       }
       filtered.sort(Comparator.<Map<String, Object>, LocalDateTime>comparing(r -> tryParseLocalDateTime(String.valueOf(r.get("ngayKetThuc"))).orElse(LocalDateTime.MAX)));
       StringBuilder sb = new StringBuilder();
-      sb.append("HÃƒÂ¡Ã‚Â»Ã‚Â£p Ãƒâ€žÃ¢â‚¬ËœÃƒÂ¡Ã‚Â»Ã¢â‚¬Å“ng sÃƒÂ¡Ã‚ÂºÃ‚Â¯p hÃƒÂ¡Ã‚ÂºÃ‚Â¿t hÃƒÂ¡Ã‚ÂºÃ‚Â¡n trong ").append(days).append(" ngÃƒÆ’Ã‚Â y tÃƒÂ¡Ã‚Â»Ã¢â‚¬Âºi:\n");
+      sb.append("Hop dong sap het han trong ").append(days).append(" ngay toi:\n");
       int max = Math.min(filtered.size(), 30);
       for (int i = 0; i < max; i++) {
         Map<String, Object> r = filtered.get(i);
@@ -311,14 +430,14 @@ public class HrmRuleAssistant {
         long remain = end == null ? -1 : ChronoUnit.DAYS.between(LocalDate.now(), end.toLocalDate());
         sb.append("- ").append(String.valueOf(r.get("maHopDong")))
             .append(" | ").append(loadEmployeeLabel(userId, ownerNhanVienId, role, toInt(r.get("nhanVienId")), false))
-            .append(" | hÃƒÂ¡Ã‚ÂºÃ‚Â¿t hÃƒÂ¡Ã‚ÂºÃ‚Â¡n ").append(shortDate(String.valueOf(r.get("ngayKetThuc"))));
+            .append(" | het han ").append(shortDate(String.valueOf(r.get("ngayKetThuc"))));
         if (remain >= 0) {
-          sb.append(" (cÃƒÆ’Ã‚Â²n ").append(remain).append(" ngÃƒÆ’Ã‚Â y)");
+          sb.append(" (con ").append(remain).append(" ngay)");
         }
         sb.append("\n");
       }
       if (filtered.size() > max) {
-        sb.append("... (cÃƒÆ’Ã‚Â²n ").append(filtered.size() - max).append(" hÃƒÂ¡Ã‚Â»Ã‚Â£p Ãƒâ€žÃ¢â‚¬ËœÃƒÂ¡Ã‚Â»Ã¢â‚¬Å“ng)\n");
+        sb.append("... (con ").append(filtered.size() - max).append(" hop dong)\n");
       }
       return sb.toString().trim();
     }
@@ -328,10 +447,10 @@ public class HrmRuleAssistant {
       List<Map<String, Object>> rows = extractContent(tPage);
       rows = filterTrips(rows, ym, year);
       if (rows.isEmpty()) {
-        return "KhÃƒÆ’Ã‚Â´ng cÃƒÆ’Ã‚Â³ chuyÃƒÂ¡Ã‚ÂºÃ‚Â¿n cÃƒÆ’Ã‚Â´ng tÃƒÆ’Ã‚Â¡c chÃƒâ€ Ã‚Â°a hoÃƒÆ’Ã‚Â n thÃƒÆ’Ã‚Â nh phÃƒÆ’Ã‚Â¹ hÃƒÂ¡Ã‚Â»Ã‚Â£p.";
+        return "Khong co chuyen cong tac chua hoan thanh phu hop.";
       }
       StringBuilder sb = new StringBuilder();
-      sb.append("Danh sÃƒÆ’Ã‚Â¡ch cÃƒÆ’Ã‚Â´ng tÃƒÆ’Ã‚Â¡c chÃƒâ€ Ã‚Â°a hoÃƒÆ’Ã‚Â n thÃƒÆ’Ã‚Â nh:\n");
+      sb.append("Danh sach cong tac chua hoan thanh:\n");
       int max = Math.min(rows.size(), 30);
       for (int i = 0; i < max; i++) {
         Map<String, Object> r = rows.get(i);
@@ -343,12 +462,12 @@ public class HrmRuleAssistant {
             .append("\n");
       }
       if (rows.size() > max) {
-        sb.append("... (cÃƒÆ’Ã‚Â²n ").append(rows.size() - max).append(" chuyÃƒÂ¡Ã‚ÂºÃ‚Â¿n)\n");
+        sb.append("... (con ").append(rows.size() - max).append(" chuyen)\n");
       }
       return sb.toString().trim();
     }
 
-    if (containsAny(q, "luong", "bang luong", "thu nhap", "payroll")) {
+    if (containsAny(q, "luong", "bang luong", "thu nhap", "thuc nhan", "nhan bao nhieu", "nhan duoc bao nhieu", "payroll")) {
       boolean explicitAllMonths = containsAny(q, "tat ca", "toan bo", "all");
       boolean askForSpecificMonth = !explicitAllMonths
           && ym.isEmpty()
@@ -365,7 +484,7 @@ public class HrmRuleAssistant {
       if (rows.isEmpty()) {
         String tf = ym.map(v -> v.format(DateTimeFormatter.ofPattern("MM/yyyy")))
             .orElse(year.map(String::valueOf).orElse("to\u00e0n b\u1ed9 th\u1eddi gian"));
-        return "Kh\u00f4ng c\u00f3 d\u1eef li\u1ec7u l\u01b0\u01a1ng cho " + employeeLabel + " trong " + tf + ".";
+        return "Minh chua tim thay bang luong cua " + employeeLabel + " trong " + tf + ". Neu can xem mot ky cu the, hay hoi theo mau: \"luong thang 04/2026 cua " + employeeLabel + "\".";
       }
       rows.sort(Comparator.<Map<String, Object>, LocalDateTime>comparing(
           m -> tryParseLocalDateTime(String.valueOf(m.get("ngayThanhToan"))).orElse(LocalDateTime.MIN)
@@ -373,10 +492,17 @@ public class HrmRuleAssistant {
 
       if (ym.isPresent()) {
         Map<String, Object> first = rows.get(0);
+        Integer payrollId = toInt(first.get("id"));
+        Map<String, Object> payrollDetail = payrollId == null
+            ? null
+            : hrm.payrollDetail(userId, String.valueOf(ownerNhanVienId), role, payrollId);
+        Map<String, Object> detailSource = payrollDetail != null && payrollDetail.get("id") != null
+            ? payrollDetail
+            : first;
         String monthLabel = ym.get().format(DateTimeFormatter.ofPattern("MM/yyyy"));
-        Integer phuCapId = toInt(first.get("phuCapId"));
-        Integer khenThuongId = toInt(first.get("khenThuongId"));
-        Integer khoanTruId = toInt(first.get("khoanTruId"));
+        Integer phuCapId = toInt(detailSource.get("phuCapId"));
+        Integer khenThuongId = toInt(detailSource.get("khenThuongId"));
+        Integer khoanTruId = toInt(detailSource.get("khoanTruId"));
         BigDecimal phuCapTien = findAmountById(
             extractContent(hrm.allowances(userId, String.valueOf(ownerNhanVienId), role, null, 0, 500)),
             phuCapId,
@@ -395,12 +521,23 @@ public class HrmRuleAssistant {
 
         StringBuilder detail = new StringBuilder();
         detail.append("Chi ti\u1ebft l\u01b0\u01a1ng th\u00e1ng ").append(monthLabel).append(" c\u1ee7a ").append(employeeLabel).append(":\n");
-        detail.append("- Ng\u00e0y thanh to\u00e1n: ").append(shortDate(String.valueOf(first.get("ngayThanhToan")))).append("\n");
-        detail.append("- T\u1ed5ng thu nh\u1eadp: ").append(formatMoney(first.get("tongThuNhap"))).append("\n");
-        detail.append("- Ph\u01b0\u01a1ng th\u1ee9c thanh to\u00e1n: ").append(String.valueOf(first.get("phuongThucThanhToan"))).append("\n");
-        detail.append("- Ph\u1ee5 c\u1ea5p: ").append(formatPayrollItems(first, "PHU_CAP", nullableText(first.get("tenPhuCapId")), formatMoneyNullable(phuCapTien))).append("\n");
-        detail.append("- Khen th\u01b0\u1edfng: ").append(formatPayrollItems(first, "KHEN_THUONG", nullableText(first.get("lyDoKhenThuongId")), formatMoneyNullable(khenThuongTien))).append("\n");
-        detail.append("- Kho\u1ea3n tr\u1eeb: ").append(formatPayrollItems(first, "KHOAN_TRU", nullableText(first.get("tenKhoanTruId")), formatMoneyNullable(khoanTruTien)));
+        detail.append("- Ng\u00e0y thanh to\u00e1n: ").append(shortDate(String.valueOf(detailSource.get("ngayThanhToan")))).append("\n");
+        detail.append("- T\u1ed5ng thu nh\u1eadp: ").append(formatMoney(detailSource.get("tongThuNhap"))).append("\n");
+        detail.append("- Ph\u01b0\u01a1ng th\u1ee9c thanh to\u00e1n: ").append(String.valueOf(detailSource.get("phuongThucThanhToan"))).append("\n");
+        detail.append("- L\u01b0\u01a1ng c\u01a1 b\u1ea3n: ").append(formatMoney(detailSource.get("luongCoBan"))).append("\n");
+        detail.append("- L\u01b0\u01a1ng theo ng\u00e0y: ").append(formatMoney(detailSource.get("luongTheoNgay"))).append("\n");
+        detail.append("- C\u00f4ng g\u1ed1c: ").append(valueOrZero(detailSource.get("soNgayCongGoc"))).append("\n");
+        detail.append("- Ngh\u1ec9 \u0111\u00e3 duy\u1ec7t: ").append(valueOrZero(detailSource.get("tongNgayNghiDaDuyet"))).append("\n");
+        detail.append("- T\u0103ng ca \u0111\u00e3 duy\u1ec7t: ").append(valueOrZero(detailSource.get("tongNgayTangCaDaDuyet"))).append("\n");
+        detail.append("- C\u00f4ng t\u00ednh l\u01b0\u01a1ng: ").append(valueOrZero(detailSource.get("soNgayCongTinhLuong"))).append("\n");
+        detail.append("- L\u01b0\u01a1ng c\u00f4ng th\u01b0\u1eddng: ").append(formatMoney(detailSource.get("luongCongThuong"))).append("\n");
+        detail.append("- L\u01b0\u01a1ng t\u0103ng ca: ").append(formatMoney(detailSource.get("luongTangCa"))).append("\n");
+        detail.append("- T\u1ed5ng ph\u1ee5 c\u1ea5p: ").append(formatMoney(detailSource.get("tongPhuCap"))).append("\n");
+        detail.append("- T\u1ed5ng khen th\u01b0\u1edfng: ").append(formatMoney(detailSource.get("tongKhenThuong"))).append("\n");
+        detail.append("- T\u1ed5ng kho\u1ea3n tr\u1eeb: ").append(formatMoney(detailSource.get("tongKhoanTru"))).append("\n");
+        detail.append("- Ph\u1ee5 c\u1ea5p: ").append(formatPayrollItems(detailSource, "PHU_CAP", nullableText(detailSource.get("tenPhuCapId")), formatMoneyNullable(phuCapTien))).append("\n");
+        detail.append("- Khen th\u01b0\u1edfng: ").append(formatPayrollItems(detailSource, "KHEN_THUONG", nullableText(detailSource.get("lyDoKhenThuongId")), formatMoneyNullable(khenThuongTien))).append("\n");
+        detail.append("- Kho\u1ea3n tr\u1eeb: ").append(formatPayrollItems(detailSource, "KHOAN_TRU", nullableText(detailSource.get("tenKhoanTruId")), formatMoneyNullable(khoanTruTien)));
         return detail.toString().trim();
       }
 
@@ -430,14 +567,14 @@ public class HrmRuleAssistant {
       return sb.toString().trim();
     }
 
-    if (containsAny(q, "ngay cong", "thoi gian lam viec", "work time")) {
+    if (containsAny(q, "ngay cong", "cham cong", "cong thang", "di lam", "thoi gian lam viec", "work time")) {
       Map wtPage = hrm.workTime(userId, String.valueOf(ownerNhanVienId), role, effectiveEmployeeId, 0, 500);
       List<Map<String, Object>> rows = extractContent(wtPage);
       rows = filterWorkTime(rows, ym, year);
       if (rows.isEmpty()) {
         String tf = ym.map(v -> v.format(DateTimeFormatter.ofPattern("MM/yyyy")))
             .orElse(year.map(String::valueOf).orElse("to\u00e0n b\u1ed9 th\u1eddi gian"));
-        return "Kh\u00f4ng c\u00f3 d\u1eef li\u1ec7u ng\u00e0y c\u00f4ng cho " + employeeLabel + " trong " + tf + ".";
+        return "Minh chua tim thay du lieu ngay cong cua " + employeeLabel + " trong " + tf + ". Ban co the hoi ro thang, vi du: \"ngay cong thang 04/2026 cua " + employeeLabel + "\".";
       }
       rows.sort(Comparator.<Map<String, Object>, YearMonth>comparing(
           m -> tryParseYearMonth(String.valueOf(m.get("thangNam"))).orElse(YearMonth.of(1900, 1))
@@ -460,14 +597,14 @@ public class HrmRuleAssistant {
       return sb.toString().trim();
     }
 
-    if (containsAny(q, "hop dong", "contract")) {
+    if (containsAny(q, "hop dong", "con hieu luc", "het hieu luc", "ngay het han", "contract")) {
       Map cPage = hrm.contracts(userId, String.valueOf(ownerNhanVienId), role, null, effectiveEmployeeId, 0, 200);
       List<Map<String, Object>> rows = extractContent(cPage);
       if (rows.isEmpty()) {
-        return "Kh?ng c? d? li?u h?p d?ng cho " + employeeLabel + ".";
+        return "Minh chua tim thay hop dong cua " + employeeLabel + ".";
       }
       StringBuilder sb = new StringBuilder();
-      sb.append("H?p d?ng c?a ").append(employeeLabel).append(":\n");
+      sb.append("Hop dong cua ").append(employeeLabel).append(":\n");
       int max = Math.min(rows.size(), 20);
       for (int i = 0; i < max; i++) {
         Map<String, Object> r = rows.get(i);
@@ -477,11 +614,11 @@ public class HrmRuleAssistant {
         sb.append("- ").append(code)
             .append(" | ").append(shortDate(String.valueOf(r.get("ngayVaoLam"))))
             .append(" -> ").append(shortDate(String.valueOf(r.get("ngayKetThuc"))))
-            .append(expired ? " (Ãƒâ€žÃ¢â‚¬ËœÃƒÆ’Ã‚Â£ hÃƒÂ¡Ã‚ÂºÃ‚Â¿t hÃƒÂ¡Ã‚ÂºÃ‚Â¡n)" : "")
+            .append(expired ? " (da het han)" : "")
             .append("\n");
       }
       if (rows.size() > max) {
-        sb.append("... (cÃƒÆ’Ã‚Â²n ").append(rows.size() - max).append(" dÃƒÆ’Ã‚Â²ng)\n");
+        sb.append("... (con ").append(rows.size() - max).append(" dong)\n");
       }
       return sb.toString().trim();
     }
@@ -490,49 +627,49 @@ public class HrmRuleAssistant {
       Map whPage = hrm.workHistory(userId, String.valueOf(ownerNhanVienId), role, null, effectiveEmployeeId, 0, 500);
       List<Map<String, Object>> rows = extractContent(whPage);
       if (rows.isEmpty()) {
-        return "Kh?ng c? d? li?u qu? tr?nh c?ng t?c cho " + employeeLabel + ".";
+        return "Khong co du lieu qua trinh cong tac cho " + employeeLabel + ".";
       }
       StringBuilder sb = new StringBuilder();
-      sb.append("Qu? tr?nh c?ng t?c c?a ").append(employeeLabel).append(":\n");
+      sb.append("Qua trinh cong tac cua ").append(employeeLabel).append(":\n");
       int max = Math.min(rows.size(), 30);
       for (int i = 0; i < max; i++) {
         Map<String, Object> r = rows.get(i);
         sb.append("- ").append(shortDate(String.valueOf(r.get("tuNgay"))))
-            .append(" -> ").append(r.get("denNgay") == null ? "hiÃƒÂ¡Ã‚Â»Ã¢â‚¬Â¡n tÃƒÂ¡Ã‚ÂºÃ‚Â¡i" : shortDate(String.valueOf(r.get("denNgay"))))
-            .append(" | ChÃƒÂ¡Ã‚Â»Ã‚Â©c vÃƒÂ¡Ã‚Â»Ã‚Â¥ #").append(String.valueOf(r.get("chucVuId")))
-            .append(" | PhÃƒÆ’Ã‚Â²ng ban #").append(String.valueOf(r.get("phongBanId")))
+            .append(" -> ").append(r.get("denNgay") == null ? "hien tai" : shortDate(String.valueOf(r.get("denNgay"))))
+            .append(" | Chuc vu #").append(String.valueOf(r.get("chucVuId")))
+            .append(" | Phong ban #").append(String.valueOf(r.get("phongBanId")))
             .append(" | ").append(String.valueOf(r.get("diaDiem")))
             .append("\n");
       }
       if (rows.size() > max) {
-        sb.append("... (cÃƒÆ’Ã‚Â²n ").append(rows.size() - max).append(" dÃƒÆ’Ã‚Â²ng)\n");
+        sb.append("... (con ").append(rows.size() - max).append(" dong)\n");
       }
       return sb.toString().trim();
     }
 
-    if (containsAny(q, "cong tac", "lich cong tac", "trip")) {
+    if (containsAny(q, "cong tac", "lich cong tac", "di cong tac", "chuyen cong tac", "trip")) {
       Map tPage = selfOnly
           ? hrm.myBusinessTrips(userId, String.valueOf(ownerNhanVienId), role, null, 0, 200)
           : hrm.businessTrips(userId, String.valueOf(ownerNhanVienId), role, null, effectiveEmployeeId, null, 0, 200);
       List<Map<String, Object>> rows = extractContent(tPage);
       rows = filterTrips(rows, ym, year);
       if (rows.isEmpty()) {
-        return "Kh?ng c? l?ch c?ng t?c ph? h?p cho " + employeeLabel + ".";
+        return "Minh chua tim thay lich cong tac phu hop cho " + employeeLabel + ".";
       }
       StringBuilder sb = new StringBuilder();
-      sb.append("L?ch c?ng t?c c?a ").append(employeeLabel).append(":\n");
+      sb.append("Lich cong tac cua ").append(employeeLabel).append(":\n");
       int max = Math.min(rows.size(), 20);
       for (int i = 0; i < max; i++) {
         Map<String, Object> r = rows.get(i);
         sb.append("- ").append(String.valueOf(r.get("maCongTac")))
             .append(" | ").append(shortDate(String.valueOf(r.get("ngayBatDau"))))
             .append(" -> ").append(shortDate(String.valueOf(r.get("ngayKetThuc"))))
-            .append(" | ").append(Boolean.TRUE.equals(r.get("trangThai")) ? "Ãƒâ€žÃ‚ÂÃƒÆ’Ã‚Â£ hoÃƒÆ’Ã‚Â n thÃƒÆ’Ã‚Â nh" : "ChÃƒâ€ Ã‚Â°a hoÃƒÆ’Ã‚Â n thÃƒÆ’Ã‚Â nh")
+            .append(" | ").append(Boolean.TRUE.equals(r.get("trangThai")) ? "Da hoan thanh" : "Chua hoan thanh")
             .append(" | ").append(String.valueOf(r.get("diaDiem")))
             .append("\n");
       }
       if (rows.size() > max) {
-        sb.append("... (cÃƒÆ’Ã‚Â²n ").append(rows.size() - max).append(" dÃƒÆ’Ã‚Â²ng)\n");
+        sb.append("... (con ").append(rows.size() - max).append(" dong)\n");
       }
       return sb.toString().trim();
     }
@@ -541,9 +678,9 @@ public class HrmRuleAssistant {
         ? hrm.myEmployee(userId, String.valueOf(ownerNhanVienId), role)
         : hrm.employeeDetail(userId, String.valueOf(ownerNhanVienId), role, effectiveEmployeeId);
     if (emp == null || emp.get("id") == null) {
-      return "Chua l?y du?c h? so nh?n vi?n (HRM_UNAVAILABLE).";
+      return "Minh chua lay duoc ho so nhan vien luc nay. Ban thu lai sau hoac kiem tra HRM service.";
     }
-    return "H? so nh?n vi?n: " + formatEmployeeLabel(emp, effectiveEmployeeId) + ".";
+    return buildProfileAnswer(emp, effectiveEmployeeId, selfOnly);
   }
 
   private String loadEmployeeLabel(
@@ -554,7 +691,7 @@ public class HrmRuleAssistant {
       boolean selfOnly
   ) {
     if (employeeId == null) {
-      return "nhÃƒÂ¯Ã‚Â¿Ã‚Â½n viÃƒÂ¯Ã‚Â¿Ã‚Â½n khÃƒÂ¯Ã‚Â¿Ã‚Â½ng rÃƒÂ¯Ã‚Â¿Ã‚Â½";
+      return "nhan vien khong ro";
     }
     Map employee = selfOnly
         ? hrm.myEmployee(userId, String.valueOf(ownerNhanVienId), role)
@@ -564,17 +701,62 @@ public class HrmRuleAssistant {
 
   private static String formatEmployeeLabel(Map employee, Integer fallbackId) {
     if (employee == null) {
-      return "nhÃƒÂ¯Ã‚Â¿Ã‚Â½n viÃƒÂ¯Ã‚Â¿Ã‚Â½n #" + fallbackId;
+      return "nhan vien #" + fallbackId;
     }
     Object id = employee.get("id");
     Object name = employee.get("tenNv");
     if (name == null || String.valueOf(name).trim().isEmpty()) {
       Object resolvedId = id == null ? fallbackId : id;
-      return "nhÃƒÂ¯Ã‚Â¿Ã‚Â½n viÃƒÂ¯Ã‚Â¿Ã‚Â½n #" + String.valueOf(resolvedId);
+      return "nhan vien #" + String.valueOf(resolvedId);
     }
     Object resolvedId = id == null ? fallbackId : id;
-    return String.valueOf(name).trim() + " (#" + String.valueOf(resolvedId) + ")";
+    return cleanDataText(String.valueOf(name).trim()) + " (#" + String.valueOf(resolvedId) + ")";
   }
+
+  private static String buildProfileAnswer(Map employee, Integer fallbackId, boolean selfOnly) {
+    String label = selfOnly ? "Thong tin cua ban" : "Thong tin nhan vien";
+    StringBuilder sb = new StringBuilder();
+    sb.append(label).append(":\n");
+    sb.append("- Ten: ").append(valueOrUnknown(employee.get("tenNv"))).append(" (#")
+        .append(String.valueOf(employee.get("id") == null ? fallbackId : employee.get("id"))).append(")\n");
+    sb.append("- Ngay sinh: ").append(dateOrUnknown(employee.get("ngaySinh"))).append("\n");
+    sb.append("- Gioi tinh: ").append(valueOrUnknown(employee.get("gioiTinh"))).append("\n");
+    sb.append("- So dien thoai: ").append(valueOrUnknown(employee.get("sdt"))).append("\n");
+    sb.append("- Email: ").append(valueOrUnknown(employee.get("email"))).append("\n");
+    sb.append("- CCCD: ").append(valueOrUnknown(employee.get("cccd")));
+    Object diaChi = employee.get("diaChi");
+    if (diaChi != null && !String.valueOf(diaChi).isBlank()) {
+      sb.append("\n- Dia chi: ").append(cleanDataText(String.valueOf(diaChi)));
+    }
+    return sb.toString().trim();
+  }
+
+  private static String valueOrUnknown(Object value) {
+    if (value == null) return "chua co thong tin";
+    String text = cleanDataText(String.valueOf(value));
+    return text.isBlank() ? "chua co thong tin" : text;
+  }
+
+  private static String dateOrUnknown(Object value) {
+    if (value == null) return "chua co thong tin";
+    String text = String.valueOf(value).trim();
+    if (text.isBlank() || text.equalsIgnoreCase("null")) return "chua co thong tin";
+    return shortDate(text);
+  }
+
+  private static String cleanDataText(String value) {
+    if (value == null) return "";
+    String s = value.trim();
+    s = s.replace("Nguy?n", "Nguyen");
+    s = s.replace("Tr?n", "Tran");
+    s = s.replace("V?n", "Van");
+    s = s.replace("Th?", "Thi");
+    s = s.replace("?inh", "Dinh");
+    s = s.replace("?o", "Do");
+    s = s.replace("?", "");
+    return s.replaceAll("\\s+", " ");
+  }
+
   private static List<Map<String, Object>> extractContent(Map page) {
     if (page == null) return List.of();
     Object content = page.get("content");
@@ -634,7 +816,7 @@ public class HrmRuleAssistant {
     if (role == null) return true;
     String r = role.trim().toUpperCase();
     if (r.isBlank()) return true;
-    return r.equals("0") || r.equals("USER");
+    return r.equals("0") || r.equals("USER") || r.equals("EMPLOYEE");
   }
 
   private static boolean containsAny(String normalizedLower, String... needles) {
@@ -642,6 +824,25 @@ public class HrmRuleAssistant {
       if (normalizedLower.contains(n)) return true;
     }
     return false;
+  }
+
+  private static boolean isEmployeeAggregateQuery(String normalizedLower) {
+    return containsAny(
+        normalizedLower,
+        "bao nhieu nhan vien",
+        "co bao nhieu nhan vien",
+        "tong nhan vien",
+        "tong so nhan vien",
+        "count employee"
+    );
+  }
+
+  private static String selfOnlyEmployeeMessage() {
+    return "Ban khong co quyen truy cap thong tin cua nhan vien nay.";
+  }
+
+  private static String selfOnlyAggregateMessage() {
+    return "Ban khong co quyen truy cap thong tin tong so nhan vien.";
   }
 
   private static boolean isGreeting(String normalizedLower) {
@@ -675,7 +876,7 @@ public class HrmRuleAssistant {
   private static Optional<Integer> parseEmployeeId(String raw) {
     if (raw == null) return Optional.empty();
     Pattern p = Pattern.compile("(?i)(nhan\\s*vien|employee)\\s*#?\\s*(\\d+)|#(\\d+)");
-    Matcher m = p.matcher(raw);
+    Matcher m = p.matcher(normalize(raw));
     if (!m.find()) return Optional.empty();
     String g2 = m.group(2);
     String g3 = m.group(3);
@@ -916,16 +1117,16 @@ public class HrmRuleAssistant {
 
   private String buildEmployeeDisambiguation(List<Map<String, Object>> candidates) {
     StringBuilder sb = new StringBuilder();
-    sb.append("C? nhi?u nh?n vi?n ph? h?p. H?y n?i r? hon ho?c ch?n m?t ngu?i trong danh s?ch sau:\n");
+    sb.append("Co nhieu nhan vien phu hop. Hay noi ro hon hoac chon mot nguoi trong danh sach sau:\n");
     int max = Math.min(candidates.size(), 5);
     for (int i = 0; i < max; i++) {
       Map<String, Object> candidate = candidates.get(i);
       sb.append("- ").append(formatEmployeeLabel(candidate, toInt(candidate.get("id")))).append("\n");
     }
     if (candidates.size() > max) {
-      sb.append("... (c?n ").append(candidates.size() - max).append(" ngu?i)\n");
+      sb.append("... (con ").append(candidates.size() - max).append(" nguoi)\n");
     }
-    sb.append("V? d?: \"Luong th?ng 04/2026 c?a Nguy?n Van A (#25)\".");
+    sb.append("Vi du: \"Luong thang 04/2026 cua Nguyen Van A (#25)\".");
     return sb.toString().trim();
   }
 
@@ -1070,9 +1271,9 @@ public class HrmRuleAssistant {
   }
 
   private static String nullableText(Object v) {
-    if (v == null) return "KhÃƒÆ’Ã‚Â´ng rÃƒÆ’Ã‚Âµ";
+    if (v == null) return "Khong ro";
     String s = String.valueOf(v).trim();
-    return s.isEmpty() ? "KhÃƒÆ’Ã‚Â´ng rÃƒÆ’Ã‚Âµ" : s;
+    return s.isEmpty() ? "Khong ro" : cleanDataText(s);
   }
 
   private static Integer toInt(Object v) {
@@ -1112,7 +1313,7 @@ public class HrmRuleAssistant {
       Map<?, ?> row = (Map<?, ?>) item;
       Object loai = row.get("loai");
       if (loai == null || !type.equals(String.valueOf(loai))) continue;
-      String tenMuc = row.get("tenMuc") == null ? "KhÃƒÆ’Ã‚Â´ng rÃƒÆ’Ã‚Âµ" : String.valueOf(row.get("tenMuc"));
+      String tenMuc = row.get("tenMuc") == null ? "Khong ro" : cleanDataText(String.valueOf(row.get("tenMuc")));
       matched.add(tenMuc + " - " + formatMoney(row.get("soTien")));
     }
     if (matched.isEmpty()) {
@@ -1122,7 +1323,7 @@ public class HrmRuleAssistant {
   }
 
   private static String formatMoneyNullable(BigDecimal v) {
-    if (v == null) return "KhÃƒÆ’Ã‚Â´ng rÃƒÆ’Ã‚Âµ";
+    if (v == null) return "Khong ro";
     return formatMoney(v);
   }
 

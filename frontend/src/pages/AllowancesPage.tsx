@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { Allowance, UpsertAllowance } from '../lib/allowancesApi'
 import { createAllowance, deleteAllowance, listAllowances, updateAllowance } from '../lib/allowancesApi'
 import { useToast } from '../components/toast'
+import { exportToExcel } from '../lib/excelExport'
+import { useConfirm } from '../components/confirm'
 
 const emptyForm: UpsertAllowance = { tenPhuCap: '', soTienPhuCap: 0 }
 
@@ -13,6 +15,7 @@ function parseAmount(v: string) {
 
 export function AllowancesPage() {
   const toast = useToast()
+  const confirm = useConfirm()
   const [keyword, setKeyword] = useState('')
   const [page, setPage] = useState(0)
   const [size] = useState(10)
@@ -81,7 +84,13 @@ export function AllowancesPage() {
   }
 
   async function onDelete(id: number) {
-    if (!confirm('Xóa phụ cấp này?')) return
+    const ok = await confirm({
+      title: 'Xóa phụ cấp?',
+      message: 'Phụ cấp này sẽ bị xóa. Nếu đang được dùng trong bảng lương, hệ thống có thể từ chối xóa.',
+      confirmText: 'Xóa',
+      tone: 'danger',
+    })
+    if (!ok) return
     try {
       await deleteAllowance(id)
       toast.success('Đã xóa', 'Phụ cấp đã được xóa.')
@@ -89,6 +98,36 @@ export function AllowancesPage() {
     } catch (e: any) {
       const msg = String(e?.response?.data?.message ?? e?.message ?? 'Xóa thất bại')
       toast.error('Xóa thất bại', msg)
+    }
+  }
+
+  async function exportAllRows() {
+    setLoading(true)
+    try {
+      const first = await listAllowances({ keyword: keyword.trim() || undefined, page: 0, size: 500 })
+      const rows = [...first.content]
+      for (let nextPage = 1; nextPage < first.totalPages; nextPage += 1) {
+        const next = await listAllowances({ keyword: keyword.trim() || undefined, page: nextPage, size: 500 })
+        rows.push(...next.content)
+      }
+      if (rows.length === 0) {
+        toast.info('Thông báo', 'Không có dữ liệu để xuất.')
+        return
+      }
+      exportToExcel(
+        rows.map((row) => ({
+          id: row.id,
+          tenPhuCap: row.tenPhuCap,
+          soTienPhuCap: row.soTienPhuCap,
+        })),
+        `Phu_Cap_${Date.now()}`,
+        'PhuCap',
+      )
+      toast.success('Xuất Excel thành công', `Đã xuất ${rows.length} phụ cấp.`)
+    } catch (e: any) {
+      toast.error('Xuất Excel thất bại', String(e?.response?.data?.message ?? e?.message ?? 'Không tải được toàn bộ dữ liệu'))
+    } finally {
+      setLoading(false)
     }
   }
 
@@ -102,6 +141,7 @@ export function AllowancesPage() {
           </div>
         </div>
         <div className="row" style={{ gap: 10 }}>
+          <button className="btn" onClick={() => void exportAllRows()} disabled={loading}>Xuất Excel</button>
           <button className="btn" onClick={load} disabled={loading}>
             {loading ? 'Đang tải...' : 'Tải lại'}
           </button>

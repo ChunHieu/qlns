@@ -122,8 +122,18 @@ public class ChatService {
     // Prefer deterministic answers for structured HRM queries
     // to reduce hallucination on payroll, work time, contracts and trips.
     String normalized = normalize(userMessage);
+    if (isCapabilityQuery(normalized)) {
+      return appendAssistantMessage(threadId, ownerNhanVienId, capabilityMessage(role));
+    }
+    Optional<Integer> explicitEmployeeId = parseEmployeeId(userMessage);
+    if (isSelfOnly(role) && explicitEmployeeId.isPresent() && !explicitEmployeeId.get().equals(ownerNhanVienId)) {
+      return appendAssistantMessage(threadId, ownerNhanVienId, selfOnlyEmployeeMessage());
+    }
+    if (isSelfOnly(role) && isEmployeeAggregateQuery(normalized)) {
+      return appendAssistantMessage(threadId, ownerNhanVienId, selfOnlyAggregateMessage());
+    }
     if (isStructuredDeterministicQuery(normalized)) {
-      String deterministic = repairText(ruleAssistant.answer(userMessage, userId, ownerNhanVienId, role));
+      String deterministic = ruleAssistant.answer(userMessage, userId, ownerNhanVienId, role);
       return appendAssistantMessage(threadId, ownerNhanVienId, deterministic);
     }
 
@@ -136,19 +146,21 @@ public class ChatService {
     boolean detailMode = isDetailMode(normalize(userMessage));
 
     String system = ""
-        + "Bạn là trợ lý HRM. Trả lời bằng tiếng Việt, bám sát CONTEXT.\n"
-        + "Mục tiêu: đúng dữ liệu, gọn, dễ đọc.\n"
-        + "Quy tắc định dạng:\n"
-        + "- Mặc định trả lời tối đa 3 dòng.\n"
-        + "- Nếu người dùng yêu cầu 'chi tiết' thì tối đa 8 dòng.\n"
-        + "- Nếu không có dữ liệu: bắt đầu bằng 'Không có dữ liệu ...'.\n"
-        + "- Nếu thiếu điều kiện lọc: nói rõ cần bổ sung gì (tháng/năm, nhân viên).\n"
-        + "- Không biết thì nói không biết, không tự suy diễn ngoài CONTEXT.\n"
+        + "Ban la tro ly HRM. Tra loi bang tieng Viet, bam sat CONTEXT.\n"
+        + "Muc tieu: dung du lieu, gon, de doc.\n"
+        + "Quy tac dinh dang:\n"
+        + "- Mac dinh tra loi toi da 3 dong.\n"
+        + "- Neu nguoi dung yeu cau 'chi tiet' thi toi da 8 dong.\n"
+        + "- Khong bao gio mo dau bang 'Dua tren thong tin trong CONTEXT' hoac nhac den CONTEXT.\n"
+        + "- Tra loi tu nhien nhu tro ly noi chuyen truc tiep voi nguoi dung.\n"
+        + "- Neu khong co du lieu: bat dau bang 'Khong co du lieu ...'.\n"
+        + "- Neu thieu dieu kien loc: noi ro can bo sung gi (thang/nam, nhan vien).\n"
+        + "- Khong biet thi noi khong biet, khong tu suy dien ngoai CONTEXT.\n"
         + "DETAIL_MODE=" + (detailMode ? "ON" : "OFF") + "\n\n"
         + "CONTEXT (JSON):\n"
         + contextJson;
 
-    String answer = repairText(ai.chatCompletion(repairText(system), msgs));
+    String answer = cleanAiAnswer(repairText(ai.chatCompletion(repairText(system), msgs)));
     if (shouldFallback(answer)) {
       answer = repairText(ruleAssistant.answer(userMessage, userId, ownerNhanVienId, role));
     }
@@ -167,6 +179,29 @@ public class ChatService {
       current = repaired;
     }
     return current;
+  }
+
+  private static String cleanAiAnswer(String answer) {
+    if (answer == null || answer.isBlank()) return answer;
+    String text = answer.trim();
+    String normalized = normalize(text);
+    if (!normalized.startsWith("dua tren thong tin trong context")
+        && !normalized.startsWith("dua tren context")
+        && !normalized.startsWith("theo context")) {
+      return text;
+    }
+
+    int comma = text.indexOf(',');
+    int colon = text.indexOf(':');
+    int cutAt = -1;
+    if (comma >= 0 && colon >= 0) cutAt = Math.min(comma, colon);
+    else if (comma >= 0) cutAt = comma;
+    else if (colon >= 0) cutAt = colon;
+    if (cutAt < 0 || cutAt + 1 >= text.length()) {
+      return text;
+    }
+    String cleaned = text.substring(cutAt + 1).trim();
+    return cleaned.isBlank() ? text : cleaned;
   }
 
   private static String pickBetterText(String current, String iso, String win) {
@@ -203,11 +238,43 @@ public class ChatService {
 
   private static boolean isStructuredDeterministicQuery(String normalizedLower) {
     if (normalizedLower == null || normalizedLower.isBlank()) return false;
+    if (normalizedLower.contains("#")) return true;
+    if (isEmployeeAggregateQuery(normalizedLower)) return true;
     if (containsAny(normalizedLower, "bang luong", "payroll")) return true;
-    if (normalizedLower.contains("luong") && parseYearMonth(normalizedLower).isPresent()) return true;
+    if (containsAny(normalizedLower, "luong", "thu nhap", "thuc nhan", "nhan bao nhieu", "nhan duoc bao nhieu")
+        && (parseYearMonth(normalizedLower).isPresent()
+            || containsAny(normalizedLower, "thang nay", "thang truoc", "nam nay", "nam truoc", "cua toi"))) {
+      return true;
+    }
     return containsAny(
         normalizedLower,
+        "truong phong",
+        "quan ly phong",
+        "ai la giam doc",
+        "ai la tong giam doc",
+        "ai lam",
+        "giu chuc vu",
+        "phu trach phong",
+        "thuoc phong nao",
+        "phong ban nao",
+        "chuc vu gi",
+        "thong tin",
+        "thong tin ca nhan",
+        "ho so",
+        "profile",
+        "sinh ngay nao",
+        "ngay sinh",
+        "so dien thoai",
+        "sdt",
+        "email",
+        "cccd",
+        "dia chi",
+        "quoc tich",
+        "ton giao",
         "ngay cong",
+        "cham cong",
+        "cong thang",
+        "di lam",
         "thoi gian lam viec",
         "work time",
         "hop dong",
@@ -228,12 +295,48 @@ public class ChatService {
     );
   }
 
+  private static boolean isEmployeeAggregateQuery(String normalizedLower) {
+    return containsAny(
+        normalizedLower,
+        "bao nhieu nhan vien",
+        "co bao nhieu nhan vien",
+        "tong nhan vien",
+        "tong so nhan vien",
+        "count employee"
+    );
+  }
+
+  private static boolean isCapabilityQuery(String normalizedLower) {
+    return containsAny(
+        normalizedLower,
+        "toi co the hoi duoc nhung gi",
+        "co the hoi duoc nhung gi",
+        "hoi duoc nhung gi",
+        "ban co the lam gi",
+        "chatbox hoi duoc gi",
+        "huong dan hoi"
+    );
+  }
+
+  private static String capabilityMessage(String role) {
+    if (isSelfOnly(role)) {
+      return "Ban co the hoi ve thong tin ca nhan, bang luong, ngay cong, hop dong va lich cong tac cua chinh minh. Vi du: \"luong thang nay cua toi\", \"ngay cong thang nay cua toi\", \"hop dong cua toi\".";
+    }
+    return "Ban co the tra cuu nhan vien, bang luong, ngay cong, hop dong, lich cong tac va cac thong ke tong hop. Vi du: \"top 10 luong cao nhat thang 04/2026\", \"hop dong sap het han trong 60 ngay\", \"nhan vien theo phong ban IT\".";
+  }
+
+  private static String selfOnlyEmployeeMessage() {
+    return "Ban khong co quyen truy cap thong tin cua nhan vien nay.";
+  }
+
+  private static String selfOnlyAggregateMessage() {
+    return "Ban khong co quyen truy cap thong tin tong so nhan vien.";
+  }
+
   private static boolean shouldFallback(String answer) {
     if (answer == null) return true;
     return answer.equals("AI_DISABLED")
-        || answer.startsWith("AI lá»—i HTTP")
         || answer.startsWith("AI loi HTTP")
-        || answer.startsWith("AI lá»—i:")
         || answer.startsWith("AI loi:");
   }
 
@@ -424,7 +527,7 @@ public class ChatService {
     if (role == null) return true;
     String r = role.trim().toUpperCase();
     if (r.isBlank()) return true;
-    return r.equals("0") || r.equals("USER");
+    return r.equals("0") || r.equals("USER") || r.equals("EMPLOYEE");
   }
 
   private static boolean containsAny(String normalizedLower, String... needles) {
@@ -448,7 +551,7 @@ public class ChatService {
   private static Optional<Integer> parseEmployeeId(String raw) {
     if (raw == null) return Optional.empty();
     Pattern p = Pattern.compile("(?i)(nhan\\s*vien|employee)\\s*#?\\s*(\\d+)|#(\\d+)");
-    Matcher m = p.matcher(raw);
+    Matcher m = p.matcher(normalize(raw));
     if (!m.find()) return Optional.empty();
     String v = m.group(2) != null ? m.group(2) : m.group(3);
     if (v == null) return Optional.empty();

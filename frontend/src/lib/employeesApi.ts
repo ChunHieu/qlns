@@ -58,6 +58,9 @@ export type UpsertEmployeeDegree = {
 
 export async function listEmployees(params: {
   keyword?: string
+  phongBanId?: number
+  chucVuId?: number
+  gioiTinh?: string
   page?: number
   size?: number
 }): Promise<Page<Employee>> {

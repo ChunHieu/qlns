@@ -1,12 +1,23 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { listWorkHistory, createWorkHistory, deleteWorkHistory, type WorkHistory } from '../lib/workHistoryApi'
+import { listWorkHistory, createWorkHistory, updateWorkHistory, deleteWorkHistory, type WorkHistory, type UpsertWorkHistory } from '../lib/workHistoryApi'
+import { listContracts } from '../lib/contractsApi'
 import { getLookup, type LookupItem } from '../lib/lookupsApi'
+import { getEmployee } from '../lib/employeesApi'
 import { useToast } from '../components/toast'
 import { Combobox } from '../components/Combobox'
+import { useConfirm } from '../components/confirm'
+
+function localDateValue(date = new Date()): string {
+  const year = date.getFullYear()
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
+}
 
 export function WorkHistoryPage() {
   const toast = useToast()
+  const confirm = useConfirm()
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
   const paramEmployeeId = searchParams.get('employeeId')
@@ -28,8 +39,10 @@ export function WorkHistoryPage() {
 
   const [open, setOpen] = useState(false)
   const [saving, setSaving] = useState(false)
+  const contractLookupRequest = useRef(0)
+  const [editing, setEditing] = useState<WorkHistory | null>(null)
   const [form, setForm] = useState<Partial<WorkHistory>>({
-    tuNgay: new Date().toISOString().slice(0, 10),
+    tuNgay: localDateValue(),
     diaDiem: '',
     moTa: '',
   })
@@ -75,10 +88,68 @@ export function WorkHistoryPage() {
   const cvMap = useMemo(() => new Map(lookups.chucvu.map((x) => [x.id, x.name])), [lookups.chucvu])
   const pbMap = useMemo(() => new Map(lookups.phongban.map((x) => [x.id, x.name])), [lookups.phongban])
 
+  async function fillContractEndDate(nhanVienId?: number, tuNgay?: string) {
+    const requestId = ++contractLookupRequest.current
+    if (!nhanVienId || !tuNgay) {
+      setForm((current) => ({ ...current, denNgay: null }))
+      return
+    }
+    try {
+      const contracts = await listContracts({ employeeId: nhanVienId, page: 0, size: 100 })
+      if (requestId !== contractLookupRequest.current) return
+
+      const matchingContract = contracts.content
+        .filter((contract) => {
+          const start = contract.ngayVaoLam.slice(0, 10)
+          const end = contract.ngayKetThuc.slice(0, 10)
+          return start <= tuNgay && tuNgay <= end
+        })
+        .sort((a, b) => a.ngayKetThuc.localeCompare(b.ngayKetThuc))[0]
+
+      setForm((current) => ({
+        ...current,
+        denNgay: matchingContract ? matchingContract.ngayKetThuc.slice(0, 10) : null,
+      }))
+      if (!matchingContract) {
+        toast.info(
+          'Không có hợp đồng phù hợp',
+          'Nhân viên không có hợp đồng bao phủ ngày bắt đầu đã chọn.',
+        )
+      }
+    } catch (err: any) {
+      if (requestId !== contractLookupRequest.current) return
+      const msg = String(err?.response?.data?.message ?? err?.message ?? 'Không thể tải thông tin hợp đồng')
+      toast.error('Không thể xác định ngày hết hạn hợp đồng', msg)
+    }
+  }
+
+  function startCreate() {
+    setEditing(null)
+    const tuNgay = localDateValue()
+    const nhanVienId = employeeId || undefined
+    setForm({ tuNgay, nhanVienId, diaDiem: '', moTa: '' })
+    setOpen(true)
+    void fillContractEndDate(nhanVienId, tuNgay)
+  }
+
+  function startEdit(row: WorkHistory) {
+    setEditing(row)
+    setForm({
+      nhanVienId: row.nhanVienId,
+      chucVuId: row.chucVuId,
+      phongBanId: row.phongBanId,
+      tuNgay: row.tuNgay.slice(0, 10),
+      denNgay: row.denNgay ? row.denNgay.slice(0, 10) : null,
+      diaDiem: row.diaDiem,
+      moTa: row.moTa ?? '',
+    })
+    setOpen(true)
+  }
+
   async function onSave() {
     const diaDiem = String(form.diaDiem ?? '').trim()
     const moTa = String(form.moTa ?? '').trim()
-    if (!form.nhanVienId || !form.chucVuId || !form.phongBanId || !form.tuNgay || !diaDiem) {
+    if (!form.nhanVienId || !form.chucVuId || !form.phongBanId || !form.tuNgay || !form.denNgay || !diaDiem) {
       toast.error('Lỗi', 'Vui lòng điền đầy đủ các trường bắt buộc')
       return
     }
@@ -87,19 +158,66 @@ export function WorkHistoryPage() {
       return
     }
 
+    let syncEmployeeCurrentPosition = false
+    const today = localDateValue()
+    const effectiveNow = form.tuNgay <= today && (!form.denNgay || form.denNgay >= today)
+    if (effectiveNow) {
+      try {
+        const employee = await getEmployee(form.nhanVienId)
+        const positionChanged = employee.chucVuId !== form.chucVuId
+        const departmentChanged = employee.phongBanId !== form.phongBanId
+        if (positionChanged || departmentChanged) {
+          const currentPosition = cvMap.get(employee.chucVuId) ?? `ID ${employee.chucVuId}`
+          const nextPosition = cvMap.get(form.chucVuId) ?? `ID ${form.chucVuId}`
+          const currentDepartment = pbMap.get(employee.phongBanId) ?? `ID ${employee.phongBanId}`
+          const nextDepartment = pbMap.get(form.phongBanId) ?? `ID ${form.phongBanId}`
+          const accepted = await confirm({
+            title: 'Đồng bộ hồ sơ nhân viên?',
+            message:
+              `Quá trình công tác này đang có hiệu lực hiện tại.\n` +
+              `Chức vụ: ${currentPosition} → ${nextPosition}.\n` +
+              `Phòng ban: ${currentDepartment} → ${nextDepartment}.\n` +
+              'Bạn có muốn cập nhật phòng ban và chức vụ trong bảng nhân viên không?',
+            confirmText: 'Đồng ý thay đổi',
+            cancelText: 'Nhập lại',
+            tone: 'primary',
+          })
+          if (!accepted) {
+            toast.info('Chưa lưu dữ liệu', 'Vui lòng chọn lại phòng ban và chức vụ cho đúng với hồ sơ nhân viên.')
+            return
+          }
+          syncEmployeeCurrentPosition = true
+        }
+      } catch (err: any) {
+        const msg = String(err?.response?.data?.message ?? err?.message ?? 'Không thể kiểm tra hồ sơ nhân viên')
+        toast.error('Không thể lưu', msg)
+        return
+      }
+    }
+
     setSaving(true)
     try {
-      const payload = {
-        ...form,
+      const payload: UpsertWorkHistory = {
+        nhanVienId: form.nhanVienId,
+        chucVuId: form.chucVuId,
+        phongBanId: form.phongBanId,
         tuNgay: form.tuNgay + 'T00:00:00',
         denNgay: form.denNgay ? form.denNgay + 'T00:00:00' : null,
         diaDiem,
         moTa: moTa || null,
-      } as WorkHistory
-      await createWorkHistory(payload)
-      toast.success('Thành công', 'Đã thêm quá trình công tác mới')
+        syncEmployeeCurrentPosition,
+      }
+      if (editing) await updateWorkHistory(editing.id, payload)
+      else await createWorkHistory(payload)
+      toast.success(
+        'Thành công',
+        syncEmployeeCurrentPosition
+          ? `Đã ${editing ? 'cập nhật' : 'thêm'} quá trình công tác và đồng bộ hồ sơ nhân viên.`
+          : `Đã ${editing ? 'cập nhật' : 'thêm'} quá trình công tác.`,
+      )
       setOpen(false)
-      setForm({ tuNgay: new Date().toISOString().slice(0, 10), diaDiem: '', moTa: '' })
+      setEditing(null)
+      setForm({ tuNgay: localDateValue(), diaDiem: '', moTa: '' })
       await loadData()
     } catch (err: any) {
       const msg = String(err?.response?.data?.message ?? err?.message ?? 'Không thể lưu dữ liệu')
@@ -110,7 +228,13 @@ export function WorkHistoryPage() {
   }
 
   async function onDelete(id: number) {
-    if (!confirm('Bạn có chắc muốn xóa bản ghi này?')) return
+    const ok = await confirm({
+      title: 'Xóa quá trình công tác?',
+      message: 'Bản ghi quá trình công tác này sẽ bị xóa khỏi lịch sử nhân viên.',
+      confirmText: 'Xóa',
+      tone: 'danger',
+    })
+    if (!ok) return
     try {
       await deleteWorkHistory(id)
       toast.success('Đã xóa', 'Bản ghi đã được loại bỏ')
@@ -136,10 +260,7 @@ export function WorkHistoryPage() {
           </button>
           <button
             className="btn btnPrimary"
-            onClick={() => {
-              setForm({ tuNgay: new Date().toISOString().slice(0, 10), nhanVienId: employeeId || undefined, diaDiem: '', moTa: '' })
-              setOpen(true)
-            }}
+            onClick={startCreate}
           >
             Thêm bản ghi
           </button>
@@ -198,7 +319,7 @@ export function WorkHistoryPage() {
                 <th>Thời gian</th>
                 <th>Địa điểm</th>
                 <th>Nội dung</th>
-                <th style={{ width: 100 }}>Thao tác</th>
+                <th style={{ width: 180 }}>Thao tác</th>
               </tr>
             </thead>
             <tbody>
@@ -235,9 +356,10 @@ export function WorkHistoryPage() {
                     <td style={{ fontWeight: 600 }}>{h.diaDiem}</td>
                     <td style={{ fontSize: 13, maxWidth: 200 }}>{h.moTa}</td>
                     <td>
-                      <button className="btn" onClick={() => onDelete(h.id)} style={{ color: '#fb7185' }}>
-                        Xóa
-                      </button>
+                      <div className="row" style={{ gap: 8, flexWrap: 'nowrap' }}>
+                        <button className="btn" onClick={() => startEdit(h)}>Sửa</button>
+                        <button className="btn" onClick={() => onDelete(h.id)} style={{ color: '#fb7185' }}>Xóa</button>
+                      </div>
                     </td>
                   </tr>
                 ))
@@ -248,9 +370,11 @@ export function WorkHistoryPage() {
       </div>
 
       {open ? (
-        <div className="modalOverlay" onMouseDown={() => !saving && setOpen(false)}>
+        <div className="modalOverlay" onMouseDown={() => { if (!saving) { setOpen(false); setEditing(null) } }}>
           <div className="card modalCard" onMouseDown={(e) => e.stopPropagation()} style={{ maxWidth: 500 }}>
-            <div style={{ fontWeight: 900, fontSize: 18, marginBottom: 20 }}>Thêm quá trình công tác</div>
+            <div style={{ fontWeight: 900, fontSize: 18, marginBottom: 20 }}>
+              {editing ? 'Cập nhật quá trình công tác' : 'Thêm quá trình công tác'}
+            </div>
             <div className="stack12">
               <div className="stack8">
                 <label className="muted" style={{ fontSize: 12 }}>
@@ -259,7 +383,11 @@ export function WorkHistoryPage() {
                 <Combobox
                   items={lookups.nhanvien}
                   valueId={form.nhanVienId || null}
-                  onChange={(id) => setForm((s) => ({ ...s, nhanVienId: id || undefined }))}
+                  onChange={(id) => {
+                    const nhanVienId = id || undefined
+                    setForm((current) => ({ ...current, nhanVienId }))
+                    void fillContractEndDate(nhanVienId, form.tuNgay)
+                  }}
                   placeholder="Chọn nhân viên..."
                 />
               </div>
@@ -296,12 +424,16 @@ export function WorkHistoryPage() {
                     type="date"
                     className="input"
                     value={form.tuNgay || ''}
-                    onChange={(e) => setForm((s) => ({ ...s, tuNgay: e.target.value }))}
+                    onChange={(e) => {
+                      const tuNgay = e.target.value
+                      setForm((current) => ({ ...current, tuNgay }))
+                      void fillContractEndDate(form.nhanVienId, tuNgay)
+                    }}
                   />
                 </div>
                 <div className="stack8" style={{ flex: 1 }}>
                   <label className="muted" style={{ fontSize: 12 }}>
-                    Đến ngày (nếu có)
+                    Đến ngày (theo hợp đồng)
                   </label>
                   <input
                     type="date"
@@ -336,11 +468,11 @@ export function WorkHistoryPage() {
               </div>
             </div>
             <div className="row" style={{ gap: 12, marginTop: 24, justifyContent: 'flex-end' }}>
-              <button className="btn" onClick={() => setOpen(false)} disabled={saving}>
+              <button className="btn" onClick={() => { setOpen(false); setEditing(null) }} disabled={saving}>
                 Hủy
               </button>
               <button className="btn btnPrimary" onClick={onSave} disabled={saving}>
-                {saving ? 'Đang lưu...' : 'Lưu lại'}
+                {saving ? 'Đang lưu...' : editing ? 'Cập nhật' : 'Lưu lại'}
               </button>
             </div>
           </div>

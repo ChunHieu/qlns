@@ -11,6 +11,10 @@ export type WorkHistory = {
   moTa: string | null
 }
 
+export type UpsertWorkHistory = Omit<WorkHistory, 'id'> & {
+  syncEmployeeCurrentPosition?: boolean
+}
+
 export type Page<T> = {
   content: T[]
   totalElements: number
@@ -27,8 +31,13 @@ export async function listWorkHistory(params: {
   return res.data
 }
 
-export async function createWorkHistory(payload: Omit<WorkHistory, 'id'>): Promise<WorkHistory> {
+export async function createWorkHistory(payload: UpsertWorkHistory): Promise<WorkHistory> {
   const res = await api.post<WorkHistory>('/hrm/work-history', payload)
+  return res.data
+}
+
+export async function updateWorkHistory(id: number, payload: UpsertWorkHistory): Promise<WorkHistory> {
+  const res = await api.put<WorkHistory>(`/hrm/work-history/${id}`, payload)
   return res.data
 }
 

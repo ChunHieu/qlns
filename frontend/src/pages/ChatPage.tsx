@@ -1,19 +1,32 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createThread, deleteThread, listMessages, listThreads, sendMessage, type ChatMessage, type ChatThread } from '../lib/chatApi'
+import { normalizeMessage } from '../lib/messages'
+import { getRole } from '../lib/token'
 import { useToast } from '../components/toast'
+import { useConfirm } from '../components/confirm'
 
-const QUICK_PROMPTS = [
+const USER_QUICK_PROMPTS = [
   'Bảng lương tháng này của tôi',
   'Ngày công tháng này của tôi',
   'Hợp đồng của tôi còn hiệu lực đến khi nào?',
   'Lịch công tác chưa hoàn thành của tôi',
+  'Tôi có thể hỏi chatbox những gì?',
+]
+
+const MANAGER_QUICK_PROMPTS = [
+  'Tôi có thể hỏi chatbox những gì?',
+  'Hợp đồng nào sắp hết hạn trong 30 ngày tới?',
+  'Top 10 lương cao nhất tháng này',
+  'Nhân viên #24 có thông tin gì?',
+  'Có bao nhiêu nhân viên trong hệ thống?',
+  'Lịch công tác chưa hoàn thành tháng này',
 ]
 
 function formatDateTime(value?: string | null) {
   if (!value) return ''
-  const d = new Date(value)
-  if (Number.isNaN(d.getTime())) return value
-  return d.toLocaleString('vi-VN', {
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return value
+  return date.toLocaleString('vi-VN', {
     day: '2-digit',
     month: '2-digit',
     year: 'numeric',
@@ -22,8 +35,15 @@ function formatDateTime(value?: string | null) {
   })
 }
 
+function displayMessageContent(message: ChatMessage) {
+  return message.sender === 'ASSISTANT' ? normalizeMessage(message.content) : message.content
+}
+
 export function ChatPage() {
   const toast = useToast()
+  const confirm = useConfirm()
+  const role = getRole()
+  const quickPrompts = role === 'USER' ? USER_QUICK_PROMPTS : MANAGER_QUICK_PROMPTS
   const [threads, setThreads] = useState<ChatThread[]>([])
   const [activeId, setActiveId] = useState<number | null>(null)
   const [messages, setMessages] = useState<ChatMessage[]>([])
@@ -36,7 +56,7 @@ export function ChatPage() {
   const bottomRef = useRef<HTMLDivElement | null>(null)
   const inputRef = useRef<HTMLTextAreaElement | null>(null)
 
-  const activeThread = useMemo(() => threads.find((t) => t.id === activeId) ?? null, [threads, activeId])
+  const activeThread = useMemo(() => threads.find((thread) => thread.id === activeId) ?? null, [threads, activeId])
 
   const scrollToBottom = useCallback(() => {
     queueMicrotask(() => bottomRef.current?.scrollIntoView({ behavior: 'smooth' }))
@@ -53,7 +73,7 @@ export function ChatPage() {
         return
       }
       setActiveId((prev) => {
-        if (prev != null && nextThreads.some((t) => t.id === prev)) return prev
+        if (prev != null && nextThreads.some((thread) => thread.id === prev)) return prev
         return nextThreads[0].id
       })
     } catch (e: any) {
@@ -103,17 +123,21 @@ export function ChatPage() {
   }
 
   async function onDeleteThread(threadId: number) {
-    const thread = threads.find((x) => x.id === threadId)
-    const ok = window.confirm(`Xóa hội thoại "${thread?.title ?? ''}"?`)
+    const thread = threads.find((item) => item.id === threadId)
+    const ok = await confirm({
+      title: 'Xóa hội thoại?',
+      message: `Hội thoại "${thread?.title ?? ''}" sẽ bị xóa khỏi lịch sử chat.`,
+      confirmText: 'Xóa',
+      tone: 'danger',
+    })
     if (!ok) return
     try {
       await deleteThread(threadId)
-      setThreads((prev) => prev.filter((x) => x.id !== threadId))
+      setThreads((prev) => prev.filter((item) => item.id !== threadId))
       setMessages([])
       setActiveId((prev) => {
         if (prev !== threadId) return prev
-        const next = threads.find((x) => x.id !== threadId)?.id ?? null
-        return next
+        return threads.find((item) => item.id !== threadId)?.id ?? null
       })
       await loadThreads()
     } catch (e: any) {
@@ -128,10 +152,21 @@ export function ChatPage() {
     setSending(true)
     try {
       setInput('')
+      const optimisticMessage: ChatMessage = {
+        id: -Date.now(),
+        threadId: activeId,
+        sender: 'USER',
+        content: text,
+        createdAt: new Date().toISOString(),
+      }
+      setMessages((prev) => [...prev, optimisticMessage])
+      scrollToBottom()
       await sendMessage(activeId, text)
       await loadMessages(activeId)
       queueMicrotask(() => inputRef.current?.focus())
     } catch (e: any) {
+      setMessages((prev) => prev.filter((message) => message.id >= 0))
+      setInput(text)
       toast.error('Lỗi', String(e?.response?.data?.message ?? e?.message ?? 'Không gửi được tin nhắn'))
     } finally {
       setSending(false)
@@ -150,7 +185,7 @@ export function ChatPage() {
           <input
             className="input"
             value={newTitle}
-            onChange={(e) => setNewTitle(e.target.value)}
+            onChange={(event) => setNewTitle(event.target.value)}
             placeholder="Tên hội thoại..."
           />
           <button className="btn btnPrimary" onClick={onCreateThread} disabled={creating || loadingThreads}>
@@ -165,17 +200,12 @@ export function ChatPage() {
             <div className="muted">Chưa có hội thoại</div>
           ) : (
             <div className="chatThreadStack">
-              {threads.map((t) => (
-                <div key={t.id} className={`chatThreadRow ${t.id === activeId ? 'active' : ''}`}>
-                  <button
-                    className="chatThreadItem"
-                    onClick={() => setActiveId(t.id)}
-                    title={t.title}
-                    type="button"
-                  >
-                    <span className="chatThreadTitle">{t.title}</span>
+              {threads.map((thread) => (
+                <div key={thread.id} className={`chatThreadRow ${thread.id === activeId ? 'active' : ''}`}>
+                  <button className="chatThreadItem" onClick={() => setActiveId(thread.id)} title={thread.title} type="button">
+                    <span className="chatThreadTitle">{thread.title}</span>
                   </button>
-                  <button className="chatThreadDelete" type="button" onClick={() => void onDeleteThread(t.id)} title="Xóa hội thoại">
+                  <button className="chatThreadDelete" type="button" onClick={() => void onDeleteThread(thread.id)} title="Xóa hội thoại">
                     Xóa
                   </button>
                 </div>
@@ -189,7 +219,7 @@ export function ChatPage() {
         <div className="chatHeader">
           <div className="chatHeaderLeft">
             <div className="chatTitle">{activeThread ? activeThread.title : 'Chọn hội thoại'}</div>
-            <div className="muted chatHint">Trợ lý trả lời dựa trên dữ liệu HRM hiện có của hệ thống.</div>
+            <div className="muted chatHint">Trợ lý trả lời dựa trên dữ liệu HRM hiện có và quyền truy cập của tài khoản.</div>
           </div>
           <button className="btn chatReload" onClick={() => activeId && loadMessages(activeId)} disabled={!activeId || loadingMessages}>
             {loadingMessages ? 'Đang tải...' : 'Tải lại'}
@@ -209,12 +239,12 @@ export function ChatPage() {
             </div>
           ) : (
             <div className="chatMessagesInner">
-              {messages.map((m) => (
-                <div key={m.id} className={`chatRow ${m.sender === 'USER' ? 'isUser' : 'isBot'}`}>
+              {messages.map((message) => (
+                <div key={message.id} className={`chatRow ${message.sender === 'USER' ? 'isUser' : 'isBot'}`}>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 4, maxWidth: '100%' }}>
-                    <div className={`chatBubble ${m.sender === 'USER' ? 'user' : 'bot'}`}>{m.content}</div>
-                    <div className="muted" style={{ fontSize: 12, textAlign: m.sender === 'USER' ? 'right' : 'left' }}>
-                      {m.sender === 'USER' ? 'Bạn' : 'Trợ lý'} • {formatDateTime(m.createdAt)}
+                    <div className={`chatBubble ${message.sender === 'USER' ? 'user' : 'bot'}`}>{displayMessageContent(message)}</div>
+                    <div className="muted" style={{ fontSize: 12, textAlign: message.sender === 'USER' ? 'right' : 'left' }}>
+                      {message.sender === 'USER' ? 'Bạn' : 'Trợ lý'} · {formatDateTime(message.createdAt)}
                     </div>
                   </div>
                 </div>
@@ -234,7 +264,7 @@ export function ChatPage() {
         <div className="chatComposer">
           <div className="chatComposerStack">
             <div className="chatQuickPrompts">
-              {QUICK_PROMPTS.map((prompt) => (
+              {quickPrompts.map((prompt) => (
                 <button
                   key={prompt}
                   type="button"
@@ -252,13 +282,13 @@ export function ChatPage() {
               ref={inputRef}
               className="input chatInput"
               value={input}
-              onChange={(e) => setInput(e.target.value)}
+              onChange={(event) => setInput(event.target.value)}
               placeholder={activeId ? 'Nhập nội dung... (Enter để gửi, Shift+Enter để xuống dòng)' : 'Chọn hội thoại trước'}
               disabled={!activeId || sending}
               rows={1}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' && !e.shiftKey) {
-                  e.preventDefault()
+              onKeyDown={(event) => {
+                if (event.key === 'Enter' && !event.shiftKey) {
+                  event.preventDefault()
                   void onSend()
                 }
               }}

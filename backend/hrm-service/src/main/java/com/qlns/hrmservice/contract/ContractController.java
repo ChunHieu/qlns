@@ -1,5 +1,6 @@
 package com.qlns.hrmservice.contract;
 
+import com.qlns.hrmservice.security.HrmAccess;
 import com.qlns.hrmservice.shared.CodeGenerator;
 import com.qlns.hrmservice.web.BadRequestException;
 import com.qlns.hrmservice.web.ConflictException;
@@ -22,6 +23,7 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
@@ -39,22 +41,36 @@ public class ContractController {
   public Page<ContractDto> list(
       @RequestParam(value = "keyword", required = false) String keyword,
       @RequestParam(value = "employeeId", required = false) Integer employeeId,
+      @RequestParam(value = "status", required = false) String status,
       @RequestParam(value = "page", required = false, defaultValue = "0") int page,
-      @RequestParam(value = "size", required = false, defaultValue = "20") int size
+      @RequestParam(value = "size", required = false, defaultValue = "20") int size,
+      @RequestHeader(value = "X-Role", required = false) String role,
+      @RequestHeader(value = "X-NhanVien-Id", required = false) String nhanVienIdHeader
   ) {
+    Integer scopedEmployeeId = HrmAccess.scopedEmployeeId(role, nhanVienIdHeader, employeeId);
     int safeSize = Math.min(Math.max(size, 1), 100);
     PageRequest pageable = PageRequest.of(page, safeSize, Sort.by(Sort.Direction.DESC, "id"));
-    return repo.search(keyword, employeeId, pageable).map(ContractDto::fromEntity);
+    LocalDateTime now = LocalDateTime.now();
+    return repo.search(keyword, scopedEmployeeId, normalizeStatus(status), now, now.plusDays(30), pageable).map(ContractDto::fromEntity);
   }
 
   @GetMapping("/{id}")
-  public ContractDto detail(@PathVariable("id") Integer id) {
+  public ContractDto detail(
+      @PathVariable("id") Integer id,
+      @RequestHeader(value = "X-Role", required = false) String role,
+      @RequestHeader(value = "X-NhanVien-Id", required = false) String nhanVienIdHeader
+  ) {
     ContractEntity c = repo.findById(id).orElseThrow(() -> new NotFoundException("Không tìm thấy hợp đồng"));
+    HrmAccess.requireCanAccessEmployee(role, nhanVienIdHeader, c.getNhanVienId());
     return ContractDto.fromEntity(c);
   }
 
   @PostMapping
-  public ResponseEntity<ContractDto> create(@Valid @RequestBody UpsertContractRequest req) {
+  public ResponseEntity<ContractDto> create(
+      @Valid @RequestBody UpsertContractRequest req,
+      @RequestHeader(value = "X-Role", required = false) String role
+  ) {
+    HrmAccess.requireAdminScope(role);
     ContractEntity c = new ContractEntity();
     c.setMaHopDong(codes.nextHopDongCode());
     apply(c, req);
@@ -63,7 +79,12 @@ public class ContractController {
   }
 
   @PutMapping("/{id}")
-  public ContractDto update(@PathVariable("id") Integer id, @Valid @RequestBody UpsertContractRequest req) {
+  public ContractDto update(
+      @PathVariable("id") Integer id,
+      @Valid @RequestBody UpsertContractRequest req,
+      @RequestHeader(value = "X-Role", required = false) String role
+  ) {
+    HrmAccess.requireAdminScope(role);
     ContractEntity c = repo.findById(id).orElseThrow(() -> new NotFoundException("Không tìm thấy hợp đồng"));
     apply(c, req);
     ContractEntity saved = repo.save(c);
@@ -71,7 +92,11 @@ public class ContractController {
   }
 
   @DeleteMapping("/{id}")
-  public ResponseEntity<?> delete(@PathVariable("id") Integer id) {
+  public ResponseEntity<?> delete(
+      @PathVariable("id") Integer id,
+      @RequestHeader(value = "X-Role", required = false) String role
+  ) {
+    HrmAccess.requireAdminScope(role);
     if (!repo.existsById(id)) {
       throw new NotFoundException("Không tìm thấy hợp đồng");
     }
@@ -87,6 +112,11 @@ public class ContractController {
     c.setNgayKetThuc(req.ngayKetThuc);
     c.setMoTa(req.moTa);
     c.setNgayKy(req.ngayKy);
+  }
+
+  private String normalizeStatus(String status) {
+    if (status == null || status.isBlank()) return null;
+    return status.trim().toUpperCase();
   }
 
   private void validateDates(UpsertContractRequest req) {

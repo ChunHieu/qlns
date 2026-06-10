@@ -101,6 +101,17 @@ code {
   background: linear-gradient(90deg, rgba(110, 231, 255, 0.22), rgba(167, 139, 250, 0.18));
 }
 
+.btnDanger {
+  background: rgba(251, 113, 133, 0.16);
+  color: #fecdd3;
+  border-color: rgba(251, 113, 133, 0.38);
+}
+
+.btnDanger:hover {
+  background: rgba(251, 113, 133, 0.24);
+  border-color: rgba(251, 113, 133, 0.56);
+}
+
 .input {
   width: 100%;
   border: 1px solid rgba(255, 255, 255, 0.16);
@@ -281,6 +292,70 @@ code {
   box-shadow: 0 24px 80px rgba(0, 0, 0, 0.6);
 }
 
+.confirmOverlay {
+  z-index: 80;
+}
+
+.confirmCard {
+  width: min(460px, calc(100vw - 32px));
+  padding: 20px;
+  display: grid;
+  grid-template-columns: 44px 1fr;
+  gap: 14px;
+}
+
+.confirmIcon {
+  width: 44px;
+  height: 44px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  font-weight: 900;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.confirmIcon.danger {
+  color: #fecdd3;
+  background: rgba(251, 113, 133, 0.14);
+  border-color: rgba(251, 113, 133, 0.32);
+}
+
+.confirmIcon.primary {
+  color: var(--primary);
+  background: rgba(110, 231, 255, 0.10);
+  border-color: rgba(110, 231, 255, 0.28);
+}
+
+.confirmContent {
+  min-width: 0;
+}
+
+.confirmTitle {
+  font-size: 18px;
+  font-weight: 900;
+}
+
+.confirmMessage {
+  margin-top: 6px;
+  line-height: 1.5;
+  white-space: pre-line;
+}
+
+.confirmActions {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.filterGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 10px;
+  width: 100%;
+}
+
 .table {
   width: 100%;
   border-collapse: collapse;
@@ -318,19 +393,60 @@ code {
   width: 100%;
 }
 
+.comboRoot::after {
+  content: '';
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  width: 8px;
+  height: 8px;
+  border-right: 2px solid rgba(255, 255, 255, 0.72);
+  border-bottom: 2px solid rgba(255, 255, 255, 0.72);
+  transform: translateY(-65%) rotate(45deg);
+  pointer-events: none;
+  transition: transform 140ms ease, border-color 140ms ease;
+}
+
+.comboRoot[data-open='true']::after {
+  transform: translateY(-25%) rotate(225deg);
+  border-color: var(--primary);
+}
+
+.comboInput {
+  padding-right: 38px;
+  background: rgba(7, 12, 24, 0.92);
+  border-color: rgba(255, 255, 255, 0.18);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
+}
+
+.comboInput::placeholder {
+  color: rgba(255, 255, 255, 0.48);
+}
+
+.comboRoot[data-open='true'] .comboInput {
+  background: rgba(9, 15, 29, 0.98);
+  border-color: rgba(110, 231, 255, 0.62);
+  box-shadow:
+    0 0 0 4px rgba(110, 231, 255, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
 .comboMenu {
   position: absolute;
   z-index: 40;
   left: 0;
   right: 0;
-  top: calc(100% + 6px);
+  top: calc(100% + 8px);
   max-height: 280px;
   overflow: auto;
   border-radius: 14px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  background: rgba(11, 16, 32, 0.96);
-  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.55);
-  padding: 6px;
+  border: 1px solid rgba(110, 231, 255, 0.24);
+  background: linear-gradient(180deg, rgba(16, 24, 42, 0.98), rgba(9, 15, 29, 0.98));
+  box-shadow:
+    0 24px 80px rgba(0, 0, 0, 0.55),
+    0 0 0 1px rgba(255, 255, 255, 0.04) inset;
+  padding: 8px;
+  backdrop-filter: blur(10px);
 }
 
 .comboItem {
@@ -340,34 +456,43 @@ code {
   justify-content: space-between;
   gap: 10px;
   align-items: baseline;
-  border: 1px solid transparent;
-  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.04);
+  background: rgba(255, 255, 255, 0.02);
   color: var(--text);
-  padding: 9px 10px;
+  padding: 10px 12px;
   border-radius: 12px;
   cursor: pointer;
+  transition: background 120ms ease, border-color 120ms ease, transform 120ms ease;
+}
+
+.comboItem + .comboItem {
+  margin-top: 6px;
 }
 
 .comboItem:hover,
 .comboItem[data-active='true'] {
-  background: rgba(255, 255, 255, 0.08);
-  border-color: rgba(110, 231, 255, 0.22);
+  background: linear-gradient(90deg, rgba(110, 231, 255, 0.12), rgba(255, 255, 255, 0.06));
+  border-color: rgba(110, 231, 255, 0.3);
+  transform: translateY(-1px);
 }
 
 .comboItemName {
   font-weight: 800;
+  color: rgba(255, 255, 255, 0.94);
 }
 
 .comboItemMeta {
-  color: var(--muted);
+  color: rgba(255, 255, 255, 0.56);
   font-size: 12px;
   white-space: nowrap;
 }
 
 .comboEmpty {
-  padding: 10px 10px;
-  color: var(--muted);
+  padding: 12px;
+  color: rgba(255, 255, 255, 0.6);
   font-size: 13px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.03);
 }
 
 /* Toast */
@@ -388,6 +513,106 @@ code {
   background: rgba(11, 16, 32, 0.92);
   box-shadow: 0 18px 50px rgba(0, 0, 0, 0.55);
   animation: toastIn 160ms ease-out;
+}
+
+.detailGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 12px;
+}
+
+.detailGrid > div {
+  min-height: 68px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+  padding: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.detailGrid strong {
+  font-size: 14px;
+  line-height: 1.35;
+  word-break: break-word;
+}
+
+.taskGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+}
+
+.taskCard {
+  appearance: none;
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.035);
+  color: var(--text);
+  text-align: left;
+  padding: 14px;
+  display: grid;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.taskCard:hover {
+  border-color: rgba(110, 231, 255, 0.35);
+  background: rgba(110, 231, 255, 0.07);
+}
+
+.taskCard.danger {
+  border-color: rgba(251, 113, 133, 0.28);
+}
+
+.taskCard.warning {
+  border-color: rgba(245, 158, 11, 0.30);
+}
+
+.taskCard.success {
+  border-color: rgba(34, 197, 94, 0.24);
+}
+
+.taskCount {
+  font-size: 28px;
+  line-height: 1;
+  font-weight: 900;
+}
+
+.taskTitle {
+  font-weight: 900;
+  font-size: 14px;
+}
+
+.taskDescription {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.taskPreviewGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 16px;
+}
+
+.taskItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.taskItem > span,
+.taskItem strong {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .toastTop {

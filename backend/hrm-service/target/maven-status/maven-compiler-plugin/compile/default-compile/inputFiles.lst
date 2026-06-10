@@ -52,6 +52,7 @@ D:\QuanlyNhansu\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\h
 D:\QuanlyNhansu\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\hrm-service\src\main\java\com\qlns\hrmservice\reward\RewardEntity.java
 D:\QuanlyNhansu\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\hrm-service\src\main\java\com\qlns\hrmservice\reward\RewardRepository.java
 D:\QuanlyNhansu\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\hrm-service\src\main\java\com\qlns\hrmservice\security\GatewayHeaderAuthFilter.java
+D:\QuanlyNhansu\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\hrm-service\src\main\java\com\qlns\hrmservice\security\HrmAccess.java
 D:\QuanlyNhansu\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\hrm-service\src\main\java\com\qlns\hrmservice\security\SecurityConfig.java
 D:\QuanlyNhansu\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\hrm-service\src\main\java\com\qlns\hrmservice\self\SelfServiceController.java
 D:\QuanlyNhansu\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\hrm-service\src\main\java\com\qlns\hrmservice\shared\CodeGenerator.java
@@ -61,6 +62,7 @@ D:\QuanlyNhansu\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\h
 D:\QuanlyNhansu\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\hrm-service\src\main\java\com\qlns\hrmservice\web\ApiExceptionHandler.java
 D:\QuanlyNhansu\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\hrm-service\src\main\java\com\qlns\hrmservice\web\BadRequestException.java
 D:\QuanlyNhansu\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\hrm-service\src\main\java\com\qlns\hrmservice\web\ConflictException.java
+D:\QuanlyNhansu\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\hrm-service\src\main\java\com\qlns\hrmservice\web\ForbiddenException.java
 D:\QuanlyNhansu\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\hrm-service\src\main\java\com\qlns\hrmservice\web\MeController.java
 D:\QuanlyNhansu\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\hrm-service\src\main\java\com\qlns\hrmservice\web\NotFoundException.java
 D:\QuanlyNhansu\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\hrm-service\src\main\java\com\qlns\hrmservice\web\PingController.java

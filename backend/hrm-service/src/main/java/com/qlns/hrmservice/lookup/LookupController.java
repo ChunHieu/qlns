@@ -1,11 +1,13 @@
 package com.qlns.hrmservice.lookup;
 
+import com.qlns.hrmservice.security.HrmAccess;
 import java.util.List;
 import java.util.Map;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
@@ -18,7 +20,35 @@ public class LookupController {
   }
 
   @GetMapping("/{type}")
-  public List<Map<String, Object>> get(@PathVariable("type") String type) {
+  public List<Map<String, Object>> get(
+      @PathVariable("type") String type,
+      @RequestHeader(value = "X-Role", required = false) String role,
+      @RequestHeader(value = "X-NhanVien-Id", required = false) String nhanVienIdHeader
+  ) {
+    String normalizedType = type == null ? "" : type.trim().toLowerCase();
+    if (HrmAccess.isSelfOnly(role) && normalizedType.equals("nhanvien")) {
+      Integer ownEmployeeId = HrmAccess.employeeIdOrThrow(nhanVienIdHeader);
+      return jdbc.query(
+          "select ID as id, TenNV as name from nhanvien where ID = ?",
+          ps -> ps.setInt(1, ownEmployeeId),
+          (rs, i) -> Map.of("id", rs.getInt("id"), "name", rs.getString("name"))
+      );
+    }
+    if (HrmAccess.isSelfOnly(role) && normalizedType.equals("thoigianlamviec")) {
+      Integer ownEmployeeId = HrmAccess.employeeIdOrThrow(nhanVienIdHeader);
+      return jdbc.query(
+          "select ID as id, " +
+              "concat(" +
+              "  'NV ', NhanVienID, " +
+              "  ' - ', SoNgayCongTinhLuong, ' cong thuong', " +
+              "  ' + ', TongNgayTangCaDaDuyet, ' tang ca', " +
+              "  ' (Thang ', coalesce(ThangNam, 'chua ro'), ')'" +
+              ") as name " +
+              "from thoigianlamviec where NhanVienID = ? order by ID desc",
+          ps -> ps.setInt(1, ownEmployeeId),
+          (rs, i) -> Map.of("id", rs.getInt("id"), "name", rs.getString("name"))
+      );
+    }
     Sql s = resolve(type);
     return jdbc.query(
         s.sql,

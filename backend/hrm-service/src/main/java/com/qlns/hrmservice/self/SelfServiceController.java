@@ -77,7 +77,7 @@ public class SelfServiceController {
         safeSize,
         Sort.by(Sort.Direction.DESC, "ngayThanhToan").and(Sort.by(Sort.Direction.DESC, "id"))
     );
-    var payrollPage = payrollRepo.search(keyword, nhanVienId, pageable);
+    var payrollPage = payrollRepo.search(keyword, nhanVienId, null, null, null, pageable);
     Map<Integer, List<PayrollItemEntity>> itemsByPayrollId = payrollItemRepo
         .findByLuongIdInOrderByLuongIdAscIdAsc(
             payrollPage.getContent().stream().map(p -> p.getId()).collect(Collectors.toList())

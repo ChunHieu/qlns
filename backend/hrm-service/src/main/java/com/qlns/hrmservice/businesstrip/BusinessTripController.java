@@ -1,5 +1,6 @@
 package com.qlns.hrmservice.businesstrip;
 
+import com.qlns.hrmservice.security.HrmAccess;
 import com.qlns.hrmservice.shared.CodeGenerator;
 import com.qlns.hrmservice.web.BadRequestException;
 import com.qlns.hrmservice.web.ConflictException;
@@ -16,12 +17,14 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
@@ -41,21 +44,33 @@ public class BusinessTripController {
       @RequestParam(value = "employeeId", required = false) Integer employeeId,
       @RequestParam(value = "status", required = false) Boolean status,
       @RequestParam(value = "page", required = false, defaultValue = "0") int page,
-      @RequestParam(value = "size", required = false, defaultValue = "20") int size
+      @RequestParam(value = "size", required = false, defaultValue = "20") int size,
+      @RequestHeader(value = "X-Role", required = false) String role,
+      @RequestHeader(value = "X-NhanVien-Id", required = false) String nhanVienIdHeader
   ) {
+    Integer scopedEmployeeId = HrmAccess.scopedEmployeeId(role, nhanVienIdHeader, employeeId);
     int safeSize = Math.min(Math.max(size, 1), 100);
     PageRequest pageable = PageRequest.of(page, safeSize, Sort.by(Sort.Direction.DESC, "id"));
-    return repo.search(keyword, employeeId, status, pageable).map(BusinessTripDto::fromEntity);
+    return repo.search(keyword, scopedEmployeeId, status, pageable).map(BusinessTripDto::fromEntity);
   }
 
   @GetMapping("/{id}")
-  public BusinessTripDto detail(@PathVariable("id") Integer id) {
+  public BusinessTripDto detail(
+      @PathVariable("id") Integer id,
+      @RequestHeader(value = "X-Role", required = false) String role,
+      @RequestHeader(value = "X-NhanVien-Id", required = false) String nhanVienIdHeader
+  ) {
     BusinessTripEntity b = repo.findById(id).orElseThrow(() -> new NotFoundException("Không tìm thấy công tác"));
+    HrmAccess.requireCanAccessEmployee(role, nhanVienIdHeader, b.getNhanVienId());
     return BusinessTripDto.fromEntity(b);
   }
 
   @PostMapping
-  public ResponseEntity<BusinessTripDto> create(@Valid @RequestBody UpsertBusinessTripRequest req) {
+  public ResponseEntity<BusinessTripDto> create(
+      @Valid @RequestBody UpsertBusinessTripRequest req,
+      @RequestHeader(value = "X-Role", required = false) String role
+  ) {
+    HrmAccess.requireAdminScope(role);
     BusinessTripEntity b = new BusinessTripEntity();
     b.setMaCongTac(codes.nextCongTacCode());
     apply(b, req);
@@ -64,15 +79,37 @@ public class BusinessTripController {
   }
 
   @PutMapping("/{id}")
-  public BusinessTripDto update(@PathVariable("id") Integer id, @Valid @RequestBody UpsertBusinessTripRequest req) {
+  public BusinessTripDto update(
+      @PathVariable("id") Integer id,
+      @Valid @RequestBody UpsertBusinessTripRequest req,
+      @RequestHeader(value = "X-Role", required = false) String role
+  ) {
+    HrmAccess.requireAdminScope(role);
     BusinessTripEntity b = repo.findById(id).orElseThrow(() -> new NotFoundException("Không tìm thấy công tác"));
     apply(b, req);
     BusinessTripEntity saved = repo.save(b);
     return BusinessTripDto.fromEntity(saved);
   }
 
+  @PatchMapping("/{id}/status")
+  public BusinessTripDto updateStatus(
+      @PathVariable("id") Integer id,
+      @Valid @RequestBody UpdateBusinessTripStatusRequest req,
+      @RequestHeader(value = "X-Role", required = false) String role
+  ) {
+    HrmAccess.requireAdminScope(role);
+    BusinessTripEntity b = repo.findById(id)
+        .orElseThrow(() -> new NotFoundException("Không tìm thấy lịch công tác"));
+    b.setTrangThai(req.trangThai);
+    return BusinessTripDto.fromEntity(repo.save(b));
+  }
+
   @DeleteMapping("/{id}")
-  public ResponseEntity<?> delete(@PathVariable("id") Integer id) {
+  public ResponseEntity<?> delete(
+      @PathVariable("id") Integer id,
+      @RequestHeader(value = "X-Role", required = false) String role
+  ) {
+    HrmAccess.requireAdminScope(role);
     if (!repo.existsById(id)) {
       throw new NotFoundException("Không tìm thấy công tác");
     }
@@ -136,6 +173,11 @@ public class BusinessTripController {
     @Size(max = 5000)
     public String mucDich;
 
+    @NotNull
+    public Boolean trangThai;
+  }
+
+  public static class UpdateBusinessTripStatusRequest {
     @NotNull
     public Boolean trangThai;
   }

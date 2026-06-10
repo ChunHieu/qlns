@@ -44,9 +44,9 @@ export function MeProfilePage() {
     try {
       setData(await getMyEmployee())
     } catch (e: any) {
-      const msg = String(e?.response?.data?.message ?? e?.message ?? 'Khong tai duoc ho so')
+      const msg = String(e?.response?.data?.message ?? e?.message ?? 'Không tải được hồ sơ')
       setError(msg)
-      toast.error('Tai ho so that bai', msg)
+      toast.error('Tải hồ sơ thất bại', msg)
     } finally {
       setLoading(false)
     }
@@ -80,13 +80,13 @@ export function MeProfilePage() {
     <div className="stack16">
       <div className="row spaceBetween">
         <div>
-          <div style={{ fontSize: 26, fontWeight: 900, lineHeight: 1.2 }}>Thong tin ca nhan</div>
+          <div style={{ fontSize: 26, fontWeight: 900, lineHeight: 1.2 }}>Thông tin cá nhân</div>
           <div className="muted" style={{ marginTop: 6 }}>
-            Ho so nhan vien cua ban (chi xem).
+            Hồ sơ nhân viên của bạn (chỉ xem).
           </div>
         </div>
         <button className="btn" onClick={load} disabled={loading}>
-          {loading ? 'Dang tai...' : 'Tai lai'}
+          {loading ? 'Đang tải...' : 'Tải lại'}
         </button>
       </div>
 
@@ -100,7 +100,7 @@ export function MeProfilePage() {
         <div className="card" style={{ padding: 16 }}>
           <div className="row" style={{ gap: 16, flexWrap: 'wrap', alignItems: 'flex-start' }}>
             <div className="stack8" style={{ flex: '1 1 280px' }}>
-              <div className="muted" style={{ fontSize: 13 }}>Ma NV</div>
+              <div className="muted" style={{ fontSize: 13 }}>Mã NV</div>
               <div style={{ fontWeight: 900 }}>{data.maNv}</div>
             </div>
             <div className="stack8" style={{ flex: '1 1 280px' }}>
@@ -108,11 +108,11 @@ export function MeProfilePage() {
               <div style={{ fontWeight: 900 }}>{data.tenNv}</div>
             </div>
             <div className="stack8" style={{ flex: '1 1 280px' }}>
-              <div className="muted" style={{ fontSize: 13 }}>Gioi tinh</div>
+              <div className="muted" style={{ fontSize: 13 }}>Giới tính</div>
               <div>{data.gioiTinh}</div>
             </div>
             <div className="stack8" style={{ flex: '1 1 280px' }}>
-              <div className="muted" style={{ fontSize: 13 }}>Ngay sinh</div>
+              <div className="muted" style={{ fontSize: 13 }}>Ngày sinh</div>
               <div>{fmtDt(data.ngaySinh)}</div>
             </div>
             <div className="stack8" style={{ flex: '1 1 280px' }}>
@@ -120,7 +120,7 @@ export function MeProfilePage() {
               <div>{data.email}</div>
             </div>
             <div className="stack8" style={{ flex: '1 1 280px' }}>
-              <div className="muted" style={{ fontSize: 13 }}>SDT</div>
+              <div className="muted" style={{ fontSize: 13 }}>SĐT</div>
               <div>{data.sdt}</div>
             </div>
             <div className="stack8" style={{ flex: '1 1 280px' }}>
@@ -128,43 +128,43 @@ export function MeProfilePage() {
               <div>{data.cccd}</div>
             </div>
             <div className="stack8" style={{ flex: '1 1 280px' }}>
-              <div className="muted" style={{ fontSize: 13 }}>Ngay cap</div>
+              <div className="muted" style={{ fontSize: 13 }}>Ngày cấp</div>
               <div>{fmtDt(data.ngayCap)}</div>
             </div>
             <div className="stack8" style={{ flex: '1 1 100%' }}>
-              <div className="muted" style={{ fontSize: 13 }}>Noi sinh</div>
+              <div className="muted" style={{ fontSize: 13 }}>Nơi sinh</div>
               <div>{data.noiSinh}</div>
             </div>
             <div className="stack8" style={{ flex: '1 1 100%' }}>
-              <div className="muted" style={{ fontSize: 13 }}>Noi cap</div>
+              <div className="muted" style={{ fontSize: 13 }}>Nơi cấp</div>
               <div>{data.noiCap}</div>
             </div>
             <div className="stack8" style={{ flex: '1 1 100%' }}>
-              <div className="muted" style={{ fontSize: 13 }}>Dia chi</div>
+              <div className="muted" style={{ fontSize: 13 }}>Địa chỉ</div>
               <div>{data.diaChi}</div>
             </div>
             <div className="stack8" style={{ flex: '1 1 200px' }}>
-              <div className="muted" style={{ fontSize: 13 }}>Phong ban</div>
+              <div className="muted" style={{ fontSize: 13 }}>Phòng ban</div>
               <div>{resolveName(lookups.phongban, data.phongBanId)}</div>
             </div>
             <div className="stack8" style={{ flex: '1 1 200px' }}>
-              <div className="muted" style={{ fontSize: 13 }}>Chuc vu</div>
+              <div className="muted" style={{ fontSize: 13 }}>Chức vụ</div>
               <div>{resolveName(lookups.chucvu, data.chucVuId)}</div>
             </div>
             <div className="stack8" style={{ flex: '1 1 200px' }}>
-              <div className="muted" style={{ fontSize: 13 }}>Dan toc</div>
+              <div className="muted" style={{ fontSize: 13 }}>Dân tộc</div>
               <div>{resolveName(lookups.dantoc, data.danTocId)}</div>
             </div>
             <div className="stack8" style={{ flex: '1 1 200px' }}>
-              <div className="muted" style={{ fontSize: 13 }}>Quoc tich</div>
+              <div className="muted" style={{ fontSize: 13 }}>Quốc tịch</div>
               <div>{resolveName(lookups.quoctich, data.quocTichId)}</div>
             </div>
             <div className="stack8" style={{ flex: '1 1 200px' }}>
-              <div className="muted" style={{ fontSize: 13 }}>Ton giao</div>
+              <div className="muted" style={{ fontSize: 13 }}>Tôn giáo</div>
               <div>{resolveName(lookups.tongiao, data.tonGiaoId)}</div>
             </div>
             <div className="stack8" style={{ flex: '1 1 280px' }}>
-              <div className="muted" style={{ fontSize: 13 }}>Bang cap / Chuyen mon / Trinh do</div>
+              <div className="muted" style={{ fontSize: 13 }}>Bằng cấp / Chuyên môn / Trình độ</div>
               <div>
                 {resolveName(lookups.bangcap, data.bangCapId)} / {resolveName(lookups.chuyenmon, data.chuyenMonId)} / {resolveName(lookups.trinhdo, data.trinhDoId)}
               </div>
@@ -173,7 +173,7 @@ export function MeProfilePage() {
         </div>
       ) : !error && !loading ? (
         <div className="card muted" style={{ padding: 16 }}>
-          Chua co du lieu
+          Chưa có dữ liệu
         </div>
       ) : null}
     </div>
