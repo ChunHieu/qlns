@@ -18,6 +18,7 @@ import { MeLeaveRequestsPage } from './pages/MeLeaveRequestsPage.tsx'
 import { MePayrollPage } from './pages/MePayrollPage.tsx'
 import { MeBusinessTripsPage } from './pages/MeBusinessTripsPage.tsx'
 import { MeAccountPage } from './pages/MeAccountPage.tsx'
+import { MeContractsPage } from './pages/MeContractsPage.tsx'
 import { EthnicitiesPage } from './pages/EthnicitiesPage.tsx'
 import { NationalitiesPage } from './pages/NationalitiesPage.tsx'
 import { ReligionsPage } from './pages/ReligionsPage.tsx'
@@ -251,6 +252,14 @@ export default function App() {
           element={
             <RequireRole allow={['USER']}>
               <MeBusinessTripsPage />
+            </RequireRole>
+          }
+        />
+        <Route
+          path="me/contracts"
+          element={
+            <RequireRole allow={['USER']}>
+              <MeContractsPage />
             </RequireRole>
           }
         />

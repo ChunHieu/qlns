@@ -2,6 +2,7 @@ package com.qlns.hrmservice.businesstrip;
 
 import com.qlns.hrmservice.security.HrmAccess;
 import com.qlns.hrmservice.shared.CodeGenerator;
+import com.qlns.hrmservice.workhistory.EffectiveWorkPhaseService;
 import com.qlns.hrmservice.web.BadRequestException;
 import com.qlns.hrmservice.web.ConflictException;
 import com.qlns.hrmservice.web.NotFoundException;
@@ -32,10 +33,12 @@ import org.springframework.web.bind.annotation.RestController;
 public class BusinessTripController {
   private final BusinessTripRepository repo;
   private final CodeGenerator codes;
+  private final EffectiveWorkPhaseService effectiveWorkPhaseService;
 
-  public BusinessTripController(BusinessTripRepository repo, CodeGenerator codes) {
+  public BusinessTripController(BusinessTripRepository repo, CodeGenerator codes, EffectiveWorkPhaseService effectiveWorkPhaseService) {
     this.repo = repo;
     this.codes = codes;
+    this.effectiveWorkPhaseService = effectiveWorkPhaseService;
   }
 
   @GetMapping
@@ -120,6 +123,7 @@ public class BusinessTripController {
   private void apply(BusinessTripEntity b, UpsertBusinessTripRequest req) {
     validateDates(req);
     validateOverlappedTrip(b.getId(), req);
+    effectiveWorkPhaseService.requireEffectiveCoverage(req.nhanVienId, req.ngayBatDau, req.ngayKetThuc);
     b.setNhanVienId(req.nhanVienId);
     b.setNgayBatDau(req.ngayBatDau);
     b.setNgayKetThuc(req.ngayKetThuc);

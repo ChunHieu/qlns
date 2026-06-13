@@ -1,5 +1,6 @@
 package com.qlns.hrmservice.employee;
 
+import com.qlns.hrmservice.contract.ContractWorkflowService;
 import com.qlns.hrmservice.security.HrmAccess;
 import com.qlns.hrmservice.web.NotFoundException;
 import java.time.LocalDateTime;
@@ -15,6 +16,7 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -27,16 +29,26 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
 @RestController
 @RequestMapping("/employees")
 public class EmployeeController {
   private final EmployeeRepository repo;
   private final EmployeeDegreeRepository degreeRepo;
+  private final EmployeeDocumentPreviewService documentPreviewService;
+  private final ContractWorkflowService contractWorkflowService;
 
-  public EmployeeController(EmployeeRepository repo, EmployeeDegreeRepository degreeRepo) {
+  public EmployeeController(
+      EmployeeRepository repo,
+      EmployeeDegreeRepository degreeRepo,
+      EmployeeDocumentPreviewService documentPreviewService,
+      ContractWorkflowService contractWorkflowService
+  ) {
     this.repo = repo;
     this.degreeRepo = degreeRepo;
+    this.documentPreviewService = documentPreviewService;
+    this.contractWorkflowService = contractWorkflowService;
   }
 
   @GetMapping
@@ -94,16 +106,50 @@ public class EmployeeController {
   @PostMapping
   public ResponseEntity<EmployeeDto> create(
       @Valid @RequestBody UpsertEmployeeRequest req,
-      @RequestHeader(value = "X-Role", required = false) String role
+      @RequestHeader(value = "X-Role", required = false) String role,
+      @RequestHeader(value = "X-User-Id", required = false) String userIdHeader
   ) {
     HrmAccess.requireAdminScope(role);
     EmployeeEntity e = new EmployeeEntity();
     e.setMaNv("");
     apply(e, req);
+    Integer actorUserId = parseUserId(userIdHeader);
+    LocalDateTime now = LocalDateTime.now();
+    e.setTrangThai("PENDING_CONTRACT");
+    e.setCreatedByUserId(actorUserId);
+    e.setCreatedAt(now);
+    e.setUpdatedByUserId(actorUserId);
+    e.setUpdatedAt(now);
     EmployeeEntity saved = repo.save(e);
     saved.setMaNv(buildEmployeeCode(saved.getId()));
     saved = repo.save(saved);
     return ResponseEntity.status(HttpStatus.CREATED).body(EmployeeDto.fromEntity(saved));
+  }
+
+  @PostMapping("/reconcile-workflow")
+  public WorkflowReconcileDto reconcileWorkflow(
+      @RequestHeader(value = "X-Role", required = false) String role,
+      @RequestHeader(value = "X-User-Id", required = false) String userIdHeader
+  ) {
+    HrmAccess.requireAdminScope(role);
+    ContractWorkflowService.WorkflowReconcileResult result =
+        contractWorkflowService.reconcileAllEmployees(parseUserId(userIdHeader));
+    return new WorkflowReconcileDto(
+        result.getReconciledEmployees(),
+        result.getSignedContracts(),
+        result.getEmployeesWithSignedContracts(),
+        result.getInferredContracts()
+    );
+  }
+
+  @PostMapping(value = "/document-preview", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+  public EmployeeDocumentPreviewService.EmployeeDocumentPreviewResponse documentPreview(
+      @RequestParam(value = "text", required = false) String text,
+      @RequestParam(value = "file", required = false) MultipartFile file,
+      @RequestHeader(value = "X-Role", required = false) String role
+  ) {
+    HrmAccess.requireAdminScope(role);
+    return documentPreviewService.preview(text, file);
   }
 
   @PostMapping("/{id}/degrees")
@@ -126,11 +172,14 @@ public class EmployeeController {
   public EmployeeDto update(
       @PathVariable("id") Integer id,
       @Valid @RequestBody UpsertEmployeeRequest req,
-      @RequestHeader(value = "X-Role", required = false) String role
+      @RequestHeader(value = "X-Role", required = false) String role,
+      @RequestHeader(value = "X-User-Id", required = false) String userIdHeader
   ) {
     HrmAccess.requireAdminScope(role);
     EmployeeEntity e = repo.findById(id).orElseThrow(() -> new NotFoundException("Khong tim thay nhan vien"));
     apply(e, req);
+    e.setUpdatedByUserId(parseUserId(userIdHeader));
+    e.setUpdatedAt(LocalDateTime.now());
     EmployeeEntity saved = repo.save(e);
     return EmployeeDto.fromEntity(saved);
   }
@@ -277,6 +326,11 @@ public class EmployeeController {
     public Integer chuyenMonId;
     public Integer quocTichId;
     public Integer tonGiaoId;
+    public String trangThai;
+    public Integer createdByUserId;
+    public LocalDateTime createdAt;
+    public Integer updatedByUserId;
+    public LocalDateTime updatedAt;
 
     public static EmployeeDto fromEntity(EmployeeEntity e) {
       EmployeeDto d = new EmployeeDto();
@@ -301,6 +355,11 @@ public class EmployeeController {
       d.chuyenMonId = e.getChuyenMonId();
       d.quocTichId = e.getQuocTichId();
       d.tonGiaoId = e.getTonGiaoId();
+      d.trangThai = e.getTrangThai();
+      d.createdByUserId = e.getCreatedByUserId();
+      d.createdAt = e.getCreatedAt();
+      d.updatedByUserId = e.getUpdatedByUserId();
+      d.updatedAt = e.getUpdatedAt();
       return d;
     }
   }
@@ -334,6 +393,20 @@ public class EmployeeController {
     public NextCodeDto(String code) { this.code = code; }
   }
 
+  public static class WorkflowReconcileDto {
+    public int reconciledEmployees;
+    public int signedContracts;
+    public int employeesWithSignedContracts;
+    public int inferredContracts;
+
+    public WorkflowReconcileDto(int reconciledEmployees, int signedContracts, int employeesWithSignedContracts, int inferredContracts) {
+      this.reconciledEmployees = reconciledEmployees;
+      this.signedContracts = signedContracts;
+      this.employeesWithSignedContracts = employeesWithSignedContracts;
+      this.inferredContracts = inferredContracts;
+    }
+  }
+
   private int nextEmployeeId() {
     Integer maxId = repo.findMaxId();
     return (maxId == null ? 0 : maxId) + 1;
@@ -342,5 +415,14 @@ public class EmployeeController {
   private String buildEmployeeCode(Integer id) {
     int numericId = (id == null || id <= 0) ? nextEmployeeId() : id;
     return String.format("MNV%04d", numericId);
+  }
+
+  private Integer parseUserId(String userIdHeader) {
+    if (userIdHeader == null || userIdHeader.isBlank()) return null;
+    try {
+      return Integer.valueOf(userIdHeader.trim());
+    } catch (NumberFormatException e) {
+      return null;
+    }
   }
 }

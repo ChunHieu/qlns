@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+﻿import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { CreateLeaveRequest, LeaveRequest, LeaveRequestStatus, LeaveRequestType } from '../lib/leaveRequestsApi'
 import { cancelMyLeaveRequest, createMyLeaveRequest } from '../lib/leaveRequestsApi'
 import { listMyLeaveRequests } from '../lib/selfHrmApi'
@@ -14,6 +14,13 @@ const emptyForm: CreateLeaveRequest = {
 function toDatetimeLocal(value?: string | null): string {
   if (!value) return ''
   return value.slice(0, 16)
+}
+
+function toDisplayDate(value?: string | null): string {
+  if (!value) return '-'
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return value
+  return date.toLocaleDateString('vi-VN')
 }
 
 function fromDatetimeLocal(value: string): string {
@@ -57,6 +64,16 @@ function buildDefaultForm(): CreateLeaveRequest {
     denNgay: `${toLocalInputValue(end)}:00`,
     lyDo: '',
   }
+}
+
+function explainLeaveRequestError(message: string) {
+  if (message.includes('Nhan vien chua co qua trinh cong tac hieu luc vao ngay')) {
+    return 'Bạn chỉ có thể tạo đơn trong giai đoạn công tác đang có hiệu lực. Hãy kiểm tra lại ngày trong đơn hoặc hợp đồng hiện hành.'
+  }
+  if (message.includes('Nhan vien chua co qua trinh cong tac hieu luc trong thang')) {
+    return 'Bạn chưa có giai đoạn công tác hiệu lực trong tháng này nên hệ thống không thể xử lý đơn.'
+  }
+  return message
 }
 
 export function MeLeaveRequestsPage() {
@@ -136,7 +153,7 @@ export function MeLeaveRequestsPage() {
       setOpen(false)
       await load()
     } catch (e: any) {
-      const msg = String(e?.response?.data?.message ?? e?.message ?? 'Không gửi được đơn')
+      const msg = explainLeaveRequestError(String(e?.response?.data?.message ?? e?.message ?? 'Không gửi được đơn'))
       toast.error('Gửi đơn thất bại', msg)
     } finally {
       setSaving(false)
@@ -250,8 +267,8 @@ export function MeLeaveRequestsPage() {
                   <tr key={item.id}>
                     <td>{item.maDon}</td>
                     <td>{typeLabel(item.loaiDon)}</td>
-                    <td>{toDatetimeLocal(item.tuNgay).replace('T', ' ')}</td>
-                    <td>{toDatetimeLocal(item.denNgay).replace('T', ' ')}</td>
+                    <td>{toDisplayDate(item.tuNgay)}</td>
+                    <td>{toDisplayDate(item.denNgay)}</td>
                     <td>{item.soNgay}</td>
                     <td>{statusLabel(item.trangThai)}</td>
                     <td>{item.lyDo}</td>
@@ -319,6 +336,10 @@ export function MeLeaveRequestsPage() {
                 </div>
               </div>
 
+              <div className="muted" style={{ fontSize: 12 }}>
+                Đơn chỉ được tạo trong khoảng thời gian bạn có quá trình công tác hiệu lực.
+              </div>
+
               <div className="stack8">
                 <label className="muted" style={{ fontSize: 13 }}>
                   {form.loaiDon === 'TANG_CA' ? 'Lý do tăng ca' : 'Lý do nghỉ phép'}
@@ -337,3 +358,4 @@ export function MeLeaveRequestsPage() {
     </div>
   )
 }
+

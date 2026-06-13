@@ -1,4 +1,4 @@
-import { NavLink, Outlet, useNavigate } from 'react-router-dom'
+﻿import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { clearAccessToken, getRole } from '../lib/token'
 import { ToastProvider } from './toast'
 
@@ -152,6 +152,9 @@ export function AppLayout() {
               <NavLink className={({ isActive }) => `navItem navItemSmall ${isActive ? 'active' : ''}`} to="/me/payroll">
                 Thông tin lương
               </NavLink>
+              <NavLink className={({ isActive }) => `navItem navItemSmall ${isActive ? 'active' : ''}`} to="/me/contracts">
+                Hợp đồng của tôi
+              </NavLink>
               <NavLink
                 className={({ isActive }) => `navItem navItemSmall ${isActive ? 'active' : ''}`}
                 to="/me/business-trips"
@@ -197,4 +200,5 @@ export function AppLayout() {
     </ToastProvider>
   )
 }
+
 

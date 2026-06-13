@@ -1,4 +1,4 @@
-import * as XLSX from 'xlsx'
+﻿import * as XLSX from 'xlsx'
 
 /**
  * Xuất dữ liệu ra file Excel
@@ -12,3 +12,4 @@ export function exportToExcel(data: any[], fileName: string, sheetName: string =
   XLSX.utils.book_append_sheet(workbook, worksheet, sheetName)
   XLSX.writeFile(workbook, `${fileName}.xlsx`)
 }
+

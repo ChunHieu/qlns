@@ -39,5 +39,14 @@ public interface EmployeeRepository extends JpaRepository<EmployeeEntity, Intege
 
   @Query("select max(e.id) from EmployeeEntity e")
   Integer findMaxId();
+
+  @Query(
+      "select e from EmployeeEntity e " +
+      "where not exists (" +
+      "  select 1 from ContractEntity c where c.nhanVienId = e.id" +
+      ") " +
+      "order by e.tenNv asc"
+  )
+  java.util.List<EmployeeEntity> findEmployeesWithoutContracts();
 }
 

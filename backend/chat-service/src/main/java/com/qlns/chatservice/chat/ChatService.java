@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.qlns.chatservice.ai.OpenAiCompatibleClient;
 import com.qlns.chatservice.ai.OpenAiCompatibleClient.Message;
 import com.qlns.chatservice.hrm.HrmClient;
+import com.qlns.chatservice.policy.PolicyKnowledgeAssistant;
 import com.qlns.chatservice.web.NotFoundException;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
@@ -31,6 +32,7 @@ public class ChatService {
   private final HrmClient hrm;
   private final ObjectMapper om;
   private final HrmRuleAssistant ruleAssistant;
+  private final PolicyKnowledgeAssistant policyAssistant;
 
   public ChatService(
       ChatThreadRepository threadRepo,
@@ -38,7 +40,8 @@ public class ChatService {
       OpenAiCompatibleClient ai,
       HrmClient hrm,
       ObjectMapper om,
-      HrmRuleAssistant ruleAssistant
+      HrmRuleAssistant ruleAssistant,
+      PolicyKnowledgeAssistant policyAssistant
   ) {
     this.threadRepo = threadRepo;
     this.messageRepo = messageRepo;
@@ -46,6 +49,7 @@ public class ChatService {
     this.hrm = hrm;
     this.om = om;
     this.ruleAssistant = ruleAssistant;
+    this.policyAssistant = policyAssistant;
   }
 
   public List<ChatThreadEntity> listThreads(Integer ownerNhanVienId) {
@@ -74,11 +78,15 @@ public class ChatService {
   public List<ChatMessageEntity> listMessages(Integer threadId, Integer ownerNhanVienId) {
     getThreadOwned(threadId, ownerNhanVienId);
     List<ChatMessageEntity> messages = messageRepo.findByThreadIdOrderByIdAsc(threadId);
-    messages.forEach(message -> {
+    for (int i = 0; i < messages.size(); i++) {
+      ChatMessageEntity message = messages.get(i);
       if ("ASSISTANT".equals(message.getSender())) {
         message.setContent(repairText(message.getContent()));
+        List<ChatMessageEntity> historyUntilNow = new ArrayList<>(messages.subList(0, i + 1));
+        message.setSuggestions(buildFollowUpSuggestions(historyUntilNow, ownerNhanVienId));
+        message.setResponseMeta(buildResponseMeta(historyUntilNow, ownerNhanVienId, null));
       }
-    });
+    }
     return messages;
   }
 
@@ -118,32 +126,51 @@ public class ChatService {
   @Transactional
   public ChatMessageEntity askAi(Integer threadId, Integer ownerNhanVienId, String userId, String role, String userMessage) {
     appendUserMessage(threadId, ownerNhanVienId, userMessage);
+    List<ChatMessageEntity> history = messageRepo.findByThreadIdOrderByIdAsc(threadId);
+    ConversationContext context = resolveConversationContext(userMessage, history, userId, String.valueOf(ownerNhanVienId), role);
+    String normalized = normalize(userMessage);
+    String effectiveUserMessage = applyConversationContext(userMessage, context, ownerNhanVienId, role);
 
     // Prefer deterministic answers for structured HRM queries
     // to reduce hallucination on payroll, work time, contracts and trips.
-    String normalized = normalize(userMessage);
     if (isCapabilityQuery(normalized)) {
-      return appendAssistantMessage(threadId, ownerNhanVienId, capabilityMessage(role));
+      ChatMessageEntity assistant = appendAssistantMessage(threadId, ownerNhanVienId, capabilityMessage(role));
+      attachResponseDecorations(assistant, history, ownerNhanVienId, "HRM_RULE");
+      return assistant;
     }
-    Optional<Integer> explicitEmployeeId = parseEmployeeId(userMessage);
+    if (isPolicyQuery(normalized)) {
+      Optional<PolicyKnowledgeAssistant.PolicyAnswer> policyAnswer = policyAssistant.answer(effectiveUserMessage);
+      if (policyAnswer.isPresent()) {
+        ChatMessageEntity assistant = appendAssistantMessage(threadId, ownerNhanVienId, policyAnswer.get().answer);
+        assistant.setSuggestions(policyAnswer.get().suggestions);
+        assistant.setResponseMeta(buildResponseMeta(extendHistory(history, assistant), ownerNhanVienId, "POLICY_KB"));
+        return assistant;
+      }
+    }
+    Optional<Integer> explicitEmployeeId = parseEmployeeId(effectiveUserMessage);
     if (isSelfOnly(role) && explicitEmployeeId.isPresent() && !explicitEmployeeId.get().equals(ownerNhanVienId)) {
-      return appendAssistantMessage(threadId, ownerNhanVienId, selfOnlyEmployeeMessage());
+      ChatMessageEntity assistant = appendAssistantMessage(threadId, ownerNhanVienId, selfOnlyEmployeeMessage());
+      attachResponseDecorations(assistant, history, ownerNhanVienId, "HRM_RULE");
+      return assistant;
     }
     if (isSelfOnly(role) && isEmployeeAggregateQuery(normalized)) {
-      return appendAssistantMessage(threadId, ownerNhanVienId, selfOnlyAggregateMessage());
+      ChatMessageEntity assistant = appendAssistantMessage(threadId, ownerNhanVienId, selfOnlyAggregateMessage());
+      attachResponseDecorations(assistant, history, ownerNhanVienId, "HRM_RULE");
+      return assistant;
     }
-    if (isStructuredDeterministicQuery(normalized)) {
-      String deterministic = ruleAssistant.answer(userMessage, userId, ownerNhanVienId, role);
-      return appendAssistantMessage(threadId, ownerNhanVienId, deterministic);
+    if (isStructuredDeterministicQuery(normalize(effectiveUserMessage))) {
+      String deterministic = ruleAssistant.answer(effectiveUserMessage, userId, ownerNhanVienId, role);
+      ChatMessageEntity assistant = appendAssistantMessage(threadId, ownerNhanVienId, deterministic);
+      attachResponseDecorations(assistant, history, ownerNhanVienId, "HRM_RULE");
+      return assistant;
     }
 
-    List<ChatMessageEntity> history = messageRepo.findByThreadIdOrderByIdAsc(threadId);
     List<Message> msgs = history.stream()
         .map(h -> new Message(h.getSender().equals("ASSISTANT") ? "assistant" : "user", h.getContent()))
         .collect(Collectors.toList());
 
-    String contextJson = buildHrmContextJson(userMessage, userId, String.valueOf(ownerNhanVienId), role, history);
-    boolean detailMode = isDetailMode(normalize(userMessage));
+    String contextJson = buildHrmContextJson(effectiveUserMessage, userId, String.valueOf(ownerNhanVienId), role, history);
+    boolean detailMode = isDetailMode(normalize(effectiveUserMessage));
 
     String system = ""
         + "Ban la tro ly HRM. Tra loi bang tieng Viet, bam sat CONTEXT.\n"
@@ -161,10 +188,13 @@ public class ChatService {
         + contextJson;
 
     String answer = cleanAiAnswer(repairText(ai.chatCompletion(repairText(system), msgs)));
-    if (shouldFallback(answer)) {
-      answer = repairText(ruleAssistant.answer(userMessage, userId, ownerNhanVienId, role));
+    boolean fallbackToRule = shouldFallback(answer);
+    if (fallbackToRule) {
+      answer = repairText(ruleAssistant.answer(effectiveUserMessage, userId, ownerNhanVienId, role));
     }
-    return appendAssistantMessage(threadId, ownerNhanVienId, answer);
+    ChatMessageEntity assistant = appendAssistantMessage(threadId, ownerNhanVienId, answer);
+    attachResponseDecorations(assistant, history, ownerNhanVienId, fallbackToRule ? "HRM_RULE" : "AI_CONTEXT");
+    return assistant;
   }
 
   static String repairText(String text) {
@@ -331,6 +361,284 @@ public class ChatService {
 
   private static String selfOnlyAggregateMessage() {
     return "Ban khong co quyen truy cap thong tin tong so nhan vien.";
+  }
+
+  private static boolean isPolicyQuery(String normalizedLower) {
+    return containsAny(
+        normalizedLower,
+        "chinh sach",
+        "quy dinh",
+        "quy trinh",
+        "huong dan",
+        "xin nghi",
+        "nghi phep",
+        "tang ca",
+        "huy don",
+        "trang thai don",
+        "quyen xem luong",
+        "cach tinh luong"
+    );
+  }
+
+  private ConversationContext resolveConversationContext(
+      String userMessage,
+      List<ChatMessageEntity> history,
+      String userId,
+      String ownerNhanVienId,
+      String role
+  ) {
+    String normalized = normalize(userMessage);
+    Integer explicitEmployee = parseEmployeeId(userMessage).orElse(null);
+    Integer namedEmployee = explicitEmployee == null ? resolveEmployeeIdByName(normalized, userId, ownerNhanVienId, role).orElse(null) : null;
+    TimeQuery explicitTime = parseTimeQuery(userMessage);
+    Intent explicitIntent = detectIntent(normalized);
+    MemoryHint hint = resolveMemoryFromHistory(history, userId, ownerNhanVienId, role);
+    return new ConversationContext(
+        explicitEmployee != null || namedEmployee != null ? explicitEmployee != null ? explicitEmployee : namedEmployee : hint.employeeId,
+        explicitTime.hasFilter() ? explicitTime : hint.time,
+        explicitIntent != Intent.UNKNOWN ? explicitIntent : hint.intent,
+        explicitEmployee == null && namedEmployee == null && hint.employeeId != null,
+        !explicitTime.hasFilter() && hint.time.hasFilter(),
+        explicitIntent == Intent.UNKNOWN && hint.intent != Intent.UNKNOWN
+    );
+  }
+
+  private String applyConversationContext(String userMessage, ConversationContext context, Integer ownerNhanVienId, String role) {
+    if (context == null) return userMessage;
+    String resolved = userMessage == null ? "" : userMessage.trim();
+    if (resolved.isBlank()) return resolved;
+    String normalized = normalize(resolved);
+
+    if (context.intentFromMemory && context.intent != Intent.UNKNOWN && !containsIntentKeyword(normalized, context.intent)) {
+      resolved = intentLabel(context.intent) + " " + resolved;
+      normalized = normalize(resolved);
+    }
+    if (context.employeeFromMemory && context.employeeId != null && !isSelfOnly(role) && !parseEmployeeId(normalized).isPresent()) {
+      resolved = resolved + " cua nhan vien #" + context.employeeId;
+      normalized = normalize(resolved);
+    }
+    if (context.timeFromMemory && context.time != null && context.time.hasFilter() && !parseTimeQuery(resolved).hasFilter()) {
+      String timeLabel = humanizeTimeQuery(context.time);
+      if (!timeLabel.isBlank()) {
+        resolved = resolved + " " + timeLabel;
+      }
+    }
+    if (isSelfOnly(role) && context.employeeId != null && !context.employeeId.equals(ownerNhanVienId)) {
+      return resolved + " cua nhan vien #" + context.employeeId;
+    }
+    return resolved;
+  }
+
+  private static boolean containsIntentKeyword(String normalizedLower, Intent intent) {
+    switch (intent) {
+      case PAYROLL:
+        return containsAny(normalizedLower, "luong", "bang luong", "thu nhap", "payroll");
+      case WORK_TIME:
+        return containsWorkTimeKeyword(normalizedLower);
+      case CONTRACT:
+        return containsAny(normalizedLower, "hop dong", "contract");
+      case WORK_HISTORY:
+        return containsAny(normalizedLower, "qua trinh cong tac", "work history");
+      case BUSINESS_TRIP:
+        return containsAny(normalizedLower, "cong tac", "lich cong tac", "business trip", "trip");
+      case ALLOWANCE:
+        return containsAny(normalizedLower, "phu cap", "allowance");
+      case DEDUCTION:
+        return containsAny(normalizedLower, "khoan tru", "deduction");
+      case REWARD:
+        return containsAny(normalizedLower, "khen thuong", "reward");
+      case PROFILE:
+        return containsProfileKeyword(normalizedLower);
+      case UNKNOWN:
+      default:
+        return false;
+    }
+  }
+
+  private static String intentLabel(Intent intent) {
+    switch (intent) {
+      case PAYROLL:
+        return "bang luong";
+      case WORK_TIME:
+        return "ngay cong";
+      case CONTRACT:
+        return "hop dong";
+      case WORK_HISTORY:
+        return "qua trinh cong tac";
+      case BUSINESS_TRIP:
+        return "lich cong tac";
+      case ALLOWANCE:
+        return "phu cap";
+      case DEDUCTION:
+        return "khoan tru";
+      case REWARD:
+        return "khen thuong";
+      case PROFILE:
+        return "thong tin nhan vien";
+      case UNKNOWN:
+      default:
+        return "";
+    }
+  }
+
+  private static String humanizeTimeQuery(TimeQuery time) {
+    if (time == null || !time.hasFilter()) return "";
+    if (time.month != null) {
+      return "thang " + String.format("%02d", time.month.getMonthValue()) + "/" + time.month.getYear();
+    }
+    if (time.year != null) {
+      return "nam " + time.year;
+    }
+    if (time.fromMonth != null && time.toMonth != null) {
+      return "tu thang " + String.format("%02d", time.fromMonth.getMonthValue()) + "/" + time.fromMonth.getYear()
+          + " den thang " + String.format("%02d", time.toMonth.getMonthValue()) + "/" + time.toMonth.getYear();
+    }
+    return "";
+  }
+
+  private List<String> buildFollowUpSuggestions(List<ChatMessageEntity> history, Integer ownerNhanVienId) {
+    if (history == null || history.isEmpty()) return List.of();
+    ChatMessageEntity lastUser = null;
+    for (int i = history.size() - 1; i >= 0; i--) {
+      ChatMessageEntity item = history.get(i);
+      if ("USER".equals(item.getSender())) {
+        lastUser = item;
+        break;
+      }
+    }
+    if (lastUser == null) return List.of();
+
+    MemoryHint memory = resolveLightweightMemory(history);
+    Integer employeeId = memory.employeeId;
+    Intent intent = memory.intent;
+    boolean selfOnly = employeeId == null || employeeId.equals(ownerNhanVienId);
+    String employeeRef = selfOnly ? "cua toi" : "cua nhan vien #" + employeeId;
+
+    switch (intent) {
+      case PAYROLL:
+        return List.of(
+            "Bang luong thang truoc " + employeeRef,
+            "Ngay cong thang nay " + employeeRef,
+            "Hop dong hien tai " + employeeRef
+        );
+      case WORK_TIME:
+        return List.of(
+            "Bang luong thang nay " + employeeRef,
+            "Lich cong tac chua hoan thanh " + employeeRef,
+            "Chi tiet ngay cong thang truoc " + employeeRef
+        );
+      case CONTRACT:
+        return List.of(
+            "Hop dong nay con hieu luc den khi nao " + employeeRef,
+            "Bang luong thang nay " + employeeRef,
+            "Thong tin nhan vien " + employeeRef
+        );
+      case BUSINESS_TRIP:
+        return List.of(
+            "Lich cong tac chua hoan thanh " + employeeRef,
+            "Qua trinh cong tac " + employeeRef,
+            "Bang luong thang nay " + employeeRef
+        );
+      case PROFILE:
+        return List.of(
+            "Bang luong thang nay " + employeeRef,
+            "Ngay cong thang nay " + employeeRef,
+            "Hop dong hien tai " + employeeRef
+        );
+      case UNKNOWN:
+      case ALLOWANCE:
+      case DEDUCTION:
+      case REWARD:
+      case WORK_HISTORY:
+      default:
+        return List.of(
+            "Bang luong thang nay cua toi",
+            "Ngay cong thang nay cua toi",
+            "Toi co the hoi chatbox nhung gi"
+        );
+    }
+  }
+
+  private static List<ChatMessageEntity> extendHistory(List<ChatMessageEntity> history, ChatMessageEntity message) {
+    List<ChatMessageEntity> out = new ArrayList<>();
+    if (history != null) out.addAll(history);
+    if (message != null) out.add(message);
+    return out;
+  }
+
+  private void attachResponseDecorations(
+      ChatMessageEntity assistant,
+      List<ChatMessageEntity> history,
+      Integer ownerNhanVienId,
+      String sourceType
+  ) {
+    if (assistant == null) return;
+    List<ChatMessageEntity> decoratedHistory = extendHistory(history, assistant);
+    if (assistant.getSuggestions() == null || assistant.getSuggestions().isEmpty()) {
+      assistant.setSuggestions(buildFollowUpSuggestions(decoratedHistory, ownerNhanVienId));
+    }
+    assistant.setResponseMeta(buildResponseMeta(decoratedHistory, ownerNhanVienId, sourceType));
+  }
+
+  private ChatResponseMeta buildResponseMeta(List<ChatMessageEntity> history, Integer ownerNhanVienId, String sourceTypeHint) {
+    if (history == null || history.isEmpty()) return null;
+    MemoryHint memory = resolveLightweightMemory(history);
+    String inferredSource = sourceTypeHint;
+    ChatMessageEntity lastUser = null;
+    for (int i = history.size() - 1; i >= 0; i--) {
+      ChatMessageEntity item = history.get(i);
+      if ("USER".equals(item.getSender())) {
+        lastUser = item;
+        break;
+      }
+    }
+    if ((inferredSource == null || inferredSource.isBlank()) && lastUser != null) {
+      inferredSource = inferSourceType(lastUser.getContent());
+    }
+    ChatResponseMeta meta = new ChatResponseMeta();
+    meta.setSourceType(inferredSource == null || inferredSource.isBlank() ? "AI_CONTEXT" : inferredSource);
+    meta.setIntent(memory.intent == null ? Intent.UNKNOWN.name() : memory.intent.name());
+    meta.setEmployeeId(memory.employeeId);
+    meta.setSelfScope(memory.employeeId == null || memory.employeeId.equals(ownerNhanVienId));
+    meta.setTimeLabel(humanizeTimeQuery(memory.time));
+    return meta;
+  }
+
+  private String inferSourceType(String userMessage) {
+    String normalized = normalize(userMessage);
+    if (isPolicyQuery(normalized) && policyAssistant.answer(userMessage).isPresent()) {
+      return "POLICY_KB";
+    }
+    if (isCapabilityQuery(normalized) || isStructuredDeterministicQuery(normalized)) {
+      return "HRM_RULE";
+    }
+    return "AI_CONTEXT";
+  }
+
+  private static MemoryHint resolveLightweightMemory(List<ChatMessageEntity> history) {
+    if (history == null || history.isEmpty()) return new MemoryHint(null, TimeQuery.none(), Intent.UNKNOWN);
+    Integer emp = null;
+    TimeQuery time = TimeQuery.none();
+    Intent intent = Intent.UNKNOWN;
+    for (int i = history.size() - 1; i >= 0; i--) {
+      ChatMessageEntity item = history.get(i);
+      if (!"USER".equals(item.getSender())) continue;
+      String content = item.getContent() == null ? "" : item.getContent();
+      String normalized = normalize(content);
+      if (emp == null) {
+        emp = parseEmployeeId(content).orElse(null);
+      }
+      if (!time.hasFilter()) {
+        time = parseTimeQuery(content);
+      }
+      if (intent == Intent.UNKNOWN) {
+        intent = detectIntent(normalized);
+      }
+      if (emp != null && time.hasFilter() && intent != Intent.UNKNOWN) {
+        break;
+      }
+    }
+    return new MemoryHint(emp, time, intent);
   }
 
   private static boolean shouldFallback(String answer) {
@@ -604,16 +912,72 @@ public class ChatService {
   }
 
   private static Intent detectIntent(String normalizedLower) {
+    if (isPolicyStyleQuery(normalizedLower)) return Intent.UNKNOWN;
     if (containsAny(normalizedLower, "luong", "bang luong", "thu nhap", "payroll")) return Intent.PAYROLL;
-    if (containsAny(normalizedLower, "ngay cong", "thoi gian lam viec", "work time")) return Intent.WORK_TIME;
+    if (containsWorkTimeKeyword(normalizedLower)) return Intent.WORK_TIME;
     if (containsAny(normalizedLower, "hop dong", "contract")) return Intent.CONTRACT;
     if (containsAny(normalizedLower, "qua trinh cong tac", "thang chuc", "work history")) return Intent.WORK_HISTORY;
     if (containsAny(normalizedLower, "cong tac", "lich cong tac", "business trip", "trip")) return Intent.BUSINESS_TRIP;
     if (containsAny(normalizedLower, "phu cap", "allowance")) return Intent.ALLOWANCE;
     if (containsAny(normalizedLower, "khoan tru", "deduction")) return Intent.DEDUCTION;
     if (containsAny(normalizedLower, "khen thuong", "reward")) return Intent.REWARD;
-    if (containsAny(normalizedLower, "ho so", "thong tin", "profile", "nhan vien")) return Intent.PROFILE;
+    if (containsProfileKeyword(normalizedLower)) return Intent.PROFILE;
     return Intent.UNKNOWN;
+  }
+
+  private static boolean containsWorkTimeKeyword(String normalizedLower) {
+    return containsAny(
+        normalizedLower,
+        "ngay cong",
+        "cong thang",
+        "cham cong",
+        "thoi gian lam viec",
+        "work time",
+        "tang ca",
+        "ngay nghi",
+        "nghi nhieu",
+        "nghi da duyet",
+        "ngay nghi da duyet",
+        "nghi phep da duyet",
+        "so ngay cong tinh luong"
+    );
+  }
+
+  private static boolean containsProfileKeyword(String normalizedLower) {
+    return containsAny(
+        normalizedLower,
+        "ho so",
+        "thong tin",
+        "profile",
+        "nhan vien",
+        "thuoc phong nao",
+        "phong ban nao",
+        "thuoc phong",
+        "giu chuc vu",
+        "chuc vu gi",
+        "ai la",
+        "truong phong",
+        "giam doc",
+        "tong giam doc",
+        "phu trach"
+    );
+  }
+
+  private static boolean isPolicyStyleQuery(String normalizedLower) {
+    return containsAny(
+        normalizedLower,
+        "quy dinh",
+        "quy trinh",
+        "chinh sach",
+        "xin nghi",
+        "nghi phep",
+        "tao don",
+        "huy don",
+        "duyet don",
+        "phe duyet",
+        "anh huong luong",
+        "tinh luong the nao"
+    );
   }
 
   private static Optional<YearMonth> parseYearMonth(String raw) {
@@ -778,6 +1142,31 @@ public class ChatService {
       this.employeeId = employeeId;
       this.time = time;
       this.intent = intent;
+    }
+  }
+
+  private static final class ConversationContext {
+    private final Integer employeeId;
+    private final TimeQuery time;
+    private final Intent intent;
+    private final boolean employeeFromMemory;
+    private final boolean timeFromMemory;
+    private final boolean intentFromMemory;
+
+    private ConversationContext(
+        Integer employeeId,
+        TimeQuery time,
+        Intent intent,
+        boolean employeeFromMemory,
+        boolean timeFromMemory,
+        boolean intentFromMemory
+    ) {
+      this.employeeId = employeeId;
+      this.time = time;
+      this.intent = intent;
+      this.employeeFromMemory = employeeFromMemory;
+      this.timeFromMemory = timeFromMemory;
+      this.intentFromMemory = intentFromMemory;
     }
   }
 

@@ -384,7 +384,7 @@ export function AdminUsersPage() {
                 </div>
                 <div className="stack8" style={{ flex: '1 1 180px' }}>
                   <label className="muted" style={{ fontSize: 13 }}>
-                    Quyen truy cap
+                    Quyền truy cập
                   </label>
                   <select
                     className="input"
@@ -488,4 +488,8 @@ export function AdminUsersPage() {
     </div>
   )
 }
+
+
+
+
 

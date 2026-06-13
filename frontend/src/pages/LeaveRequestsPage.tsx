@@ -1,13 +1,15 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+﻿import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { LeaveRequest, LeaveRequestStatus, LeaveRequestType } from '../lib/leaveRequestsApi'
 import { approveLeaveRequest, listLeaveRequests, rejectLeaveRequest } from '../lib/leaveRequestsApi'
 import { getLookup, type LookupItem } from '../lib/lookupsApi'
 import { useToast } from '../components/toast'
 import { Combobox } from '../components/Combobox'
 
-function toDatetimeLocal(value?: string | null): string {
-  if (!value) return ''
-  return value.slice(0, 16).replace('T', ' ')
+function toDisplayDate(value?: string | null): string {
+  if (!value) return '-'
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return value
+  return date.toLocaleDateString('vi-VN')
 }
 
 function statusLabel(status: LeaveRequestStatus): string {
@@ -30,6 +32,16 @@ function typeLabel(type: LeaveRequestType): string {
     case 'TANG_CA':
       return 'Tăng ca'
   }
+}
+
+function explainLeaveRequestError(message: string) {
+  if (message.includes('Nhan vien chua co qua trinh cong tac hieu luc vao ngay')) {
+    return 'Đơn này nằm ngoài giai đoạn công tác hiệu lực của nhân viên, nên không thể tạo hoặc duyệt.'
+  }
+  if (message.includes('Nhan vien chua co qua trinh cong tac hieu luc trong thang')) {
+    return 'Nhân viên chưa có giai đoạn công tác hiệu lực trong tháng liên quan đến đơn này.'
+  }
+  return message
 }
 
 export function LeaveRequestsPage() {
@@ -121,7 +133,7 @@ export function LeaveRequestsPage() {
       setReviewNote('')
       await load()
     } catch (e: any) {
-      const msg = String(e?.response?.data?.message ?? e?.message ?? 'Không xử lý được đơn')
+      const msg = explainLeaveRequestError(String(e?.response?.data?.message ?? e?.message ?? 'Không xử lý được đơn'))
       toast.error('Xử lý thất bại', msg)
     } finally {
       setSaving(false)
@@ -245,8 +257,8 @@ export function LeaveRequestsPage() {
                     <td>{item.maDon}</td>
                     <td>{employeeNameById.get(item.nhanVienId) || `ID: ${item.nhanVienId}`}</td>
                     <td>{typeLabel(item.loaiDon)}</td>
-                    <td>{toDatetimeLocal(item.tuNgay)}</td>
-                    <td>{toDatetimeLocal(item.denNgay)}</td>
+                    <td>{toDisplayDate(item.tuNgay)}</td>
+                    <td>{toDisplayDate(item.denNgay)}</td>
                     <td>{item.soNgay}</td>
                     <td>{statusLabel(item.trangThai)}</td>
                     <td>{item.lyDo}</td>
@@ -307,3 +319,4 @@ export function LeaveRequestsPage() {
     </div>
   )
 }
+

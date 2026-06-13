@@ -61,11 +61,11 @@ export type EffectivePosition = {
 export type UpsertPayroll = Pick<
   Payroll,
   | 'nhanVienId'
-  | 'chucVuId'
   | 'thoiGianLamViecId'
   | 'ngayThanhToan'
   | 'phuongThucThanhToan'
 > & {
+  chucVuId?: number
   items: UpsertPayrollItem[]
 }
 
@@ -87,12 +87,14 @@ export async function recalculatePayroll(params: { employeeId?: number } = {}): 
 }
 
 export async function createPayroll(payload: UpsertPayroll): Promise<Payroll> {
-  const res = await api.post<Payroll>('/hrm/payroll', payload)
+  const { chucVuId, ...body } = payload
+  const res = await api.post<Payroll>('/hrm/payroll', body)
   return res.data
 }
 
 export async function updatePayroll(id: number, payload: UpsertPayroll): Promise<Payroll> {
-  const res = await api.put<Payroll>(`/hrm/payroll/${id}`, payload)
+  const { chucVuId, ...body } = payload
+  const res = await api.put<Payroll>(`/hrm/payroll/${id}`, body)
   return res.data
 }
 

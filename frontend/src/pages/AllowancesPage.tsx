@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+﻿import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { Allowance, UpsertAllowance } from '../lib/allowancesApi'
 import { createAllowance, deleteAllowance, listAllowances, updateAllowance } from '../lib/allowancesApi'
 import { useToast } from '../components/toast'
@@ -266,3 +266,4 @@ export function AllowancesPage() {
     </div>
   )
 }
+

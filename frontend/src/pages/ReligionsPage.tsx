@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+﻿import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { Religion, UpsertReligion } from '../lib/religionsApi'
 import { createReligion, deleteReligion, listReligions, updateReligion } from '../lib/religionsApi'
 import { useToast } from '../components/toast'
@@ -203,3 +203,4 @@ export function ReligionsPage() {
     </div>
   )
 }
+

@@ -1,6 +1,7 @@
 package com.qlns.hrmservice.leaverequest;
 
 import com.qlns.hrmservice.shared.CodeGenerator;
+import com.qlns.hrmservice.workhistory.EffectiveWorkPhaseService;
 import com.qlns.hrmservice.worktime.WorkTimeAdjustmentService;
 import com.qlns.hrmservice.web.BadRequestException;
 import com.qlns.hrmservice.web.NotFoundException;
@@ -32,15 +33,18 @@ public class LeaveRequestController {
   private final LeaveRequestRepository repo;
   private final CodeGenerator codes;
   private final WorkTimeAdjustmentService workTimeAdjustmentService;
+  private final EffectiveWorkPhaseService effectiveWorkPhaseService;
 
   public LeaveRequestController(
       LeaveRequestRepository repo,
       CodeGenerator codes,
-      WorkTimeAdjustmentService workTimeAdjustmentService
+      WorkTimeAdjustmentService workTimeAdjustmentService,
+      EffectiveWorkPhaseService effectiveWorkPhaseService
   ) {
     this.repo = repo;
     this.codes = codes;
     this.workTimeAdjustmentService = workTimeAdjustmentService;
+    this.effectiveWorkPhaseService = effectiveWorkPhaseService;
   }
 
   @GetMapping
@@ -76,6 +80,7 @@ public class LeaveRequestController {
   ) {
     LeaveRequestEntity entity = repo.findById(id).orElseThrow(() -> new NotFoundException("Khong tim thay don"));
     ensurePending(entity);
+    ensureEffectiveWorkCoverage(entity.getNhanVienId(), entity.getTuNgay(), entity.getDenNgay());
     entity.setTrangThai(Status.APPROVED.name());
     entity.setNguoiDuyetId(parseUserId(userIdHeader));
     entity.setGhiChuDuyet(normalizeNullable(req.ghiChuDuyet));
@@ -135,6 +140,7 @@ public class LeaveRequestController {
     if (to.isBefore(from)) {
       throw new BadRequestException("Den ngay phai lon hon hoac bang tu ngay");
     }
+    ensureEffectiveWorkCoverage(entity.getNhanVienId(), from, to);
     entity.setLoaiDon(requestType);
     entity.setTuNgay(from);
     entity.setDenNgay(to);
@@ -181,6 +187,10 @@ public class LeaveRequestController {
       throw new BadRequestException(message);
     }
     return trimmed;
+  }
+
+  private void ensureEffectiveWorkCoverage(Integer nhanVienId, LocalDateTime from, LocalDateTime to) {
+    effectiveWorkPhaseService.requireEffectiveCoverage(nhanVienId, from, to);
   }
 
   private enum Status {

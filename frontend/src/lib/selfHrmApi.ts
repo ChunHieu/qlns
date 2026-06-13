@@ -3,6 +3,7 @@ import type { Employee } from './employeesApi'
 import type { BusinessTrip } from './businessTripsApi'
 import type { LeaveRequest, LeaveRequestStatus } from './leaveRequestsApi'
 import type { Payroll } from './payrollApi'
+import type { Contract } from './contractsApi'
 
 export type Page<T> = {
   content: T[]
@@ -39,5 +40,15 @@ export async function listMyLeaveRequests(params: {
   size?: number
 }): Promise<Page<LeaveRequest>> {
   const res = await api.get<Page<LeaveRequest>>('/hrm/self/leave-requests', { params })
+  return res.data
+}
+
+export async function listMyContracts(params: {
+  keyword?: string
+  status?: string
+  page?: number
+  size?: number
+}): Promise<Page<Contract>> {
+  const res = await api.get<Page<Contract>>('/hrm/contracts', { params })
   return res.data
 }

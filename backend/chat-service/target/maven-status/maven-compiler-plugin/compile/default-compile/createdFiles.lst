@@ -1,15 +1,22 @@
+com\qlns\chatservice\chat\ChatService$1.class
 com\qlns\chatservice\chat\ChatService$TimeQuery.class
 com\qlns\chatservice\chat\ChatController$SendMessageRequest.class
 com\qlns\chatservice\chat\ChatService$Intent.class
+com\qlns\chatservice\policy\PolicyKnowledgeAssistant$PolicyEntry.class
 com\qlns\chatservice\chat\ChatService$MemoryHint.class
 com\qlns\chatservice\ai\OpenAiCompatibleClient$Message.class
+com\qlns\chatservice\policy\PolicyKnowledgeAssistant$1.class
 com\qlns\chatservice\security\SecurityConfig.class
 com\qlns\chatservice\chat\ChatMessageEntity.class
+com\qlns\chatservice\chat\ChatService$ConversationContext.class
 com\qlns\chatservice\web\NotFoundException.class
+com\qlns\chatservice\policy\PolicyKnowledgeAssistant.class
 com\qlns\chatservice\ai\AiProperties.class
 com\qlns\chatservice\ai\OpenAiCompatibleClient.class
+com\qlns\chatservice\chat\HrmRuleAssistant$ComparisonMonths.class
 com\qlns\chatservice\web\ApiExceptionHandler$ErrorResponse.class
 com\qlns\chatservice\hrm\HrmProperties.class
+com\qlns\chatservice\chat\ChatResponseMeta.class
 com\qlns\chatservice\chat\ChatThreadEntity.class
 com\qlns\chatservice\chat\ChatMessageRepository.class
 com\qlns\chatservice\security\GatewayHeaderAuthFilter.class
@@ -24,3 +31,4 @@ com\qlns\chatservice\chat\ChatController.class
 com\qlns\chatservice\chat\HrmRuleAssistant.class
 com\qlns\chatservice\web\PingController.class
 com\qlns\chatservice\chat\ChatService.class
+com\qlns\chatservice\policy\PolicyKnowledgeAssistant$PolicyAnswer.class

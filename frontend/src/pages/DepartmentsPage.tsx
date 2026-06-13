@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+﻿import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { Department, UpsertDepartment } from '../lib/departmentsApi'
 import { createDepartment, deleteDepartment, listDepartments, updateDepartment } from '../lib/departmentsApi'
 import { useToast } from '../components/toast'
@@ -82,16 +82,16 @@ export function DepartmentsPage() {
   }
 
   async function onDelete(id: number) {
-    if (!confirm('Xoá phòng ban này?')) return
+    if (!confirm('Xóa phòng ban này?')) return
     setError(null)
     try {
       await deleteDepartment(id)
-      toast.success('Đã xoá', 'Phòng ban đã được xoá.')
+      toast.success('Đã xóa', 'Phòng ban đã được xóa.')
       await load()
     } catch (e: any) {
-      const msg = String(e?.response?.data?.message ?? e?.message ?? 'Xoá thất bại')
+      const msg = String(e?.response?.data?.message ?? e?.message ?? 'Xóa thất bại')
       setError(msg)
-      toast.error('Xoá thất bại', msg)
+      toast.error('Xóa thất bại', msg)
     }
   }
 
@@ -171,7 +171,7 @@ export function DepartmentsPage() {
                           Sửa
                         </button>
                         <button className="btn" onClick={() => onDelete(d.id)}>
-                          Xoá
+                          Xóa
                         </button>
                       </div>
                     </td>
@@ -224,4 +224,8 @@ export function DepartmentsPage() {
     </div>
   )
 }
+
+
+
+
 

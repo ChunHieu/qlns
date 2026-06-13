@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+﻿import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { getEmployee, listEmployeeDegrees, type Employee, type EmployeeDegree } from '../lib/employeesApi'
 import { listContracts, type Contract } from '../lib/contractsApi'
@@ -7,6 +7,7 @@ import { listWorkTime, type WorkTime } from '../lib/workTimeApi'
 import { listBusinessTrips, type BusinessTrip } from '../lib/businessTripsApi'
 import { listWorkHistory, type WorkHistory } from '../lib/workHistoryApi'
 import { getLookup, type LookupItem } from '../lib/lookupsApi'
+import { getContractStatusLabel, getEmployeeStatusLabel } from '../lib/statusLabels'
 import { useToast } from '../components/toast'
 
 function formatDate(value?: string | null): string {
@@ -183,6 +184,9 @@ export function EmployeeDetailPage() {
               <div><span className="muted">Dân tộc</span><strong>{lookupName('dantoc', employee?.danTocId)}</strong></div>
               <div><span className="muted">Quốc tịch</span><strong>{lookupName('quoctich', employee?.quocTichId)}</strong></div>
               <div><span className="muted">Tôn giáo</span><strong>{lookupName('tongiao', employee?.tonGiaoId)}</strong></div>
+              <div><span className="muted">Trạng thái hồ sơ</span><strong>{getEmployeeStatusLabel(employee?.trangThai)}</strong></div>
+              <div><span className="muted">Người tạo</span><strong>{employee?.createdByUserId ? `User #${employee.createdByUserId}` : 'Chưa có'}</strong></div>
+              <div><span className="muted">Thời điểm tạo</span><strong>{formatDate(employee?.createdAt)}</strong></div>
             </div>
           </div>
 
@@ -254,7 +258,7 @@ export function EmployeeDetailPage() {
                     <strong>{contract.maHopDong}</strong>
                     <div className="muted" style={{ fontSize: 12 }}>{formatDate(contract.ngayVaoLam)} - {formatDate(contract.ngayKetThuc)}</div>
                   </div>
-                  <span className="pill">{formatDate(contract.ngayKy)}</span>
+                  <span className="pill">{getContractStatusLabel(contract.trangThai)}</span>
                 </div>
               ))}
             </div>
@@ -279,3 +283,5 @@ export function EmployeeDetailPage() {
     </div>
   )
 }
+
+

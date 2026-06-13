@@ -1,0 +1,26 @@
+﻿{
+    "id":  "hard-040",
+    "role":  "USER",
+    "text":  "Đơn tăng ca có cần ghi lý do không",
+    "intent":  "POLICY_QUERY",
+    "expected_meta_intent":  "UNKNOWN",
+    "actual_meta_intent":  "WORK_TIME",
+    "intent_match":  false,
+    "expected_behavior":  "answer",
+    "source_type":  "AI_CONTEXT",
+    "employee_scope":  "self",
+    "time_label":  "",
+    "response_text":  "AI chÆ°a ÄÆ°á»£c cáº¥u hÃ¬nh (thiáº¿u app.ai.apiKey).",
+    "suggestions":  [
+                        "Bang luong thang nay cua toi",
+                        "Lich cong tac chua hoan thanh cua toi",
+                        "Chi tiet ngay cong thang truoc cua toi"
+                    ],
+    "response_meta":  {
+                          "sourceType":  "AI_CONTEXT",
+                          "intent":  "WORK_TIME",
+                          "employeeId":  null,
+                          "selfScope":  true,
+                          "timeLabel":  ""
+                      }
+}

@@ -1,0 +1,8 @@
+﻿{
+    "source_report":  ".\\chat-eval\\results\\report-20260612-215550.json",
+    "total":  200,
+    "failed_intent_cases":  19,
+    "clarify_cases":  10,
+    "forbid_cases":  22,
+    "ai_context_cases":  20
+}

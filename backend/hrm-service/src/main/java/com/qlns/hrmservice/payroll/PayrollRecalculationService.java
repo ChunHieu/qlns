@@ -1,5 +1,8 @@
 package com.qlns.hrmservice.payroll;
 
+import com.qlns.hrmservice.workhistory.EffectiveWorkPhaseService;
+import com.qlns.hrmservice.web.NotFoundException;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.ArrayList;
 import java.util.stream.Collectors;
@@ -12,15 +15,18 @@ public class PayrollRecalculationService {
   private final PayrollRepository payrollRepo;
   private final PayrollItemRepository payrollItemRepo;
   private final JdbcTemplate jdbc;
+  private final EffectiveWorkPhaseService effectiveWorkPhaseService;
 
   public PayrollRecalculationService(
       PayrollRepository payrollRepo,
       PayrollItemRepository payrollItemRepo,
-      JdbcTemplate jdbc
+      JdbcTemplate jdbc,
+      EffectiveWorkPhaseService effectiveWorkPhaseService
   ) {
     this.payrollRepo = payrollRepo;
     this.payrollItemRepo = payrollItemRepo;
     this.jdbc = jdbc;
+    this.effectiveWorkPhaseService = effectiveWorkPhaseService;
   }
 
   @Transactional
@@ -43,9 +49,13 @@ public class PayrollRecalculationService {
 
   @Transactional
   public PayrollEntity recalculate(PayrollEntity payroll) {
+    LocalDate workTimeMonth = getWorkTimeMonthOrThrow(payroll.getThoiGianLamViecId());
+    Integer effectiveChucVuId = effectiveWorkPhaseService.requireEffectivePositionId(payroll.getNhanVienId(), workTimeMonth);
+    payroll.setChucVuId(effectiveChucVuId);
+
     Integer baseSalary = getIntOrDefault(
         "select LuongCoBan from chucvu where ID = ?",
-        payroll.getChucVuId(),
+        effectiveChucVuId,
         0
     );
     Double soNgayCongThuong = getDoubleOrDefault(
@@ -58,6 +68,7 @@ public class PayrollRecalculationService {
         payroll.getThoiGianLamViecId(),
         0d
     );
+    payroll.setLuongCoBanId(resolveLuongCoBanId(baseSalary, payroll.getLuongCoBanId()));
 
     List<PayrollItemEntity> items = payrollItemRepo.findByLuongIdOrderByIdAsc(payroll.getId());
     List<PayrollItemEntity> refreshedItems = new ArrayList<>();
@@ -161,6 +172,40 @@ public class PayrollRecalculationService {
 
   private static Double safeDouble(Double value) {
     return value == null ? 0d : value;
+  }
+
+  private LocalDate getWorkTimeMonthOrThrow(Integer workTimeId) {
+    LocalDate month = jdbc.query(
+        "select Thang from thoigianlamviec where ID = ?",
+        ps -> ps.setInt(1, workTimeId),
+        rs -> rs.next() ? rs.getDate(1).toLocalDate() : null
+    );
+    if (month == null) {
+      throw new NotFoundException("Khong tim thay du lieu thoi gian lam viec");
+    }
+    return month;
+  }
+
+  private Integer resolveLuongCoBanId(Integer baseSalary, Integer currentLuongCoBanId) {
+    Integer byAmount = jdbc.query(
+        "select ID from luongcoban where SoTien = ? order by ID asc limit 1",
+        ps -> ps.setInt(1, baseSalary == null ? 0 : baseSalary),
+        rs -> rs.next() ? rs.getInt(1) : null
+    );
+    if (byAmount != null) {
+      return byAmount;
+    }
+    if (currentLuongCoBanId != null && currentLuongCoBanId > 0) {
+      return currentLuongCoBanId;
+    }
+    Integer fallback = jdbc.query(
+        "select ID from luongcoban order by ID asc limit 1",
+        rs -> rs.next() ? rs.getInt(1) : null
+    );
+    if (fallback == null) {
+      throw new NotFoundException("Khong tim thay du lieu luong co ban");
+    }
+    return fallback;
   }
 
   private static int safeInt(Integer value) {

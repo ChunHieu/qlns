@@ -1,11 +1,13 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+﻿import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { BusinessTrip } from '../lib/businessTripsApi'
 import { listMyBusinessTrips } from '../lib/selfHrmApi'
 import { useToast } from '../components/toast'
 
 function fmtDt(v?: string | null): string {
-  if (!v) return ''
-  return v.slice(0, 16).replace('T', ' ')
+  if (!v) return '-'
+  const date = new Date(v)
+  if (Number.isNaN(date.getTime())) return v
+  return date.toLocaleDateString('vi-VN')
 }
 
 export function MeBusinessTripsPage() {
@@ -149,3 +151,4 @@ export function MeBusinessTripsPage() {
     </div>
   )
 }
+

@@ -3,6 +3,7 @@ import { api } from './api'
 export type WorkHistory = {
   id: number
   nhanVienId: number
+  hopDongId?: number | null
   tuNgay: string
   denNgay: string | null
   chucVuId: number

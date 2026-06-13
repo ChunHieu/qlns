@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+﻿import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { Specialty, UpsertSpecialty } from '../lib/specialtiesApi'
 import { createSpecialty, deleteSpecialty, listSpecialties, updateSpecialty } from '../lib/specialtiesApi'
 import { useToast } from '../components/toast'
@@ -207,3 +207,4 @@ export function SpecializationsPage() {
     </div>
   )
 }
+

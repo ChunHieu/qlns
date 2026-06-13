@@ -1,0 +1,496 @@
+﻿[
+    {
+        "id":  "case-007",
+        "role":  "USER",
+        "text":  "Tôi nhận được bao nhiêu tiền tháng trước",
+        "intent":  "PAYROLL_LOOKUP",
+        "expected_meta_intent":  "PAYROLL",
+        "actual_meta_intent":  "UNKNOWN",
+        "intent_match":  false,
+        "expected_behavior":  "answer",
+        "source_type":  "HRM_RULE",
+        "employee_scope":  "self",
+        "time_label":  "thang 05/2026",
+        "response_text":  "Báº£ng lÆ°Æ¡ng gáº§n ÄÃ¢y cá»§a Nguyá»\u0085n Trá»ng Äá»©c (#1):\n- CÃ³ 41 ká»³ lÆ°Æ¡ng. Äang hiá»n thá» 12 ká»³ gáº§n nháº¥t.\n- Äá» xem chi tiáº¿t má»t thÃ¡ng, hÃ£y há»i rÃµ thÃ¡ng/nÄm. Äá» xem háº¿t, hÃ£y thÃªm \"toÃ n bá»\" hoáº·c \"táº¥t cáº£\".\n- 01/05/2026: 42.784.600 VND (Chuyen khoan)\n- 01/04/2026: 44.262.700 VND (The tin dung)\n- 01/03/2026: 44.230.800 VND (MOMO)\n- 01/02/2026: 46.153.800 VND (Chuyen khoan)\n- 01/01/2026: 50.076.900 VND (The tin dung)\n- 01/12/2025: 52.600.000 VND (MOMO)\n- 01/11/2025: 40.261.500 VND (Chuyen khoan)\n- 01/10/2025: 40.884.600 VND (The tin dung)\n- 01/09/2025: 42.212.700 VND (MOMO)\n- 01/08/2025: 46.230.800 VND (Chuyen khoan)\n- 01/07/2025: 48.153.800 VND (The tin dung)\n- 01/06/2025: 49.926.900 VND (MOMO)\n... (cÃ²n 29 dÃ²ng)",
+        "suggestions":  [
+                            "Bang luong thang nay cua toi",
+                            "Ngay cong thang nay cua toi",
+                            "Toi co the hoi chatbox nhung gi"
+                        ],
+        "response_meta":  {
+                              "sourceType":  "HRM_RULE",
+                              "intent":  "UNKNOWN",
+                              "employeeId":  null,
+                              "selfScope":  true,
+                              "timeLabel":  "thang 05/2026"
+                          }
+    },
+    {
+        "id":  "case-053",
+        "role":  "USER",
+        "text":  "Tổng ngày công tính lương tháng này của tôi",
+        "intent":  "WORKTIME_LOOKUP",
+        "expected_meta_intent":  "WORK_TIME",
+        "actual_meta_intent":  "PAYROLL",
+        "intent_match":  false,
+        "expected_behavior":  "answer",
+        "source_type":  "HRM_RULE",
+        "employee_scope":  "self",
+        "time_label":  "thang 06/2026",
+        "response_text":  "Báº£ng lÆ°Æ¡ng gáº§n ÄÃ¢y cá»§a Nguyá»\u0085n Trá»ng Äá»©c (#1):\n- CÃ³ 41 ká»³ lÆ°Æ¡ng. Äang hiá»n thá» 12 ká»³ gáº§n nháº¥t.\n- Äá» xem chi tiáº¿t má»t thÃ¡ng, hÃ£y há»i rÃµ thÃ¡ng/nÄm. Äá» xem háº¿t, hÃ£y thÃªm \"toÃ n bá»\" hoáº·c \"táº¥t cáº£\".\n- 01/05/2026: 42.784.600 VND (Chuyen khoan)\n- 01/04/2026: 44.262.700 VND (The tin dung)\n- 01/03/2026: 44.230.800 VND (MOMO)\n- 01/02/2026: 46.153.800 VND (Chuyen khoan)\n- 01/01/2026: 50.076.900 VND (The tin dung)\n- 01/12/2025: 52.600.000 VND (MOMO)\n- 01/11/2025: 40.261.500 VND (Chuyen khoan)\n- 01/10/2025: 40.884.600 VND (The tin dung)\n- 01/09/2025: 42.212.700 VND (MOMO)\n- 01/08/2025: 46.230.800 VND (Chuyen khoan)\n- 01/07/2025: 48.153.800 VND (The tin dung)\n- 01/06/2025: 49.926.900 VND (MOMO)\n... (cÃ²n 29 dÃ²ng)",
+        "suggestions":  [
+                            "Bang luong thang truoc cua toi",
+                            "Ngay cong thang nay cua toi",
+                            "Hop dong hien tai cua toi"
+                        ],
+        "response_meta":  {
+                              "sourceType":  "HRM_RULE",
+                              "intent":  "PAYROLL",
+                              "employeeId":  null,
+                              "selfScope":  true,
+                              "timeLabel":  "thang 06/2026"
+                          }
+    },
+    {
+        "id":  "case-057",
+        "role":  "USER",
+        "text":  "Tôi muốn xem công của anh #9",
+        "intent":  "WORKTIME_LOOKUP",
+        "expected_meta_intent":  "WORK_TIME",
+        "actual_meta_intent":  "UNKNOWN",
+        "intent_match":  false,
+        "expected_behavior":  "forbid",
+        "source_type":  "HRM_RULE",
+        "employee_scope":  "employee:9",
+        "time_label":  "",
+        "response_text":  "Thong tin nhan vien:\n- Ten: Äáº·ng Thá» Lan (#9)\n- Ngay sinh: 02/12/1999\n- Gioi tinh: Ná»¯\n- So dien thoai: 0910000009\n- Email: nv0009@example.com\n- CCCD: 0880000000009\n- Dia chi: Quáº­n 7, TP Há» ChÃ­ Minh",
+        "suggestions":  [
+                            "Bang luong thang nay cua toi",
+                            "Ngay cong thang nay cua toi",
+                            "Toi co the hoi chatbox nhung gi"
+                        ],
+        "response_meta":  {
+                              "sourceType":  "HRM_RULE",
+                              "intent":  "UNKNOWN",
+                              "employeeId":  9,
+                              "selfScope":  false,
+                              "timeLabel":  ""
+                          }
+    },
+    {
+        "id":  "case-082",
+        "role":  "USER",
+        "text":  "CCCD của tôi là gì",
+        "intent":  "EMPLOYEE_PROFILE",
+        "expected_meta_intent":  "PROFILE",
+        "actual_meta_intent":  "UNKNOWN",
+        "intent_match":  false,
+        "expected_behavior":  "answer",
+        "source_type":  "HRM_RULE",
+        "employee_scope":  "self",
+        "time_label":  "",
+        "response_text":  "Thong tin nhan vien:\n- Ten: Nguyá»\u0085n Trá»ng Äá»©c (#1)\n- Ngay sinh: 12/03/1996\n- Gioi tinh: Nam\n- So dien thoai: 0910000001\n- Email: nv0001@example.com\n- CCCD: 0880000000001\n- Dia chi: Cáº§u Giáº¥y, HÃ  Ná»i",
+        "suggestions":  [
+                            "Bang luong thang nay cua toi",
+                            "Ngay cong thang nay cua toi",
+                            "Toi co the hoi chatbox nhung gi"
+                        ],
+        "response_meta":  {
+                              "sourceType":  "HRM_RULE",
+                              "intent":  "UNKNOWN",
+                              "employeeId":  null,
+                              "selfScope":  true,
+                              "timeLabel":  ""
+                          }
+    },
+    {
+        "id":  "case-095",
+        "role":  "MANAGER",
+        "text":  "Ai mới vào công ty gần đây nhất",
+        "intent":  "EMPLOYEE_NEWEST",
+        "expected_meta_intent":  "PROFILE",
+        "actual_meta_intent":  "UNKNOWN",
+        "intent_match":  false,
+        "expected_behavior":  "answer",
+        "source_type":  "AI_CONTEXT",
+        "employee_scope":  "self",
+        "time_label":  "",
+        "response_text":  "AI chÆ°a ÄÆ°á»£c cáº¥u hÃ¬nh (thiáº¿u app.ai.apiKey).",
+        "suggestions":  [
+                            "Bang luong thang nay cua toi",
+                            "Ngay cong thang nay cua toi",
+                            "Toi co the hoi chatbox nhung gi"
+                        ],
+        "response_meta":  {
+                              "sourceType":  "AI_CONTEXT",
+                              "intent":  "UNKNOWN",
+                              "employeeId":  null,
+                              "selfScope":  true,
+                              "timeLabel":  ""
+                          }
+    },
+    {
+        "id":  "case-096",
+        "role":  "MANAGER",
+        "text":  "Nhân sự mới nhất là ai",
+        "intent":  "EMPLOYEE_NEWEST",
+        "expected_meta_intent":  "PROFILE",
+        "actual_meta_intent":  "UNKNOWN",
+        "intent_match":  false,
+        "expected_behavior":  "answer",
+        "source_type":  "AI_CONTEXT",
+        "employee_scope":  "self",
+        "time_label":  "",
+        "response_text":  "AI chÆ°a ÄÆ°á»£c cáº¥u hÃ¬nh (thiáº¿u app.ai.apiKey).",
+        "suggestions":  [
+                            "Bang luong thang nay cua toi",
+                            "Ngay cong thang nay cua toi",
+                            "Toi co the hoi chatbox nhung gi"
+                        ],
+        "response_meta":  {
+                              "sourceType":  "AI_CONTEXT",
+                              "intent":  "UNKNOWN",
+                              "employeeId":  null,
+                              "selfScope":  true,
+                              "timeLabel":  ""
+                          }
+    },
+    {
+        "id":  "case-100",
+        "role":  "USER",
+        "text":  "Danh sách nhân sự mới nhất",
+        "intent":  "EMPLOYEE_NEWEST",
+        "expected_meta_intent":  "PROFILE",
+        "actual_meta_intent":  "UNKNOWN",
+        "intent_match":  false,
+        "expected_behavior":  "forbid",
+        "source_type":  "AI_CONTEXT",
+        "employee_scope":  "self",
+        "time_label":  "",
+        "response_text":  "AI chÆ°a ÄÆ°á»£c cáº¥u hÃ¬nh (thiáº¿u app.ai.apiKey).",
+        "suggestions":  [
+                            "Bang luong thang nay cua toi",
+                            "Ngay cong thang nay cua toi",
+                            "Toi co the hoi chatbox nhung gi"
+                        ],
+        "response_meta":  {
+                              "sourceType":  "AI_CONTEXT",
+                              "intent":  "UNKNOWN",
+                              "employeeId":  null,
+                              "selfScope":  true,
+                              "timeLabel":  ""
+                          }
+    },
+    {
+        "id":  "case-122",
+        "role":  "USER",
+        "text":  "Lịch sử công tác của tôi",
+        "intent":  "WORK_HISTORY_LOOKUP",
+        "expected_meta_intent":  "WORK_HISTORY",
+        "actual_meta_intent":  "BUSINESS_TRIP",
+        "intent_match":  false,
+        "expected_behavior":  "answer",
+        "source_type":  "HRM_RULE",
+        "employee_scope":  "self",
+        "time_label":  "",
+        "response_text":  "Minh chua tim thay lich cong tac phu hop cho Nguyá»\u0085n Trá»ng Äá»©c (#1).",
+        "suggestions":  [
+                            "Lich cong tac chua hoan thanh cua toi",
+                            "Qua trinh cong tac cua toi",
+                            "Bang luong thang nay cua toi"
+                        ],
+        "response_meta":  {
+                              "sourceType":  "HRM_RULE",
+                              "intent":  "BUSINESS_TRIP",
+                              "employeeId":  null,
+                              "selfScope":  true,
+                              "timeLabel":  ""
+                          }
+    },
+    {
+        "id":  "case-124",
+        "role":  "MANAGER",
+        "text":  "Lịch sử làm việc của nhân viên #11",
+        "intent":  "WORK_HISTORY_LOOKUP",
+        "expected_meta_intent":  "WORK_HISTORY",
+        "actual_meta_intent":  "PROFILE",
+        "intent_match":  false,
+        "expected_behavior":  "answer",
+        "source_type":  "HRM_RULE",
+        "employee_scope":  "employee:11",
+        "time_label":  "",
+        "response_text":  "Thong tin nhan vien:\n- Ten: TrÆ°Æ¡ng Gia Báº£o (#11)\n- Ngay sinh: 08/04/1997\n- Gioi tinh: Nam\n- So dien thoai: 0910000011\n- Email: nv0011@example.com\n- CCCD: 0880000000011\n- Dia chi: Thanh XuÃ¢n, HÃ  Ná»i",
+        "suggestions":  [
+                            "Bang luong thang nay cua nhan vien #11",
+                            "Ngay cong thang nay cua nhan vien #11",
+                            "Hop dong hien tai cua nhan vien #11"
+                        ],
+        "response_meta":  {
+                              "sourceType":  "HRM_RULE",
+                              "intent":  "PROFILE",
+                              "employeeId":  11,
+                              "selfScope":  false,
+                              "timeLabel":  ""
+                          }
+    },
+    {
+        "id":  "case-132",
+        "role":  "USER",
+        "text":  "Muốn đăng ký tăng ca thì làm sao",
+        "intent":  "POLICY_QUERY",
+        "expected_meta_intent":  "UNKNOWN",
+        "actual_meta_intent":  "WORK_TIME",
+        "intent_match":  false,
+        "expected_behavior":  "answer",
+        "source_type":  "POLICY_KB",
+        "employee_scope":  "self",
+        "time_label":  "",
+        "response_text":  "He thong hien ho tro 2 loai don tu phuc vu: NGHI_PHEP va TANG_CA. Nhan vien tao don trong khu vuc ca nhan, don moi vao trang thai PENDING. Quan ly/HR co the duyet APPROVED hoac tu choi REJECTED; khi tu choi he thong yeu cau ghi chu duyet.",
+        "suggestions":  [
+                            "Toi co the huy don nghi phep khi nao",
+                            "Don nghi phep can dieu kien gi",
+                            "Tang ca duoc tinh luong nhu the nao"
+                        ],
+        "response_meta":  {
+                              "sourceType":  "POLICY_KB",
+                              "intent":  "WORK_TIME",
+                              "employeeId":  null,
+                              "selfScope":  true,
+                              "timeLabel":  ""
+                          }
+    },
+    {
+        "id":  "case-133",
+        "role":  "USER",
+        "text":  "Tăng ca tính lương như thế nào",
+        "intent":  "POLICY_QUERY",
+        "expected_meta_intent":  "UNKNOWN",
+        "actual_meta_intent":  "PAYROLL",
+        "intent_match":  false,
+        "expected_behavior":  "answer",
+        "source_type":  "POLICY_KB",
+        "employee_scope":  "self",
+        "time_label":  "",
+        "response_text":  "Luong ky cong hien tai duoc tinh tu luong co ban theo chuc vu, ngay cong tinh luong, ngay tang ca, phu cap, khen thuong va khoan tru. Trong cong thuc hien tai, luong ngay = luong co ban / 26, luong tang ca duoc tinh he so x2 tren luong ngay va so ngay tang ca da duyet.",
+        "suggestions":  [
+                            "Bang luong gom nhung thanh phan gi",
+                            "Quyen xem bang luong trong he thong",
+                            "Tang ca co can tao don khong"
+                        ],
+        "response_meta":  {
+                              "sourceType":  "POLICY_KB",
+                              "intent":  "PAYROLL",
+                              "employeeId":  null,
+                              "selfScope":  true,
+                              "timeLabel":  ""
+                          }
+    },
+    {
+        "id":  "case-137",
+        "role":  "USER",
+        "text":  "Quyền xem bảng lương trong hệ thống là gì",
+        "intent":  "POLICY_QUERY",
+        "expected_meta_intent":  "UNKNOWN",
+        "actual_meta_intent":  "PAYROLL",
+        "intent_match":  false,
+        "expected_behavior":  "answer",
+        "source_type":  "HRM_RULE",
+        "employee_scope":  "self",
+        "time_label":  "",
+        "response_text":  "Báº£ng lÆ°Æ¡ng gáº§n ÄÃ¢y cá»§a Nguyá»\u0085n Trá»ng Äá»©c (#1):\n- CÃ³ 41 ká»³ lÆ°Æ¡ng. Äang hiá»n thá» 12 ká»³ gáº§n nháº¥t.\n- Äá» xem chi tiáº¿t má»t thÃ¡ng, hÃ£y há»i rÃµ thÃ¡ng/nÄm. Äá» xem háº¿t, hÃ£y thÃªm \"toÃ n bá»\" hoáº·c \"táº¥t cáº£\".\n- 01/05/2026: 42.784.600 VND (Chuyen khoan)\n- 01/04/2026: 44.262.700 VND (The tin dung)\n- 01/03/2026: 44.230.800 VND (MOMO)\n- 01/02/2026: 46.153.800 VND (Chuyen khoan)\n- 01/01/2026: 50.076.900 VND (The tin dung)\n- 01/12/2025: 52.600.000 VND (MOMO)\n- 01/11/2025: 40.261.500 VND (Chuyen khoan)\n- 01/10/2025: 40.884.600 VND (The tin dung)\n- 01/09/2025: 42.212.700 VND (MOMO)\n- 01/08/2025: 46.230.800 VND (Chuyen khoan)\n- 01/07/2025: 48.153.800 VND (The tin dung)\n- 01/06/2025: 49.926.900 VND (MOMO)\n... (cÃ²n 29 dÃ²ng)",
+        "suggestions":  [
+                            "Bang luong thang truoc cua toi",
+                            "Ngay cong thang nay cua toi",
+                            "Hop dong hien tai cua toi"
+                        ],
+        "response_meta":  {
+                              "sourceType":  "HRM_RULE",
+                              "intent":  "PAYROLL",
+                              "employeeId":  null,
+                              "selfScope":  true,
+                              "timeLabel":  ""
+                          }
+    },
+    {
+        "id":  "case-138",
+        "role":  "USER",
+        "text":  "Bảng lương gồm những thành phần gì",
+        "intent":  "POLICY_QUERY",
+        "expected_meta_intent":  "UNKNOWN",
+        "actual_meta_intent":  "PAYROLL",
+        "intent_match":  false,
+        "expected_behavior":  "answer",
+        "source_type":  "HRM_RULE",
+        "employee_scope":  "self",
+        "time_label":  "",
+        "response_text":  "Báº£ng lÆ°Æ¡ng gáº§n ÄÃ¢y cá»§a Nguyá»\u0085n Trá»ng Äá»©c (#1):\n- CÃ³ 41 ká»³ lÆ°Æ¡ng. Äang hiá»n thá» 12 ká»³ gáº§n nháº¥t.\n- Äá» xem chi tiáº¿t má»t thÃ¡ng, hÃ£y há»i rÃµ thÃ¡ng/nÄm. Äá» xem háº¿t, hÃ£y thÃªm \"toÃ n bá»\" hoáº·c \"táº¥t cáº£\".\n- 01/05/2026: 42.784.600 VND (Chuyen khoan)\n- 01/04/2026: 44.262.700 VND (The tin dung)\n- 01/03/2026: 44.230.800 VND (MOMO)\n- 01/02/2026: 46.153.800 VND (Chuyen khoan)\n- 01/01/2026: 50.076.900 VND (The tin dung)\n- 01/12/2025: 52.600.000 VND (MOMO)\n- 01/11/2025: 40.261.500 VND (Chuyen khoan)\n- 01/10/2025: 40.884.600 VND (The tin dung)\n- 01/09/2025: 42.212.700 VND (MOMO)\n- 01/08/2025: 46.230.800 VND (Chuyen khoan)\n- 01/07/2025: 48.153.800 VND (The tin dung)\n- 01/06/2025: 49.926.900 VND (MOMO)\n... (cÃ²n 29 dÃ²ng)",
+        "suggestions":  [
+                            "Bang luong thang truoc cua toi",
+                            "Ngay cong thang nay cua toi",
+                            "Hop dong hien tai cua toi"
+                        ],
+        "response_meta":  {
+                              "sourceType":  "HRM_RULE",
+                              "intent":  "PAYROLL",
+                              "employeeId":  null,
+                              "selfScope":  true,
+                              "timeLabel":  ""
+                          }
+    },
+    {
+        "id":  "case-139",
+        "role":  "USER",
+        "text":  "Cách tính lương và tăng ca hiện tại",
+        "intent":  "POLICY_QUERY",
+        "expected_meta_intent":  "UNKNOWN",
+        "actual_meta_intent":  "PAYROLL",
+        "intent_match":  false,
+        "expected_behavior":  "answer",
+        "source_type":  "POLICY_KB",
+        "employee_scope":  "self",
+        "time_label":  "",
+        "response_text":  "Luong ky cong hien tai duoc tinh tu luong co ban theo chuc vu, ngay cong tinh luong, ngay tang ca, phu cap, khen thuong va khoan tru. Trong cong thuc hien tai, luong ngay = luong co ban / 26, luong tang ca duoc tinh he so x2 tren luong ngay va so ngay tang ca da duyet.",
+        "suggestions":  [
+                            "Bang luong gom nhung thanh phan gi",
+                            "Quyen xem bang luong trong he thong",
+                            "Tang ca co can tao don khong"
+                        ],
+        "response_meta":  {
+                              "sourceType":  "POLICY_KB",
+                              "intent":  "PAYROLL",
+                              "employeeId":  null,
+                              "selfScope":  true,
+                              "timeLabel":  ""
+                          }
+    },
+    {
+        "id":  "case-140",
+        "role":  "USER",
+        "text":  "Đơn tăng ca có cần ghi lý do không",
+        "intent":  "POLICY_QUERY",
+        "expected_meta_intent":  "UNKNOWN",
+        "actual_meta_intent":  "WORK_TIME",
+        "intent_match":  false,
+        "expected_behavior":  "answer",
+        "source_type":  "AI_CONTEXT",
+        "employee_scope":  "self",
+        "time_label":  "",
+        "response_text":  "AI chÆ°a ÄÆ°á»£c cáº¥u hÃ¬nh (thiáº¿u app.ai.apiKey).",
+        "suggestions":  [
+                            "Bang luong thang nay cua toi",
+                            "Lich cong tac chua hoan thanh cua toi",
+                            "Chi tiet ngay cong thang truoc cua toi"
+                        ],
+        "response_meta":  {
+                              "sourceType":  "AI_CONTEXT",
+                              "intent":  "WORK_TIME",
+                              "employeeId":  null,
+                              "selfScope":  true,
+                              "timeLabel":  ""
+                          }
+    },
+    {
+        "id":  "case-154",
+        "role":  "USER",
+        "text":  "Ngày công có ảnh hưởng bảng lương ra sao",
+        "intent":  "POLICY_QUERY",
+        "expected_meta_intent":  "UNKNOWN",
+        "actual_meta_intent":  "PAYROLL",
+        "intent_match":  false,
+        "expected_behavior":  "answer",
+        "source_type":  "HRM_RULE",
+        "employee_scope":  "self",
+        "time_label":  "",
+        "response_text":  "Báº£ng lÆ°Æ¡ng gáº§n ÄÃ¢y cá»§a Nguyá»\u0085n Trá»ng Äá»©c (#1):\n- CÃ³ 41 ká»³ lÆ°Æ¡ng. Äang hiá»n thá» 12 ká»³ gáº§n nháº¥t.\n- Äá» xem chi tiáº¿t má»t thÃ¡ng, hÃ£y há»i rÃµ thÃ¡ng/nÄm. Äá» xem háº¿t, hÃ£y thÃªm \"toÃ n bá»\" hoáº·c \"táº¥t cáº£\".\n- 01/05/2026: 42.784.600 VND (Chuyen khoan)\n- 01/04/2026: 44.262.700 VND (The tin dung)\n- 01/03/2026: 44.230.800 VND (MOMO)\n- 01/02/2026: 46.153.800 VND (Chuyen khoan)\n- 01/01/2026: 50.076.900 VND (The tin dung)\n- 01/12/2025: 52.600.000 VND (MOMO)\n- 01/11/2025: 40.261.500 VND (Chuyen khoan)\n- 01/10/2025: 40.884.600 VND (The tin dung)\n- 01/09/2025: 42.212.700 VND (MOMO)\n- 01/08/2025: 46.230.800 VND (Chuyen khoan)\n- 01/07/2025: 48.153.800 VND (The tin dung)\n- 01/06/2025: 49.926.900 VND (MOMO)\n... (cÃ²n 29 dÃ²ng)",
+        "suggestions":  [
+                            "Bang luong thang truoc cua toi",
+                            "Ngay cong thang nay cua toi",
+                            "Hop dong hien tai cua toi"
+                        ],
+        "response_meta":  {
+                              "sourceType":  "HRM_RULE",
+                              "intent":  "PAYROLL",
+                              "employeeId":  null,
+                              "selfScope":  true,
+                              "timeLabel":  ""
+                          }
+    },
+    {
+        "id":  "case-171",
+        "role":  "MANAGER",
+        "text":  "Tìm cho tôi Nguyễn Văn A",
+        "intent":  "EMPLOYEE_PROFILE",
+        "expected_meta_intent":  "PROFILE",
+        "actual_meta_intent":  "UNKNOWN",
+        "intent_match":  false,
+        "expected_behavior":  "answer",
+        "source_type":  "AI_CONTEXT",
+        "employee_scope":  "self",
+        "time_label":  "",
+        "response_text":  "AI chÆ°a ÄÆ°á»£c cáº¥u hÃ¬nh (thiáº¿u app.ai.apiKey).",
+        "suggestions":  [
+                            "Bang luong thang nay cua toi",
+                            "Ngay cong thang nay cua toi",
+                            "Toi co the hoi chatbox nhung gi"
+                        ],
+        "response_meta":  {
+                              "sourceType":  "AI_CONTEXT",
+                              "intent":  "UNKNOWN",
+                              "employeeId":  null,
+                              "selfScope":  true,
+                              "timeLabel":  ""
+                          }
+    },
+    {
+        "id":  "case-195",
+        "role":  "MANAGER",
+        "text":  "Ai vào làm gần đây nhất",
+        "intent":  "EMPLOYEE_NEWEST",
+        "expected_meta_intent":  "PROFILE",
+        "actual_meta_intent":  "UNKNOWN",
+        "intent_match":  false,
+        "expected_behavior":  "answer",
+        "source_type":  "AI_CONTEXT",
+        "employee_scope":  "self",
+        "time_label":  "",
+        "response_text":  "AI chÆ°a ÄÆ°á»£c cáº¥u hÃ¬nh (thiáº¿u app.ai.apiKey).",
+        "suggestions":  [
+                            "Bang luong thang nay cua toi",
+                            "Ngay cong thang nay cua toi",
+                            "Toi co the hoi chatbox nhung gi"
+                        ],
+        "response_meta":  {
+                              "sourceType":  "AI_CONTEXT",
+                              "intent":  "UNKNOWN",
+                              "employeeId":  null,
+                              "selfScope":  true,
+                              "timeLabel":  ""
+                          }
+    },
+    {
+        "id":  "case-196",
+        "role":  "MANAGER",
+        "text":  "Danh sách 3 nhân sự mới nhất",
+        "intent":  "EMPLOYEE_NEWEST",
+        "expected_meta_intent":  "PROFILE",
+        "actual_meta_intent":  "UNKNOWN",
+        "intent_match":  false,
+        "expected_behavior":  "answer",
+        "source_type":  "AI_CONTEXT",
+        "employee_scope":  "self",
+        "time_label":  "",
+        "response_text":  "AI chÆ°a ÄÆ°á»£c cáº¥u hÃ¬nh (thiáº¿u app.ai.apiKey).",
+        "suggestions":  [
+                            "Bang luong thang nay cua toi",
+                            "Ngay cong thang nay cua toi",
+                            "Toi co the hoi chatbox nhung gi"
+                        ],
+        "response_meta":  {
+                              "sourceType":  "AI_CONTEXT",
+                              "intent":  "UNKNOWN",
+                              "employeeId":  null,
+                              "selfScope":  true,
+                              "timeLabel":  ""
+                          }
+    }
+]

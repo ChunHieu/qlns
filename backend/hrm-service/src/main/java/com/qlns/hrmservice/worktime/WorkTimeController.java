@@ -1,6 +1,7 @@
 package com.qlns.hrmservice.worktime;
 
 import com.qlns.hrmservice.security.HrmAccess;
+import com.qlns.hrmservice.workhistory.EffectiveWorkPhaseService;
 import com.qlns.hrmservice.web.ConflictException;
 import com.qlns.hrmservice.web.NotFoundException;
 import java.time.LocalDate;
@@ -18,7 +19,6 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -37,10 +37,16 @@ public class WorkTimeController {
 
   private final WorkTimeRepository repo;
   private final WorkTimeAdjustmentService adjustmentService;
+  private final EffectiveWorkPhaseService effectiveWorkPhaseService;
 
-  public WorkTimeController(WorkTimeRepository repo, WorkTimeAdjustmentService adjustmentService) {
+  public WorkTimeController(
+      WorkTimeRepository repo,
+      WorkTimeAdjustmentService adjustmentService,
+      EffectiveWorkPhaseService effectiveWorkPhaseService
+  ) {
     this.repo = repo;
     this.adjustmentService = adjustmentService;
+    this.effectiveWorkPhaseService = effectiveWorkPhaseService;
   }
 
   @GetMapping
@@ -131,6 +137,7 @@ public class WorkTimeController {
     if (duplicate) {
       throw new ConflictException("Nhan vien da co thoi gian lam viec trong thang nay");
     }
+    effectiveWorkPhaseService.requireEffectivePhase(req.nhanVienId, thang);
 
     w.setNhanVienId(req.nhanVienId);
     w.setSoNgayCongGoc(req.soNgayCongGoc);

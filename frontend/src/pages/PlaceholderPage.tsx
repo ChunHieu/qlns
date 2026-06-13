@@ -1,4 +1,4 @@
-export function PlaceholderPage({
+﻿export function PlaceholderPage({
   title,
   subtitle,
 }: {
@@ -25,4 +25,5 @@ export function PlaceholderPage({
     </div>
   )
 }
+
 

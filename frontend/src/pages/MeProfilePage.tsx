@@ -1,12 +1,14 @@
-import { useCallback, useEffect, useState } from 'react'
+﻿import { useCallback, useEffect, useState } from 'react'
 import type { Employee } from '../lib/employeesApi'
 import { getMyEmployee } from '../lib/selfHrmApi'
 import { getLookup, type LookupItem } from '../lib/lookupsApi'
 import { useToast } from '../components/toast'
 
 function fmtDt(v?: string | null): string {
-  if (!v) return ''
-  return v.slice(0, 16).replace('T', ' ')
+  if (!v) return '-'
+  const date = new Date(v)
+  if (Number.isNaN(date.getTime())) return v
+  return date.toLocaleDateString('vi-VN')
 }
 
 function resolveName(list: LookupItem[], id: number): string {
@@ -179,3 +181,4 @@ export function MeProfilePage() {
     </div>
   )
 }
+

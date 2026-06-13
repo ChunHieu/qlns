@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+﻿import { useCallback, useEffect, useState } from 'react'
 import { getReportsSummary, type ReportsSummary } from '../lib/reportsApi'
 import { useToast } from '../components/toast'
 
@@ -81,3 +81,4 @@ export function ReportsPage() {
     </div>
   )
 }
+

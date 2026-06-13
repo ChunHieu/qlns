@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+﻿import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { EducationLevel, UpsertEducationLevel } from '../lib/educationLevelsApi'
 import { createEducationLevel, deleteEducationLevel, listEducationLevels, updateEducationLevel } from '../lib/educationLevelsApi'
 import { useToast } from '../components/toast'
@@ -203,3 +203,4 @@ export function EducationLevelsPage() {
     </div>
   )
 }
+

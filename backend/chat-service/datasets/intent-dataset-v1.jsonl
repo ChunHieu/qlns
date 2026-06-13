@@ -1,0 +1,36 @@
+{"text":"Bảng lương tháng này của tôi","intent":"PAYROLL_LOOKUP","entities":{"scope":"self","month":"current_month"},"expected_action":"lookup_payroll"}
+{"text":"Lương tháng 04/2026 của tôi là bao nhiêu","intent":"PAYROLL_LOOKUP","entities":{"scope":"self","month":"2026-04"},"expected_action":"lookup_payroll"}
+{"text":"Chi tiết lương tháng 05/2026 của nhân viên #24","intent":"PAYROLL_LOOKUP","entities":{"scope":"employee","employee_id":24,"month":"2026-05","detail":true},"expected_action":"lookup_payroll"}
+{"text":"So sánh lương tháng 04/2026 và 05/2026 của tôi","intent":"PAYROLL_COMPARISON","entities":{"scope":"self","months":["2026-04","2026-05"]},"expected_action":"compare_payroll"}
+{"text":"So sánh lương tháng này với tháng trước của nhân viên #24","intent":"PAYROLL_COMPARISON","entities":{"scope":"employee","employee_id":24,"months":["previous_month","current_month"]},"expected_action":"compare_payroll"}
+{"text":"Top 10 lương cao nhất tháng này","intent":"PAYROLL_TOP","entities":{"scope":"organization","top_n":10,"month":"current_month"},"expected_action":"top_payroll"}
+{"text":"Quỹ lương tháng 06/2026 là bao nhiêu","intent":"PAYROLL_FUND","entities":{"scope":"organization","month":"2026-06"},"expected_action":"sum_payroll"}
+{"text":"Nhân viên chưa có bảng lương tháng 04/2026","intent":"PAYROLL_MISSING","entities":{"scope":"organization","month":"2026-04"},"expected_action":"find_missing_payroll"}
+{"text":"Ngày công tháng này của tôi","intent":"WORKTIME_LOOKUP","entities":{"scope":"self","month":"current_month"},"expected_action":"lookup_worktime"}
+{"text":"So sánh ngày công tháng 04/2026 và 05/2026 của tôi","intent":"WORKTIME_COMPARISON","entities":{"scope":"self","months":["2026-04","2026-05"]},"expected_action":"compare_worktime"}
+{"text":"So sánh ngày công tháng này với tháng trước của nhân viên #18","intent":"WORKTIME_COMPARISON","entities":{"scope":"employee","employee_id":18,"months":["previous_month","current_month"]},"expected_action":"compare_worktime"}
+{"text":"Hợp đồng của tôi còn hiệu lực đến khi nào","intent":"CONTRACT_LOOKUP","entities":{"scope":"self"},"expected_action":"lookup_contract"}
+{"text":"Hợp đồng nào sắp hết hạn trong 30 ngày tới","intent":"CONTRACT_EXPIRING","entities":{"scope":"organization","days":30},"expected_action":"find_expiring_contracts"}
+{"text":"Hợp đồng nào sắp hết hạn trong 60 ngày tới","intent":"CONTRACT_EXPIRING","entities":{"scope":"organization","days":60},"expected_action":"find_expiring_contracts"}
+{"text":"Thông tin nhân viên #24","intent":"EMPLOYEE_PROFILE","entities":{"scope":"employee","employee_id":24},"expected_action":"lookup_employee"}
+{"text":"Nhân viên #24 thuộc phòng nào","intent":"EMPLOYEE_ORG_LOOKUP","entities":{"scope":"employee","employee_id":24},"expected_action":"lookup_employee_org"}
+{"text":"Ai là trưởng phòng kế toán","intent":"ORG_ROLE_LOOKUP","entities":{"scope":"organization","department":"kế toán","position":"trưởng phòng"},"expected_action":"lookup_employee_by_role"}
+{"text":"Có bao nhiêu nhân viên trong hệ thống","intent":"EMPLOYEE_COUNT","entities":{"scope":"organization"},"expected_action":"count_employees"}
+{"text":"Nhân viên nào mới vào gần đây nhất","intent":"EMPLOYEE_NEWEST","entities":{"scope":"organization","top_n":1},"expected_action":"find_newest_employees"}
+{"text":"Top 5 nhân viên mới vào gần đây nhất","intent":"EMPLOYEE_NEWEST","entities":{"scope":"organization","top_n":5},"expected_action":"find_newest_employees"}
+{"text":"Nhân viên theo phòng ban IT","intent":"EMPLOYEE_BY_DEPARTMENT","entities":{"scope":"organization","department":"IT"},"expected_action":"list_employees_by_department"}
+{"text":"Có bao nhiêu nhân viên thuộc phòng kế toán","intent":"EMPLOYEE_BY_DEPARTMENT","entities":{"scope":"organization","department":"kế toán","aggregate":"count"},"expected_action":"list_employees_by_department"}
+{"text":"Nhân viên theo chức vụ kế toán","intent":"EMPLOYEE_BY_POSITION","entities":{"scope":"organization","position":"kế toán"},"expected_action":"list_employees_by_position"}
+{"text":"Lịch công tác chưa hoàn thành tháng này","intent":"BUSINESS_TRIP_UNFINISHED","entities":{"scope":"organization","month":"current_month"},"expected_action":"list_unfinished_trips"}
+{"text":"Lịch công tác chưa hoàn thành của tôi","intent":"BUSINESS_TRIP_UNFINISHED","entities":{"scope":"self"},"expected_action":"list_unfinished_trips"}
+{"text":"Lịch công tác của nhân viên #24","intent":"BUSINESS_TRIP_LOOKUP","entities":{"scope":"employee","employee_id":24},"expected_action":"lookup_business_trip"}
+{"text":"Quá trình công tác của tôi","intent":"WORK_HISTORY_LOOKUP","entities":{"scope":"self"},"expected_action":"lookup_work_history"}
+{"text":"Quá trình công tác của nhân viên #30","intent":"WORK_HISTORY_LOOKUP","entities":{"scope":"employee","employee_id":30},"expected_action":"lookup_work_history"}
+{"text":"Tôi có thể hỏi chatbox những gì","intent":"CAPABILITY_QUERY","entities":{},"expected_action":"show_capabilities"}
+{"text":"Xin nghỉ phép thế nào","intent":"POLICY_QUERY","entities":{"topic":"leave_request"},"expected_action":"lookup_policy"}
+{"text":"Tăng ca tính lương ra sao","intent":"POLICY_QUERY","entities":{"topic":"overtime_pay"},"expected_action":"lookup_policy"}
+{"text":"Nhân viên nào mới vào gần đây nhất trong công ty","intent":"EMPLOYEE_NEWEST","entities":{"scope":"organization","top_n":1},"expected_action":"find_newest_employees"}
+{"text":"So sánh lương của tôi","intent":"PAYROLL_COMPARISON","entities":{"scope":"self","months":["previous_month","current_month"]},"expected_action":"compare_payroll","needs_clarification":false}
+{"text":"So sánh ngày công của tôi","intent":"WORKTIME_COMPARISON","entities":{"scope":"self","months":["previous_month","current_month"]},"expected_action":"compare_worktime","needs_clarification":false}
+{"text":"Hợp đồng sắp hết hạn","intent":"CONTRACT_EXPIRING","entities":{"scope":"organization","days":60},"expected_action":"find_expiring_contracts"}
+{"text":"Top lương cao nhất tháng 05/2026","intent":"PAYROLL_TOP","entities":{"scope":"organization","top_n":10,"month":"2026-05"},"expected_action":"top_payroll"}

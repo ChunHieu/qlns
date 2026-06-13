@@ -2,6 +2,7 @@ package com.qlns.chatservice.chat;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.ArrayList;
 import java.util.stream.Collectors;
 import javax.validation.Valid;
 import javax.validation.constraints.NotBlank;
@@ -112,6 +113,8 @@ public class ChatController {
     public String sender;
     public String content;
     public LocalDateTime createdAt;
+    public List<String> suggestions;
+    public ChatResponseMeta responseMeta;
 
     public static MessageDto fromEntity(ChatMessageEntity m) {
       MessageDto d = new MessageDto();
@@ -120,6 +123,8 @@ public class ChatController {
       d.sender = m.getSender();
       d.content = m.getContent();
       d.createdAt = m.getCreatedAt();
+      d.suggestions = m.getSuggestions() == null ? new ArrayList<>() : m.getSuggestions();
+      d.responseMeta = m.getResponseMeta();
       return d;
     }
   }

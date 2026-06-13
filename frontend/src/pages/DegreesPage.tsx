@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+﻿import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { Degree, UpsertDegree } from '../lib/degreesApi'
 import { createDegree, deleteDegree, listDegrees, updateDegree } from '../lib/degreesApi'
 import { useToast } from '../components/toast'
@@ -216,4 +216,5 @@ export function DegreesPage() {
     </div>
   )
 }
+
 

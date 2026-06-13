@@ -14,6 +14,16 @@ export type ChatMessage = {
   sender: 'USER' | 'ASSISTANT'
   content: string
   createdAt: string
+  suggestions?: string[]
+  responseMeta?: ChatResponseMeta | null
+}
+
+export type ChatResponseMeta = {
+  sourceType: 'POLICY_KB' | 'HRM_RULE' | 'AI_CONTEXT' | string
+  intent: string
+  employeeId?: number | null
+  selfScope?: boolean
+  timeLabel?: string | null
 }
 
 export async function listThreads(): Promise<ChatThread[]> {

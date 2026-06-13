@@ -76,6 +76,21 @@ public class EmployeeEntity {
   @Column(name = "TonGiaoID", nullable = false)
   private Integer tonGiaoId;
 
+  @Column(name = "TrangThai", nullable = false, length = 50)
+  private String trangThai;
+
+  @Column(name = "CreatedByUserId")
+  private Integer createdByUserId;
+
+  @Column(name = "CreatedAt", nullable = false)
+  private LocalDateTime createdAt;
+
+  @Column(name = "UpdatedByUserId")
+  private Integer updatedByUserId;
+
+  @Column(name = "UpdatedAt")
+  private LocalDateTime updatedAt;
+
   public Integer getId() {
     return id;
   }
@@ -238,6 +253,46 @@ public class EmployeeEntity {
 
   public void setTonGiaoId(Integer tonGiaoId) {
     this.tonGiaoId = tonGiaoId;
+  }
+
+  public String getTrangThai() {
+    return trangThai;
+  }
+
+  public void setTrangThai(String trangThai) {
+    this.trangThai = trangThai;
+  }
+
+  public Integer getCreatedByUserId() {
+    return createdByUserId;
+  }
+
+  public void setCreatedByUserId(Integer createdByUserId) {
+    this.createdByUserId = createdByUserId;
+  }
+
+  public LocalDateTime getCreatedAt() {
+    return createdAt;
+  }
+
+  public void setCreatedAt(LocalDateTime createdAt) {
+    this.createdAt = createdAt;
+  }
+
+  public Integer getUpdatedByUserId() {
+    return updatedByUserId;
+  }
+
+  public void setUpdatedByUserId(Integer updatedByUserId) {
+    this.updatedByUserId = updatedByUserId;
+  }
+
+  public LocalDateTime getUpdatedAt() {
+    return updatedAt;
+  }
+
+  public void setUpdatedAt(LocalDateTime updatedAt) {
+    this.updatedAt = updatedAt;
   }
 }
 

@@ -44,7 +44,7 @@ public class HrmRuleAssistant {
     boolean selfOnly = isSelfOnly(role);
     boolean elevated = !selfOnly;
 
-    if (selfOnly && isEmployeeAggregateQuery(q)) {
+    if (selfOnly && (isEmployeeAggregateQuery(q) || isOrganizationAggregateQuery(q))) {
       return selfOnlyAggregateMessage();
     }
 
@@ -252,6 +252,50 @@ public class HrmRuleAssistant {
       return sb.toString().trim();
     }
 
+    if (elevated && containsAny(q, "moi vao", "vao gan day", "gan day nhat", "moi nhat", "nhan su moi") && containsAny(q, "nhan vien", "nhan su", "ai")) {
+      int topN = parseTopN(raw).orElse(containsAny(q, "nhung ai", "danh sach") ? 5 : 1);
+      Map contractPage = hrm.contracts(userId, String.valueOf(ownerNhanVienId), role, null, null, 0, 300);
+      List<Map<String, Object>> contracts = extractContent(contractPage);
+      List<Map<String, Object>> withStartDate = new ArrayList<>();
+      for (Map<String, Object> contract : contracts) {
+        LocalDateTime start = tryParseLocalDateTime(String.valueOf(contract.get("ngayVaoLam"))).orElse(null);
+        Integer employeeId = toInt(contract.get("nhanVienId"));
+        if (start != null && employeeId != null) {
+          withStartDate.add(contract);
+        }
+      }
+      if (withStartDate.isEmpty()) {
+        return "Khong co du lieu ngay vao lam de xac dinh nhan vien moi nhat.";
+      }
+      withStartDate.sort(Comparator.<Map<String, Object>, LocalDateTime>comparing(
+          c -> tryParseLocalDateTime(String.valueOf(c.get("ngayVaoLam"))).orElse(LocalDateTime.MIN)
+      ).reversed());
+      if (topN <= 1) {
+        Map<String, Object> first = withStartDate.get(0);
+        Integer employeeId = toInt(first.get("nhanVienId"));
+        return "Nhan vien moi vao gan day nhat la "
+            + loadEmployeeLabel(userId, ownerNhanVienId, role, employeeId, false)
+            + ", ngay vao lam " + shortDate(String.valueOf(first.get("ngayVaoLam")))
+            + " theo hop dong " + String.valueOf(first.get("maHopDong")) + ".";
+      }
+      StringBuilder sb = new StringBuilder();
+      sb.append("Top ").append(Math.min(topN, withStartDate.size())).append(" nhan vien moi vao gan day nhat:\n");
+      int max = Math.min(topN, withStartDate.size());
+      Set<Integer> seen = new LinkedHashSet<>();
+      int added = 0;
+      for (Map<String, Object> contract : withStartDate) {
+        Integer employeeId = toInt(contract.get("nhanVienId"));
+        if (employeeId == null || seen.contains(employeeId)) continue;
+        seen.add(employeeId);
+        sb.append("- ").append(loadEmployeeLabel(userId, ownerNhanVienId, role, employeeId, false))
+            .append(" | vao lam ").append(shortDate(String.valueOf(contract.get("ngayVaoLam"))))
+            .append(" | ").append(String.valueOf(contract.get("maHopDong"))).append("\n");
+        added++;
+        if (added >= max) break;
+      }
+      return sb.toString().trim();
+    }
+
     if (isEmployeeAggregateQuery(q)) {
       if (selfOnly) {
         return selfOnlyAggregateMessage();
@@ -371,6 +415,52 @@ public class HrmRuleAssistant {
         sb.append("... (con ").append(filtered.size() - max).append(" dong)\n");
       }
       return sb.toString().trim();
+    }
+
+    if (containsAny(q, "so sanh", "chenh lech", "khac nhau") && containsAny(q, "luong", "bang luong", "thu nhap")) {
+      ComparisonMonths comparison = resolveComparisonMonths(raw);
+      if (comparison == null) {
+        return "Hay noi ro 2 thang can so sanh. Vi du: \"So sanh luong thang 04/2026 va 05/2026 cua toi\".";
+      }
+      Map payrollPage = selfOnly
+          ? hrm.myPayroll(userId, String.valueOf(ownerNhanVienId), role, 0, 500)
+          : hrm.payroll(userId, String.valueOf(ownerNhanVienId), role, null, effectiveEmployeeId, 0, 500);
+      List<Map<String, Object>> rows = extractContent(payrollPage);
+      BigDecimal firstAmount = payrollAmountForMonth(rows, comparison.first);
+      BigDecimal secondAmount = payrollAmountForMonth(rows, comparison.second);
+      if (firstAmount == null || secondAmount == null) {
+        return "Khong du du lieu bang luong de so sanh giua "
+            + comparison.first.format(DateTimeFormatter.ofPattern("MM/yyyy")) + " va "
+            + comparison.second.format(DateTimeFormatter.ofPattern("MM/yyyy")) + " cua " + employeeLabel + ".";
+      }
+      BigDecimal diff = secondAmount.subtract(firstAmount);
+      return "So sanh luong cua " + employeeLabel + ":\n"
+          + "- " + comparison.first.format(DateTimeFormatter.ofPattern("MM/yyyy")) + ": " + formatMoney(firstAmount) + "\n"
+          + "- " + comparison.second.format(DateTimeFormatter.ofPattern("MM/yyyy")) + ": " + formatMoney(secondAmount) + "\n"
+          + "- Chenh lech: " + formatSignedMoney(diff) + ".";
+    }
+
+    if (containsAny(q, "so sanh", "chenh lech", "khac nhau") && containsAny(q, "ngay cong", "cong thang", "thoi gian lam viec")) {
+      ComparisonMonths comparison = resolveComparisonMonths(raw);
+      if (comparison == null) {
+        return "Hay noi ro 2 thang can so sanh. Vi du: \"So sanh ngay cong thang 04/2026 va 05/2026 cua toi\".";
+      }
+      Map workTimePage = hrm.workTime(userId, String.valueOf(ownerNhanVienId), role, effectiveEmployeeId, 0, 500);
+      List<Map<String, Object>> rows = extractContent(workTimePage);
+      Map<String, Object> first = workTimeForMonth(rows, comparison.first);
+      Map<String, Object> second = workTimeForMonth(rows, comparison.second);
+      if (first == null || second == null) {
+        return "Khong du du lieu ngay cong de so sanh giua "
+            + comparison.first.format(DateTimeFormatter.ofPattern("MM/yyyy")) + " va "
+            + comparison.second.format(DateTimeFormatter.ofPattern("MM/yyyy")) + " cua " + employeeLabel + ".";
+      }
+      BigDecimal firstDays = toMoneyDecimal(first.get("soNgayCongTinhLuong"));
+      BigDecimal secondDays = toMoneyDecimal(second.get("soNgayCongTinhLuong"));
+      BigDecimal diff = secondDays.subtract(firstDays);
+      return "So sanh ngay cong cua " + employeeLabel + ":\n"
+          + "- " + comparison.first.format(DateTimeFormatter.ofPattern("MM/yyyy")) + ": " + stripTrailingZeros(firstDays) + " cong tinh luong\n"
+          + "- " + comparison.second.format(DateTimeFormatter.ofPattern("MM/yyyy")) + ": " + stripTrailingZeros(secondDays) + " cong tinh luong\n"
+          + "- Chenh lech: " + stripTrailingZeros(diff) + " cong.";
     }
 
     if (elevated && containsAny(q, "top", "cao nhat", "luong cao nhat", "luong cao")) {
@@ -931,6 +1021,20 @@ public class HrmRuleAssistant {
     return Optional.empty();
   }
 
+  private static boolean isOrganizationAggregateQuery(String normalizedLower) {
+    return containsAny(
+        normalizedLower,
+        "moi vao",
+        "vao gan day",
+        "gan day nhat",
+        "moi nhat",
+        "top",
+        "so sanh",
+        "chenh lech",
+        "sap het han"
+    );
+  }
+
   private static Optional<Long> parseDays(String raw) {
     if (raw == null) return Optional.empty();
     Matcher m = Pattern.compile("(?i)(\\d{1,3})\\s*(ngay|days)").matcher(normalize(raw));
@@ -952,6 +1056,82 @@ public class HrmRuleAssistant {
       return Optional.of(YearMonth.now());
     }
     return Optional.empty();
+  }
+
+  private static ComparisonMonths resolveComparisonMonths(String raw) {
+    List<YearMonth> mentioned = parseMentionedYearMonths(raw);
+    if (mentioned.size() >= 2) {
+      return new ComparisonMonths(mentioned.get(0), mentioned.get(1));
+    }
+    String normalized = normalize(raw);
+    if (containsAny(normalized, "thang nay", "this month") && containsAny(normalized, "thang truoc", "last month")) {
+      return new ComparisonMonths(YearMonth.now().minusMonths(1), YearMonth.now());
+    }
+    if (containsAny(normalized, "thang truoc", "last month")) {
+      YearMonth previous = YearMonth.now().minusMonths(1);
+      return new ComparisonMonths(previous.minusMonths(1), previous);
+    }
+    Optional<YearMonth> single = parseYearMonthOrNow(raw);
+    if (single.isPresent()) {
+      return new ComparisonMonths(single.get().minusMonths(1), single.get());
+    }
+    return null;
+  }
+
+  private static List<YearMonth> parseMentionedYearMonths(String raw) {
+    List<YearMonth> months = new ArrayList<>();
+    if (raw == null || raw.isBlank()) return months;
+    Matcher direct = Pattern.compile("(?<!\\d)(\\d{1,2})\\s*/\\s*(\\d{4})(?!\\d)").matcher(raw);
+    while (direct.find()) {
+      int mm = Integer.parseInt(direct.group(1));
+      int yy = Integer.parseInt(direct.group(2));
+      if (mm >= 1 && mm <= 12) {
+        months.add(YearMonth.of(yy, mm));
+      }
+    }
+    Matcher vietnamese = Pattern.compile("(?i)thang\\s*(\\d{1,2})\\s*(?:nam)?\\s*(\\d{4})").matcher(normalize(raw));
+    while (vietnamese.find()) {
+      int mm = Integer.parseInt(vietnamese.group(1));
+      int yy = Integer.parseInt(vietnamese.group(2));
+      YearMonth ym = YearMonth.of(yy, mm);
+      if (!months.contains(ym)) {
+        months.add(ym);
+      }
+    }
+    return months;
+  }
+
+  private static BigDecimal payrollAmountForMonth(List<Map<String, Object>> rows, YearMonth month) {
+    if (rows == null || month == null) return null;
+    for (Map<String, Object> row : rows) {
+      LocalDateTime paidAt = tryParseLocalDateTime(String.valueOf(row.get("ngayThanhToan"))).orElse(null);
+      if (paidAt != null && YearMonth.from(paidAt).equals(month)) {
+        return toMoneyDecimal(row.get("tongThuNhap"));
+      }
+    }
+    return null;
+  }
+
+  private static Map<String, Object> workTimeForMonth(List<Map<String, Object>> rows, YearMonth month) {
+    if (rows == null || month == null) return null;
+    for (Map<String, Object> row : rows) {
+      YearMonth rowMonth = tryParseYearMonth(String.valueOf(row.get("thangNam"))).orElse(null);
+      if (rowMonth != null && rowMonth.equals(month)) {
+        return row;
+      }
+    }
+    return null;
+  }
+
+  private static String formatSignedMoney(BigDecimal amount) {
+    if (amount == null) return "0 VND";
+    String prefix = amount.compareTo(BigDecimal.ZERO) > 0 ? "+" : "";
+    return prefix + formatMoney(amount);
+  }
+
+  private static String stripTrailingZeros(BigDecimal value) {
+    if (value == null) return "0";
+    return value.stripTrailingZeros().toPlainString();
   }
 
   private Optional<Integer> resolveLookupId(String type, String raw, String userId, Integer ownerNhanVienId, String role) {
@@ -1331,6 +1511,16 @@ public class HrmRuleAssistant {
     if (v == null) return "0";
     String s = String.valueOf(v).trim();
     return s.isEmpty() ? "0" : s;
+  }
+
+  private static final class ComparisonMonths {
+    private final YearMonth first;
+    private final YearMonth second;
+
+    private ComparisonMonths(YearMonth first, YearMonth second) {
+      this.first = first;
+      this.second = second;
+    }
   }
 }
 

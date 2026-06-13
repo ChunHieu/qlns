@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+﻿import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { listWorkHistory, createWorkHistory, updateWorkHistory, deleteWorkHistory, type WorkHistory, type UpsertWorkHistory } from '../lib/workHistoryApi'
 import { listContracts } from '../lib/contractsApi'
@@ -21,6 +21,7 @@ export function WorkHistoryPage() {
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
   const paramEmployeeId = searchParams.get('employeeId')
+  const focus = searchParams.get('focus')
 
   const [employeeId, setEmployeeId] = useState<number | null>(paramEmployeeId ? Number(paramEmployeeId) : null)
   const [page, setPage] = useState(0)
@@ -87,6 +88,12 @@ export function WorkHistoryPage() {
   const nvMap = useMemo(() => new Map(lookups.nhanvien.map((x) => [x.id, x.name])), [lookups.nhanvien])
   const cvMap = useMemo(() => new Map(lookups.chucvu.map((x) => [x.id, x.name])), [lookups.chucvu])
   const pbMap = useMemo(() => new Map(lookups.phongban.map((x) => [x.id, x.name])), [lookups.phongban])
+  const focusMessage = useMemo(() => {
+    if (focus === 'missing-contract-sync') {
+      return 'Đang rà các trường hợp hợp đồng đã hoàn thành nhưng chưa đồng bộ đủ quá trình công tác.'
+    }
+    return ''
+  }, [focus])
 
   async function fillContractEndDate(nhanVienId?: number, tuNgay?: string) {
     const requestId = ++contractLookupRequest.current
@@ -267,6 +274,21 @@ export function WorkHistoryPage() {
         </div>
       </div>
 
+      {focusMessage ? (
+        <div
+          className="card"
+          style={{
+            padding: 16,
+            borderRadius: 16,
+            border: '1px solid rgba(110,231,255,.16)',
+            background: 'rgba(110,231,255,.04)',
+          }}
+        >
+          <div style={{ fontWeight: 800, marginBottom: 4 }}>Đang mở theo ngữ cảnh dashboard</div>
+          <div className="muted" style={{ fontSize: 13 }}>{focusMessage}</div>
+        </div>
+      ) : null}
+
       <div className="card" style={{ padding: 20 }}>
         <div className="row spaceBetween" style={{ gap: 10, flexWrap: 'wrap', marginBottom: 20 }}>
           <div className="row" style={{ gap: 12, flexWrap: 'wrap', flex: '1 1 320px' }}>
@@ -277,8 +299,8 @@ export function WorkHistoryPage() {
                 onChange={(id) => {
                   setEmployeeId(id)
                   setPage(0)
-                  if (id) setSearchParams({ employeeId: String(id) })
-                  else setSearchParams({})
+                  if (id) setSearchParams(focus ? { employeeId: String(id), focus } : { employeeId: String(id) })
+                  else setSearchParams(focus ? { focus } : {})
                 }}
                 placeholder="Lọc theo nhân viên..."
               />
@@ -289,7 +311,7 @@ export function WorkHistoryPage() {
                 onClick={() => {
                   setEmployeeId(null)
                   setPage(0)
-                  setSearchParams({})
+                  setSearchParams(focus ? { focus } : {})
                 }}
               >
                 Xem tất cả
@@ -481,3 +503,4 @@ export function WorkHistoryPage() {
     </div>
   )
 }
+

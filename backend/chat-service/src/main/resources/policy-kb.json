@@ -1,0 +1,126 @@
+[
+  {
+    "id": "leave-request-process",
+    "title": "Quy trinh nghi phep va tang ca",
+    "keywords": [
+      "nghi phep",
+      "tang ca",
+      "loai don",
+      "tao don",
+      "xin nghi",
+      "dang ky tang ca"
+    ],
+    "answer": "He thong hien ho tro 2 loai don tu phuc vu: NGHI_PHEP va TANG_CA. Nhan vien tao don trong khu vuc ca nhan, don moi vao trang thai PENDING. Quan ly/HR co the duyet APPROVED hoac tu choi REJECTED; khi tu choi he thong yeu cau ghi chu duyet.",
+    "suggestions": [
+      "Toi co the huy don nghi phep khi nao",
+      "Don nghi phep can dieu kien gi",
+      "Tang ca duoc tinh luong nhu the nao"
+    ]
+  },
+  {
+    "id": "leave-request-rules",
+    "title": "Dieu kien tao don nghi phep",
+    "keywords": [
+      "dieu kien nghi phep",
+      "dieu kien tao don",
+      "den ngay",
+      "tu ngay",
+      "ly do",
+      "phai dien gi"
+    ],
+    "answer": "Khi tao don, he thong bat buoc co loai don, tu ngay, den ngay va ly do. Den ngay phai lon hon hoac bang tu ngay, va khoang thoi gian yeu cau phai nam trong giai doan cong tac hop le cua nhan vien; neu khong, he thong se tu choi tao don.",
+    "suggestions": [
+      "Toi co the huy don nghi phep khi nao",
+      "Quy trinh duyet don nghi phep ra sao",
+      "Toi co the tao don tang ca nhu the nao"
+    ]
+  },
+  {
+    "id": "leave-request-cancel",
+    "title": "Huy don nghi phep",
+    "keywords": [
+      "huy don",
+      "huy nghi phep",
+      "cancel don",
+      "rut don",
+      "don dang cho duyet"
+    ],
+    "answer": "Nhan vien chi co the huy chinh don cua minh khi don van o trang thai PENDING. Don da duyet APPROVED hoac da bi tu choi REJECTED thi khong huy theo luong self-service hien tai.",
+    "suggestions": [
+      "Trang thai don nghi phep gom nhung gi",
+      "Don nghi phep co can ghi chu khong",
+      "Toi tao don nghi phep o dau"
+    ]
+  },
+  {
+    "id": "leave-request-status",
+    "title": "Trang thai don",
+    "keywords": [
+      "trang thai don",
+      "pending",
+      "approved",
+      "rejected",
+      "cancelled",
+      "trang thai nghi phep"
+    ],
+    "answer": "Trang thai don trong he thong gom PENDING, APPROVED, REJECTED va CANCELLED. Don moi tao se la PENDING; khi duoc duyet thanh cong se thanh APPROVED, bi tu choi se thanh REJECTED, va nhan vien tu huy khi con cho duyet se thanh CANCELLED.",
+    "suggestions": [
+      "Toi co the huy don nghi phep khi nao",
+      "Quy trinh duyet don nghi phep ra sao",
+      "Toi co the xem don cua minh o dau"
+    ]
+  },
+  {
+    "id": "payroll-permission",
+    "title": "Quyen xem bang luong",
+    "keywords": [
+      "xem bang luong",
+      "quyen xem luong",
+      "nhan vien xem luong ai",
+      "admin bang luong",
+      "recalculate payroll"
+    ],
+    "answer": "Tai khoan nhan vien chi duoc xem bang luong cua chinh minh. Cac thao tac tao, sua, xoa va recalculation bang luong thuoc pham vi admin/quan ly co quyen; chatbox cung phai tuan thu scope nay khi tra cuu du lieu luong.",
+    "suggestions": [
+      "Tang ca duoc tinh luong nhu the nao",
+      "Bang luong gom nhung thanh phan gi",
+      "Ngay cong anh huong den bang luong ra sao"
+    ]
+  },
+  {
+    "id": "payroll-formula",
+    "title": "Cach tinh luong va tang ca",
+    "keywords": [
+      "cach tinh luong",
+      "tinh luong",
+      "tang ca tinh sao",
+      "luong tang ca",
+      "ngay cong tinh luong",
+      "double pay"
+    ],
+    "answer": "Luong ky cong hien tai duoc tinh tu luong co ban theo chuc vu, ngay cong tinh luong, ngay tang ca, phu cap, khen thuong va khoan tru. Trong cong thuc hien tai, luong ngay = luong co ban / 26, luong tang ca duoc tinh he so x2 tren luong ngay va so ngay tang ca da duyet.",
+    "suggestions": [
+      "Bang luong gom nhung thanh phan gi",
+      "Quyen xem bang luong trong he thong",
+      "Tang ca co can tao don khong"
+    ]
+  },
+  {
+    "id": "payroll-components",
+    "title": "Thanh phan bang luong",
+    "keywords": [
+      "thanh phan bang luong",
+      "bang luong gom gi",
+      "phu cap",
+      "khen thuong",
+      "khoan tru",
+      "tong thu nhap"
+    ],
+    "answer": "Bang luong hien tai tong hop cac nhom muc sau: luong cong thuong, luong tang ca, phu cap, khen thuong va khoan tru. Tong thu nhap duoc tinh bang phan luong + phu cap + khen thuong - khoan tru tren ky cong cua nhan vien.",
+    "suggestions": [
+      "Tang ca duoc tinh luong nhu the nao",
+      "Ngay cong anh huong den bang luong ra sao",
+      "Toi co the xem bang luong cua ai"
+    ]
+  }
+]

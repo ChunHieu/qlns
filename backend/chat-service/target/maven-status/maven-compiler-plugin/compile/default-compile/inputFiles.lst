@@ -3,6 +3,7 @@ D:\QuanlyNhansu\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\c
 D:\QuanlyNhansu\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\chat-service\src\main\java\com\qlns\chatservice\chat\ChatController.java
 D:\QuanlyNhansu\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\chat-service\src\main\java\com\qlns\chatservice\chat\ChatMessageEntity.java
 D:\QuanlyNhansu\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\chat-service\src\main\java\com\qlns\chatservice\chat\ChatMessageRepository.java
+D:\QuanlyNhansu\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\chat-service\src\main\java\com\qlns\chatservice\chat\ChatResponseMeta.java
 D:\QuanlyNhansu\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\chat-service\src\main\java\com\qlns\chatservice\chat\ChatService.java
 D:\QuanlyNhansu\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\chat-service\src\main\java\com\qlns\chatservice\chat\ChatThreadEntity.java
 D:\QuanlyNhansu\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\chat-service\src\main\java\com\qlns\chatservice\chat\ChatThreadRepository.java
@@ -10,6 +11,7 @@ D:\QuanlyNhansu\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\c
 D:\QuanlyNhansu\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\chat-service\src\main\java\com\qlns\chatservice\ChatServiceApplication.java
 D:\QuanlyNhansu\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\chat-service\src\main\java\com\qlns\chatservice\hrm\HrmClient.java
 D:\QuanlyNhansu\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\chat-service\src\main\java\com\qlns\chatservice\hrm\HrmProperties.java
+D:\QuanlyNhansu\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\chat-service\src\main\java\com\qlns\chatservice\policy\PolicyKnowledgeAssistant.java
 D:\QuanlyNhansu\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\chat-service\src\main\java\com\qlns\chatservice\security\GatewayHeaderAuthFilter.java
 D:\QuanlyNhansu\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\chat-service\src\main\java\com\qlns\chatservice\security\SecurityConfig.java
 D:\QuanlyNhansu\website_quan_ly_nhan_su_microservice_spingboot_reactjs\backend\chat-service\src\main\java\com\qlns\chatservice\web\ApiExceptionHandler.java

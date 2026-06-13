@@ -2,6 +2,8 @@ package com.qlns.hrmservice.worktime;
 
 import com.qlns.hrmservice.leaverequest.LeaveRequestEntity;
 import com.qlns.hrmservice.payroll.PayrollRecalculationService;
+import com.qlns.hrmservice.workhistory.EffectiveWorkPhaseService;
+import com.qlns.hrmservice.web.ConflictException;
 import com.qlns.hrmservice.web.NotFoundException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -20,15 +22,18 @@ public class WorkTimeAdjustmentService {
   private final WorkTimeRepository workTimeRepo;
   private final WorkTimeAdjustmentRepository adjustmentRepo;
   private final PayrollRecalculationService payrollRecalculationService;
+  private final EffectiveWorkPhaseService effectiveWorkPhaseService;
 
   public WorkTimeAdjustmentService(
       WorkTimeRepository workTimeRepo,
       WorkTimeAdjustmentRepository adjustmentRepo,
-      PayrollRecalculationService payrollRecalculationService
+      PayrollRecalculationService payrollRecalculationService,
+      EffectiveWorkPhaseService effectiveWorkPhaseService
   ) {
     this.workTimeRepo = workTimeRepo;
     this.adjustmentRepo = adjustmentRepo;
     this.payrollRecalculationService = payrollRecalculationService;
+    this.effectiveWorkPhaseService = effectiveWorkPhaseService;
   }
 
   @Transactional
@@ -108,6 +113,14 @@ public class WorkTimeAdjustmentService {
     WorkTimeEntity existing = workTimeRepo.findFirstByNhanVienIdAndThang(nhanVienId, month.atDay(1));
     if (existing != null) {
       return existing;
+    }
+    try {
+      effectiveWorkPhaseService.requireEffectivePhase(nhanVienId, month.atDay(1));
+    } catch (ConflictException ex) {
+      throw new ConflictException(
+          "Khong the tao thoi gian lam viec cho thang " + month.format(MONTH_FORMAT) +
+              " vi nhan vien chua co hop dong/qua trinh cong tac hieu luc"
+      );
     }
     WorkTimeEntity created = new WorkTimeEntity();
     created.setNhanVienId(nhanVienId);

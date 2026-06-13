@@ -10,6 +10,10 @@ import org.springframework.data.repository.query.Param;
 public interface ContractRepository extends JpaRepository<ContractEntity, Integer> {
   boolean existsByNhanVienId(Integer nhanVienId);
 
+  java.util.List<ContractEntity> findByNhanVienIdOrderByNgayKyDesc(Integer nhanVienId);
+  java.util.List<ContractEntity> findByNhanVienIdOrderByNgayKyAsc(Integer nhanVienId);
+  java.util.List<ContractEntity> findByNhanVienIdOrderByNgayVaoLamDesc(Integer nhanVienId);
+
   boolean existsByNhanVienIdAndNgayVaoLamLessThanEqualAndNgayKetThucGreaterThanEqual(
       Integer nhanVienId,
       LocalDateTime tuNgay,
@@ -24,18 +28,12 @@ public interface ContractRepository extends JpaRepository<ContractEntity, Intege
       "  or lower(c.maHopDong) like lower(concat('%', :keyword, '%')) " +
       "  or lower(coalesce(c.moTa, '')) like lower(concat('%', :keyword, '%'))" +
       ") " +
-      "and (:status is null or :status = '' or " +
-      "  (:status = 'ACTIVE' and c.ngayKetThuc >= :now) or " +
-      "  (:status = 'EXPIRED' and c.ngayKetThuc < :now) or " +
-      "  (:status = 'EXPIRING' and c.ngayKetThuc >= :now and c.ngayKetThuc <= :soon)" +
-      ")"
+      "and (:status is null or :status = '' or upper(c.trangThai) = upper(:status))"
   )
   Page<ContractEntity> search(
       @Param("keyword") String keyword,
       @Param("employeeId") Integer employeeId,
       @Param("status") String status,
-      @Param("now") LocalDateTime now,
-      @Param("soon") LocalDateTime soon,
       Pageable pageable
   );
 
@@ -50,6 +48,13 @@ public interface ContractRepository extends JpaRepository<ContractEntity, Intege
       LocalDateTime ngayKetThucMoi,
       LocalDateTime ngayVaoLamMoi,
       Integer id
+  );
+
+  boolean existsByNhanVienIdAndTrangThaiAndNgayKyLessThanEqualAndNgayKetThucGreaterThanEqual(
+      Integer nhanVienId,
+      String trangThai,
+      LocalDateTime tuNgay,
+      LocalDateTime denNgay
   );
 }
 

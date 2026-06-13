@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+﻿import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { Ethnicity, UpsertEthnicity } from '../lib/ethnicitiesApi'
 import { createEthnicity, deleteEthnicity, listEthnicities, updateEthnicity } from '../lib/ethnicitiesApi'
 import { useToast } from '../components/toast'
@@ -203,3 +203,4 @@ export function EthnicitiesPage() {
     </div>
   )
 }
+

@@ -9,6 +9,7 @@ import org.springframework.data.repository.query.Param;
 
 public interface WorkHistoryRepository extends JpaRepository<WorkHistoryEntity, Integer> {
   long countByChucVuId(Integer chucVuId);
+  java.util.Optional<WorkHistoryEntity> findByHopDongId(Integer hopDongId);
 
   @Query(
       "select w from WorkHistoryEntity w " +
@@ -48,6 +49,21 @@ public interface WorkHistoryRepository extends JpaRepository<WorkHistoryEntity, 
   long countOverlappedExcludingId(
       @Param("employeeId") Integer employeeId,
       @Param("id") Integer id,
+      @Param("newStart") LocalDateTime newStart,
+      @Param("newEnd") LocalDateTime newEnd,
+      @Param("maxDate") LocalDateTime maxDate
+  );
+
+  @Query(
+      "select w from WorkHistoryEntity w " +
+      "where w.nhanVienId = :employeeId " +
+      "and (:excludeContractId is null or w.hopDongId is null or w.hopDongId <> :excludeContractId) " +
+      "and w.tuNgay <= :newEnd " +
+      "and :newStart <= coalesce(w.denNgay, :maxDate)"
+  )
+  java.util.List<WorkHistoryEntity> findOverlappedForEmployeeExcludingContract(
+      @Param("employeeId") Integer employeeId,
+      @Param("excludeContractId") Integer excludeContractId,
       @Param("newStart") LocalDateTime newStart,
       @Param("newEnd") LocalDateTime newEnd,
       @Param("maxDate") LocalDateTime maxDate

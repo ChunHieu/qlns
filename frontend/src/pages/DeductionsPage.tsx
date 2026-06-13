@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+﻿import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { Deduction, UpsertDeduction } from '../lib/deductionsApi'
 import { createDeduction, deleteDeduction, listDeductions, updateDeduction } from '../lib/deductionsApi'
 import { useToast } from '../components/toast'
@@ -228,3 +228,4 @@ export function DeductionsPage() {
     </div>
   )
 }
+

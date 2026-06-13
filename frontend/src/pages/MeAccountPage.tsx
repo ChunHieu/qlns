@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+﻿import { useCallback, useEffect, useState } from 'react'
 import { changeMyPassword, getMyAccount, type MyAccount } from '../lib/authApi'
 import { useToast } from '../components/toast'
 
@@ -142,3 +142,4 @@ export function MeAccountPage() {
     </div>
   )
 }
+

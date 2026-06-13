@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
-import type { Employee, UpsertEmployee, UpsertEmployeeDegree } from '../lib/employeesApi'
+﻿import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useNavigate, useSearchParams } from 'react-router-dom'
+import type { Employee, EmployeeDocumentPreview, UpsertEmployee, UpsertEmployeeDegree } from '../lib/employeesApi'
 import {
   createEmployee,
   createEmployeeDegree,
@@ -9,6 +9,8 @@ import {
   getNextEmployeeCode,
   listEmployeeDegrees,
   listEmployees,
+  previewEmployeeDocument,
+  reconcileEmployeeWorkflow,
   updateEmployee,
   updateEmployeeDegree,
 } from '../lib/employeesApi'
@@ -64,6 +66,26 @@ type ImportEmployeeDraft = {
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const PHONE_REGEX = /^\d{9,11}$/
 const CCCD_REGEX = /^\d{9,12}$/
+const PREVIEW_FIELD_LABELS: Record<string, string> = {
+  tenNv: 'Tên nhân viên',
+  ngaySinh: 'Ngày sinh',
+  noiSinh: 'Nơi sinh',
+  gioiTinh: 'Giới tính',
+  email: 'Email',
+  sdt: 'SĐT',
+  cccd: 'CCCD',
+  ngayCap: 'Ngày cấp',
+  noiCap: 'Nơi cấp',
+  diaChi: 'Địa chỉ',
+  danTocId: 'Dân tộc',
+  trinhDoId: 'Trình độ',
+  phongBanId: 'Phòng ban',
+  chucVuId: 'Chức vụ',
+  bangCapId: 'Bằng cấp',
+  chuyenMonId: 'Chuyên môn',
+  quocTichId: 'Quốc tịch',
+  tonGiaoId: 'Tôn giáo',
+}
 
 function normalizeCellText(value: string) {
   return value.trim()
@@ -99,10 +121,61 @@ function isFutureDateTimeValue(value: string) {
   return date.getTime() > Date.now()
 }
 
+function mergePreviewIntoForm(base: UpsertEmployee, preview?: EmployeeDocumentPreview | null): UpsertEmployee {
+  if (!preview?.payload) return base
+  const payload = preview.payload
+  return {
+    ...base,
+    tenNv: payload.tenNv?.trim() || base.tenNv,
+    hinhAnh: payload.hinhAnh?.trim() || base.hinhAnh,
+    ngaySinh: payload.ngaySinh ? `${payload.ngaySinh}T00:00:00` : base.ngaySinh,
+    noiSinh: payload.noiSinh?.trim() || base.noiSinh,
+    gioiTinh: payload.gioiTinh?.trim() || base.gioiTinh,
+    email: payload.email?.trim() || base.email,
+    sdt: payload.sdt?.trim() || base.sdt,
+    cccd: payload.cccd?.trim() || base.cccd,
+    ngayCap: payload.ngayCap ? `${payload.ngayCap}T00:00:00` : base.ngayCap,
+    noiCap: payload.noiCap?.trim() || base.noiCap,
+    diaChi: payload.diaChi?.trim() || base.diaChi,
+    danTocId: payload.danTocId ?? base.danTocId,
+    trinhDoId: payload.trinhDoId ?? base.trinhDoId,
+    phongBanId: payload.phongBanId ?? base.phongBanId,
+    chucVuId: payload.chucVuId ?? base.chucVuId,
+    bangCapId: payload.bangCapId ?? base.bangCapId,
+    chuyenMonId: payload.chuyenMonId ?? base.chuyenMonId,
+    quocTichId: payload.quocTichId ?? base.quocTichId,
+    tonGiaoId: payload.tonGiaoId ?? base.tonGiaoId,
+  }
+}
+
+function mapPreviewDegreesToRows(preview?: EmployeeDocumentPreview | null, fallbackBangCapId?: number): DegreeRow[] {
+  const rows = (preview?.payload?.degrees ?? [])
+    .map((degree) => ({
+      bangCapId: degree.bangCapId ?? fallbackBangCapId ?? 1,
+      chuyenNganh: degree.chuyenNganh ?? null,
+      noiDaoTao: degree.noiDaoTao ?? null,
+      namTotNghiep: degree.namTotNghiep ?? null,
+      xepLoai: degree.xepLoai ?? null,
+      laBangCapChinh: Boolean(degree.laBangCapChinh),
+    }))
+    .filter((degree) => degree.bangCapId || degree.chuyenNganh || degree.noiDaoTao || degree.namTotNghiep || degree.xepLoai)
+
+  if (rows.length > 0) {
+    if (!rows.some((row) => row.laBangCapChinh)) rows[0].laBangCapChinh = true
+    return rows
+  }
+  if (preview?.payload?.bangCapId) {
+    return [{ bangCapId: preview.payload.bangCapId, laBangCapChinh: true }]
+  }
+  return []
+}
+
 export function EmployeesPage() {
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
   const toast = useToast()
   const confirm = useConfirm()
+  const focus = searchParams.get('focus')
   const [keyword, setKeyword] = useState('')
   const [filterPhongBanId, setFilterPhongBanId] = useState('')
   const [filterChucVuId, setFilterChucVuId] = useState('')
@@ -128,6 +201,12 @@ export function EmployeesPage() {
   const [historyData, setHistoryData] = useState<WorkHistory[]>([])
   const [historyLoading, setHistoryLoading] = useState(false)
   const importInputRef = useRef<HTMLInputElement | null>(null)
+  const aiFileInputRef = useRef<HTMLInputElement | null>(null)
+  const [aiSourceText, setAiSourceText] = useState('')
+  const [aiSourceFile, setAiSourceFile] = useState<File | null>(null)
+  const [aiPreview, setAiPreview] = useState<EmployeeDocumentPreview | null>(null)
+  const [aiPreviewLoading, setAiPreviewLoading] = useState(false)
+  const [aiSourcePreviewUrl, setAiSourcePreviewUrl] = useState<string | null>(null)
 
   const [lookups, setLookups] = useState<{
     dantoc: LookupItem[]
@@ -202,13 +281,47 @@ export function EmployeesPage() {
     }
   }, [])
 
+  useEffect(() => {
+    if (!aiSourceFile) {
+      setAiSourcePreviewUrl(null)
+      return
+    }
+    const url = URL.createObjectURL(aiSourceFile)
+    setAiSourcePreviewUrl(url)
+    return () => URL.revokeObjectURL(url)
+  }, [aiSourceFile])
+
   const phongBanNameById = useMemo(() => new Map(lookups.phongban.map((x) => [x.id, x.name])), [lookups.phongban])
   const chucVuNameById = useMemo(() => new Map(lookups.chucvu.map((x) => [x.id, x.name])), [lookups.chucvu])
   const canPrev = useMemo(() => page > 0, [page])
   const canNext = useMemo(() => page + 1 < (data.totalPages || 0), [page, data.totalPages])
+  const focusMessage = useMemo(() => {
+    if (focus === 'no-contract') {
+      return 'Đang rà nhân viên chưa có hợp đồng. Ưu tiên kiểm tra hồ sơ và tạo hợp đồng đầu tiên.'
+    }
+    return ''
+  }, [focus])
 
   async function startCreate() {
+    setLoading(true)
+    try {
+      const reconcile = await reconcileEmployeeWorkflow()
+      toast.success(
+        'Da ra soat workflow',
+        `Da kiem tra ${reconcile.reconciledEmployees} nhan vien, sua ${reconcile.inferredContracts} hop dong cu va dong bo ${reconcile.signedContracts} hop dong da ky.`,
+      )
+    } catch (e: any) {
+      const msg = String(e?.response?.data?.message ?? e?.message ?? 'Khong the ra soat trang thai nhan vien hien co')
+      toast.error('Ra soat workflow that bai', msg)
+      setLoading(false)
+      return
+    }
+
     setEditing(null)
+    setAiSourceText('')
+    setAiSourceFile(null)
+    setAiSourcePreviewUrl(null)
+    setAiPreview(null)
     try {
       const code = await getNextEmployeeCode()
       setForm({ ...emptyForm, maNv: code, tenNv: '' })
@@ -217,10 +330,15 @@ export function EmployeesPage() {
     }
     setDegreeRows([{ bangCapId: 1, laBangCapChinh: true }])
     setOpen(true)
+    setLoading(false)
   }
 
   async function startEdit(e: Employee) {
     setEditing(e)
+    setAiSourceText('')
+    setAiSourceFile(null)
+    setAiSourcePreviewUrl(null)
+    setAiPreview(null)
     setForm({ ...e })
     try {
       const rows = await listEmployeeDegrees(e.id)
@@ -242,6 +360,31 @@ export function EmployeesPage() {
       toast.error('Lỗi', 'Không thể tải quá trình công tác')
     } finally {
       setHistoryLoading(false)
+    }
+  }
+
+  async function onAiPreview() {
+    if (!aiSourceText.trim() && !aiSourceFile) {
+      toast.info('Thong bao', 'Hay nhap noi dung ho so hoac chon anh/tep van ban truoc khi phan tich.')
+      return
+    }
+    setAiPreviewLoading(true)
+    try {
+      const preview = await previewEmployeeDocument({ text: aiSourceText, file: aiSourceFile })
+      setAiPreview(preview)
+      setForm((current) => mergePreviewIntoForm(current, preview))
+      const previewDegreeRows = mapPreviewDegreesToRows(preview, lookups.bangcap[0]?.id ?? 1)
+      if (previewDegreeRows.length) {
+        setDegreeRows(previewDegreeRows)
+      }
+      toast.success(
+        'Da phan tich ho so',
+        preview.warnings.length ? `Can kiem tra lai ${preview.warnings.length} muc truoc khi luu.` : 'Du lieu da duoc dua vao form preview.',
+      )
+    } catch (e: any) {
+      toast.error('Phan tich ho so that bai', String(e?.response?.data?.message ?? e?.message ?? 'Khong phan tich duoc ho so'))
+    } finally {
+      setAiPreviewLoading(false)
     }
   }
 
@@ -284,10 +427,22 @@ export function EmployeesPage() {
       }
 
       if (editing) toast.success('Cập nhật thành công', 'Thông tin nhân viên đã được cập nhật.')
-      else toast.success('Thêm thành công', 'Nhân viên mới đã được tạo.')
+      else toast.success('Thêm thành công', 'Nhân viên mới đã được tạo và đang chờ hợp đồng.')
 
       setOpen(false)
       await load()
+      if (!editing) {
+        const createContractNow = await confirm({
+          title: 'Tạo hợp đồng ngay?',
+          message: 'Nhân viên mới đang ở trạng thái chờ hợp đồng. Bạn có muốn chuyển sang màn hình tạo hợp đồng ngay bây giờ không?',
+          confirmText: 'Tạo hợp đồng',
+          cancelText: 'Để sau',
+          tone: 'primary',
+        })
+        if (createContractNow) {
+          navigate(`/hrm/contracts?employeeId=${employeeId}&create=1`)
+        }
+      }
     } catch (e: any) {
       const msg = String(e?.response?.data?.message ?? e?.message ?? 'Lưu thất bại')
       setError(msg)
@@ -687,6 +842,21 @@ export function EmployeesPage() {
         </div>
       </div>
 
+      {focusMessage ? (
+        <div
+          className="card"
+          style={{
+            padding: 16,
+            borderRadius: 16,
+            border: '1px solid rgba(110,231,255,.16)',
+            background: 'rgba(110,231,255,.04)',
+          }}
+        >
+          <div style={{ fontWeight: 800, marginBottom: 4 }}>Đang mở theo ngữ cảnh dashboard</div>
+          <div className="muted" style={{ fontSize: 13 }}>{focusMessage}</div>
+        </div>
+      ) : null}
+
       <div className="card" style={{ padding: 16 }}>
         <div className="row spaceBetween" style={{ gap: 10, flexWrap: 'wrap' }}>
           <div className="row" style={{ gap: 10, flexWrap: 'wrap', flex: '1 1 320px' }}>
@@ -880,6 +1050,162 @@ export function EmployeesPage() {
               </div>
             </div>
 
+            <div className="modalBody stack12">
+
+            {!editing ? (
+              <div className="card" style={{ marginBottom: 14, padding: 14, borderRadius: 18, background: 'rgba(110, 231, 255, 0.05)', borderColor: 'rgba(110, 231, 255, 0.16)' }}>
+                <div className="stack12">
+                  <div>
+                    <div style={{ fontWeight: 900, fontSize: 15 }}>AI đọc hồ sơ nhân viên</div>
+                    <div className="muted" style={{ marginTop: 4, fontSize: 13 }}>
+                      Tải ảnh hồ sơ hoặc dán nội dung văn bản, hệ thống sẽ trích xuất dữ liệu để bạn kiểm tra trước khi thêm nhân viên.
+                    </div>
+                  </div>
+                  <div className="stack8">
+                    <label className="muted" style={{ fontSize: 13 }}>Nội dung văn bản</label>
+                    <textarea
+                      className="input"
+                      rows={5}
+                      value={aiSourceText}
+                      onChange={(e) => setAiSourceText(e.target.value)}
+                      placeholder="Dán nội dung CV, sơ yếu lý lịch hoặc thông tin hồ sơ tại đây..."
+                    />
+                  </div>
+                  <div className="row" style={{ gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
+                    <input
+                      ref={aiFileInputRef}
+                      type="file"
+                      accept="image/*,.pdf,.txt,.csv,.md"
+                      style={{ display: 'none' }}
+                      onChange={(e) => {
+                        setAiSourceFile(e.target.files?.[0] ?? null)
+                        setAiPreview(null)
+                      }}
+                    />
+                    <button className="btn" type="button" onClick={() => aiFileInputRef.current?.click()} disabled={aiPreviewLoading}>
+                      {aiSourceFile ? 'Đổi tệp/ảnh' : 'Chọn ảnh hoặc tệp'}
+                    </button>
+                    {aiSourceFile ? <div className="muted" style={{ fontSize: 13 }}>Đã chọn: {aiSourceFile.name}</div> : null}
+                    <button className="btn btnPrimary" type="button" onClick={() => void onAiPreview()} disabled={aiPreviewLoading}>
+                      {aiPreviewLoading ? 'Đang phân tích...' : 'Phân tích hồ sơ'}
+                    </button>
+                  </div>
+                  {aiSourceFile && aiSourcePreviewUrl ? (
+                    <div className="stack8">
+                      <div style={{ fontWeight: 800, fontSize: 13 }}>Xem trước tệp đã chọn</div>
+                      {aiSourceFile.type.startsWith('image/') ? (
+                        <img
+                          src={aiSourcePreviewUrl}
+                          alt={aiSourceFile.name}
+                          style={{
+                            maxWidth: '100%',
+                            maxHeight: 280,
+                            objectFit: 'contain',
+                            borderRadius: 14,
+                            border: '1px solid rgba(255,255,255,0.10)',
+                            background: 'rgba(255,255,255,0.03)',
+                          }}
+                        />
+                      ) : aiSourceFile.type === 'application/pdf' || aiSourceFile.name.toLowerCase().endsWith('.pdf') ? (
+                        <iframe
+                          src={aiSourcePreviewUrl}
+                          title={aiSourceFile.name}
+                          style={{
+                            width: '100%',
+                            height: 320,
+                            border: '1px solid rgba(255,255,255,0.10)',
+                            borderRadius: 14,
+                            background: 'rgba(255,255,255,0.03)',
+                          }}
+                        />
+                      ) : (
+                        <div className="muted" style={{ fontSize: 13 }}>
+                          Tệp đã chọn: {aiSourceFile.name}. Loại tệp này không có preview trực quan, nhưng vẫn có thể phân tích nếu được hỗ trợ.
+                        </div>
+                      )}
+                    </div>
+                  ) : null}
+                  {aiPreview ? (
+                    <div className="stack8" style={{ padding: 12, borderRadius: 14, border: '1px solid rgba(255,255,255,0.10)', background: 'rgba(255,255,255,0.03)' }}>
+                      <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
+                        <span className="pill" style={{ background: aiPreview.aiUsed ? 'rgba(34,197,94,0.16)' : 'rgba(251,191,36,0.16)' }}>
+                          {aiPreview.aiUsed ? 'AI đã phân tích' : 'Fallback cơ bản'}
+                        </span>
+                        <span className="pill" style={{ background: 'rgba(255,255,255,0.08)' }}>Nguồn: {aiPreview.sourceType}</span>
+                        <span className="pill" style={{ background: 'rgba(110,231,255,0.12)' }}>
+                          Đã đọc: {aiPreview.extractedFields?.length ?? 0} trường
+                        </span>
+                      </div>
+                      {aiPreview.providerMessage ? <div className="muted" style={{ fontSize: 13 }}>{aiPreview.providerMessage}</div> : null}
+                      {aiPreview.extractedFields?.length ? (
+                        <div className="stack8">
+                          <div style={{ fontWeight: 800, fontSize: 13 }}>Trường đã nhận diện</div>
+                          <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
+                            {aiPreview.extractedFields.map((fieldKey) => (
+                              <span key={fieldKey} className="pill" style={{ background: 'rgba(34,197,94,0.14)' }}>
+                                {PREVIEW_FIELD_LABELS[fieldKey] ?? fieldKey}
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+                      ) : null}
+                      {aiPreview.missingFields?.length ? (
+                        <div className="stack8">
+                          <div style={{ fontWeight: 800, fontSize: 13 }}>Trường còn thiếu</div>
+                          <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
+                            {aiPreview.missingFields.slice(0, 8).map((fieldKey) => (
+                              <span key={fieldKey} className="pill" style={{ background: 'rgba(251,191,36,0.14)' }}>
+                                {PREVIEW_FIELD_LABELS[fieldKey] ?? fieldKey}
+                              </span>
+                            ))}
+                            {aiPreview.missingFields.length > 8 ? (
+                              <span className="pill" style={{ background: 'rgba(255,255,255,0.08)' }}>
+                                +{aiPreview.missingFields.length - 8} trường
+                              </span>
+                            ) : null}
+                          </div>
+                        </div>
+                      ) : null}
+                      {aiPreview.resolvedLabels && Object.keys(aiPreview.resolvedLabels).length ? (
+                        <div className="stack8">
+                          <div style={{ fontWeight: 800, fontSize: 13 }}>Danh mục đã map</div>
+                          <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
+                            {Object.entries(aiPreview.resolvedLabels).map(([key, value]) => (
+                              <span key={key} className="pill" style={{ background: 'rgba(167,139,250,0.14)' }}>
+                                {(PREVIEW_FIELD_LABELS[`${key}Id`] ?? PREVIEW_FIELD_LABELS[key] ?? key)}: {value}
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+                      ) : null}
+                      {aiPreview.warnings.length ? (
+                        <div className="stack8">
+                          <div style={{ fontWeight: 800, fontSize: 13 }}>Cần kiểm tra</div>
+                          <ul style={{ margin: 0, paddingLeft: 18 }}>
+                            {aiPreview.warnings.map((warning, index) => (
+                              <li key={`${warning}-${index}`} className="muted" style={{ lineHeight: 1.45 }}>
+                                {warning}
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      ) : (
+                        <div className="muted" style={{ fontSize: 13 }}>Không có cảnh báo lớn. Bạn vẫn nên rà soát lại form trước khi lưu.</div>
+                      )}
+                      {aiPreview.sourcePreview ? (
+                        <details>
+                          <summary style={{ cursor: 'pointer', fontWeight: 800, fontSize: 13 }}>Xem nội dung nguồn đã đọc</summary>
+                          <pre style={{ margin: '10px 0 0', whiteSpace: 'pre-wrap', wordBreak: 'break-word', fontFamily: 'inherit', fontSize: 13, lineHeight: 1.5 }}>
+                            {aiPreview.sourcePreview}
+                          </pre>
+                        </details>
+                      ) : null}
+                    </div>
+                  ) : null}
+                </div>
+              </div>
+            ) : null}
+
             {error ? <div className="muted" style={{ marginBottom: 12, color: 'rgba(251,113,133,0.95)' }}>{error}</div> : null}
 
             <div className="row" style={{ alignItems: 'stretch', gap: 16, flexWrap: 'wrap' }}>
@@ -963,9 +1289,11 @@ export function EmployeesPage() {
                 </button>
               </div>
             </div>
+            </div>
           </div>
         </div>
       ) : null}
     </div>
   )
 }
+

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+﻿import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { Reward, UpsertReward } from '../lib/rewardsApi'
 import { createReward, deleteReward, listRewards, updateReward } from '../lib/rewardsApi'
 import { useToast } from '../components/toast'
@@ -228,3 +228,4 @@ export function RewardsPage() {
     </div>
   )
 }
+

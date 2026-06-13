@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { createThread, deleteThread, listMessages, listThreads, sendMessage, type ChatMessage, type ChatThread } from '../lib/chatApi'
+﻿import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { createThread, deleteThread, listMessages, listThreads, sendMessage, type ChatMessage, type ChatThread, type ChatResponseMeta } from '../lib/chatApi'
 import { normalizeMessage } from '../lib/messages'
 import { getRole } from '../lib/token'
 import { useToast } from '../components/toast'
@@ -39,9 +40,117 @@ function displayMessageContent(message: ChatMessage) {
   return message.sender === 'ASSISTANT' ? normalizeMessage(message.content) : message.content
 }
 
+function suggestionKey(messageId: number, suggestion: string, index: number) {
+  return `${messageId}-${index}-${suggestion}`
+}
+
+function sourceLabel(sourceType?: string) {
+  switch (sourceType) {
+    case 'POLICY_KB':
+      return 'Chính sách nội bộ'
+    case 'HRM_RULE':
+      return 'Dữ liệu HRM'
+    case 'AI_CONTEXT':
+      return 'AI + ngữ cảnh'
+    default:
+      return 'Chatbox'
+  }
+}
+
+function intentLabel(intent?: string) {
+  switch (intent) {
+    case 'PAYROLL':
+      return 'Bảng lương'
+    case 'WORK_TIME':
+      return 'Ngày công'
+    case 'CONTRACT':
+      return 'Hợp đồng'
+    case 'WORK_HISTORY':
+      return 'Quá trình công tác'
+    case 'BUSINESS_TRIP':
+      return 'Lịch công tác'
+    case 'ALLOWANCE':
+      return 'Phụ cấp'
+    case 'DEDUCTION':
+      return 'Khoản trừ'
+    case 'REWARD':
+      return 'Khen thưởng'
+    case 'PROFILE':
+      return 'Hồ sơ nhân viên'
+    case 'UNKNOWN':
+    default:
+      return ''
+  }
+}
+
+function metaChips(meta?: ChatResponseMeta | null) {
+  if (!meta) return []
+  const chips = [sourceLabel(meta.sourceType)]
+  const intent = intentLabel(meta.intent)
+  if (intent) chips.push(intent)
+  if (meta.selfScope) chips.push('Phạm vi: của bạn')
+  else if (meta.employeeId != null) chips.push(`Nhân viên #${meta.employeeId}`)
+  if (meta.timeLabel) chips.push(meta.timeLabel)
+  return chips
+}
+
+type ChatAction = {
+  label: string
+  path: string
+}
+
+function buildActions(meta: ChatResponseMeta | null | undefined, role: ReturnType<typeof getRole>): ChatAction[] {
+  if (!meta || !role) return []
+
+  const selfScope = !!meta.selfScope
+  const employeeId = meta.employeeId ?? null
+  const profilePath = selfScope || role === 'USER' ? '/me/profile' : employeeId != null ? `/hrm/employees/${employeeId}` : '/hrm/employees'
+  const payrollPath = selfScope || role === 'USER' ? '/me/payroll' : '/hrm/payroll'
+  const contractPath = selfScope || role === 'USER' ? '/me/contracts' : '/hrm/contracts'
+  const tripPath = selfScope || role === 'USER' ? '/me/business-trips' : '/hrm/business-trips'
+  const leavePath = selfScope || role === 'USER' ? '/me/leave-requests' : '/hrm/leave-requests'
+  const actions: ChatAction[] = []
+
+  switch (meta.intent) {
+    case 'PAYROLL':
+      actions.push({ label: 'Xem bảng lương', path: payrollPath })
+      actions.push({ label: 'Mở hồ sơ', path: profilePath })
+      break
+    case 'WORK_TIME':
+      actions.push({ label: 'Xem ngày công', path: role === 'USER' ? '/me/payroll' : '/hrm/work-time' })
+      actions.push({ label: 'Xem bảng lương', path: payrollPath })
+      break
+    case 'CONTRACT':
+      actions.push({ label: 'Xem hợp đồng', path: contractPath })
+      actions.push({ label: 'Mở hồ sơ', path: profilePath })
+      break
+    case 'BUSINESS_TRIP':
+      actions.push({ label: 'Xem lịch công tác', path: tripPath })
+      actions.push({ label: 'Mở hồ sơ', path: profilePath })
+      break
+    case 'PROFILE':
+      actions.push({ label: 'Mở hồ sơ', path: profilePath })
+      actions.push({ label: 'Xem hợp đồng', path: contractPath })
+      break
+    case 'UNKNOWN':
+    default:
+      if (meta.sourceType === 'POLICY_KB') {
+        actions.push({ label: 'Đơn nghỉ phép / tăng ca', path: leavePath })
+      }
+      break
+  }
+
+  const unique = new Map<string, ChatAction>()
+  for (const action of actions) {
+    unique.set(`${action.label}|${action.path}`, action)
+  }
+  return Array.from(unique.values()).slice(0, 3)
+}
+
 export function ChatPage() {
   const toast = useToast()
   const confirm = useConfirm()
+  const navigate = useNavigate()
   const role = getRole()
   const quickPrompts = role === 'USER' ? USER_QUICK_PROMPTS : MANAGER_QUICK_PROMPTS
   const [threads, setThreads] = useState<ChatThread[]>([])
@@ -243,6 +352,51 @@ export function ChatPage() {
                 <div key={message.id} className={`chatRow ${message.sender === 'USER' ? 'isUser' : 'isBot'}`}>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 4, maxWidth: '100%' }}>
                     <div className={`chatBubble ${message.sender === 'USER' ? 'user' : 'bot'}`}>{displayMessageContent(message)}</div>
+                    {message.sender === 'ASSISTANT' && message.responseMeta ? (
+                      <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
+                        {metaChips(message.responseMeta).map((chip) => (
+                          <span
+                            key={`${message.id}-${chip}`}
+                            className="pill"
+                            style={{ fontSize: 12, padding: '4px 10px', background: '#f3f4f6', color: '#334155', border: '1px solid #dbe2ea' }}
+                          >
+                            {chip}
+                          </span>
+                        ))}
+                      </div>
+                    ) : null}
+                    {message.sender === 'ASSISTANT' && message.responseMeta ? (
+                      <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
+                        {buildActions(message.responseMeta, role).map((action) => (
+                          <button
+                            key={`${message.id}-${action.label}-${action.path}`}
+                            type="button"
+                            className="btn"
+                            style={{ padding: '6px 12px', fontSize: 12, borderColor: '#cbd5e1', background: '#fff' }}
+                            onClick={() => navigate(action.path)}
+                          >
+                            {action.label}
+                          </button>
+                        ))}
+                      </div>
+                    ) : null}
+                    {message.sender === 'ASSISTANT' && message.suggestions && message.suggestions.length > 0 ? (
+                      <div className="chatQuickPrompts" style={{ justifyContent: 'flex-start' }}>
+                        {message.suggestions.map((suggestion, index) => (
+                          <button
+                            key={suggestionKey(message.id, suggestion, index)}
+                            type="button"
+                            className="chatQuickPrompt"
+                            onClick={() => {
+                              setInput(suggestion)
+                              queueMicrotask(() => inputRef.current?.focus())
+                            }}
+                          >
+                            {suggestion}
+                          </button>
+                        ))}
+                      </div>
+                    ) : null}
                     <div className="muted" style={{ fontSize: 12, textAlign: message.sender === 'USER' ? 'right' : 'left' }}>
                       {message.sender === 'USER' ? 'Bạn' : 'Trợ lý'} · {formatDateTime(message.createdAt)}
                     </div>
@@ -302,3 +456,5 @@ export function ChatPage() {
     </div>
   )
 }
+
+

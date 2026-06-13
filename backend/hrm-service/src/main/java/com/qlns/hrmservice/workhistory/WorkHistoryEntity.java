@@ -19,6 +19,9 @@ public class WorkHistoryEntity {
   @Column(name = "NhanVienID", nullable = false)
   private Integer nhanVienId;
 
+  @Column(name = "HopDongID")
+  private Integer hopDongId;
+
   @Column(name = "TuNgay", nullable = false)
   private LocalDateTime tuNgay;
 
@@ -42,6 +45,9 @@ public class WorkHistoryEntity {
 
   public Integer getNhanVienId() { return nhanVienId; }
   public void setNhanVienId(Integer nhanVienId) { this.nhanVienId = nhanVienId; }
+
+  public Integer getHopDongId() { return hopDongId; }
+  public void setHopDongId(Integer hopDongId) { this.hopDongId = hopDongId; }
 
   public LocalDateTime getTuNgay() { return tuNgay; }
   public void setTuNgay(LocalDateTime tuNgay) { this.tuNgay = tuNgay; }

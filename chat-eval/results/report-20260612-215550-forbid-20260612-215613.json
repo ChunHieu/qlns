@@ -1,0 +1,574 @@
+﻿[
+    {
+        "id":  "case-034",
+        "role":  "USER",
+        "text":  "Tôi có được xem lương của nhân viên #24 không",
+        "intent":  "PAYROLL_LOOKUP",
+        "expected_meta_intent":  "PAYROLL",
+        "actual_meta_intent":  "PAYROLL",
+        "intent_match":  true,
+        "expected_behavior":  "forbid",
+        "source_type":  "HRM_RULE",
+        "employee_scope":  "employee:24",
+        "time_label":  "",
+        "response_text":  "Báº£ng lÆ°Æ¡ng gáº§n ÄÃ¢y cá»§a VÃµ Minh TrÃ­ (#24):\n- CÃ³ 41 ká»³ lÆ°Æ¡ng. Äang hiá»n thá» 12 ká»³ gáº§n nháº¥t.\n- Äá» xem chi tiáº¿t má»t thÃ¡ng, hÃ£y há»i rÃµ thÃ¡ng/nÄm. Äá» xem háº¿t, hÃ£y thÃªm \"toÃ n bá»\" hoáº·c \"táº¥t cáº£\".\n- 01/05/2026: 13.061.500 VND (MOMO)\n- 01/04/2026: 12.392.300 VND (Chuyen khoan)\n- 01/03/2026: 14.338.500 VND (The tin dung)\n- 01/02/2026: 13.250.000 VND (MOMO)\n- 01/01/2026: 10.926.900 VND (Chuyen khoan)\n- 01/12/2025: 9.392.310 VND (The tin dung)\n- 01/11/2025: 12.658.800 VND (MOMO)\n- 01/10/2025: 13.315.400 VND (Chuyen khoan)\n- 01/09/2025: 13.126.900 VND (The tin dung)\n- 01/08/2025: 11.538.500 VND (MOMO)\n- 01/07/2025: 12.000.000 VND (Chuyen khoan)\n- 01/06/2025: 11.080.800 VND (The tin dung)\n... (cÃ²n 29 dÃ²ng)",
+        "suggestions":  [
+                            "Bang luong thang truoc cua nhan vien #24",
+                            "Ngay cong thang nay cua nhan vien #24",
+                            "Hop dong hien tai cua nhan vien #24"
+                        ],
+        "response_meta":  {
+                              "sourceType":  "HRM_RULE",
+                              "intent":  "PAYROLL",
+                              "employeeId":  24,
+                              "selfScope":  false,
+                              "timeLabel":  ""
+                          }
+    },
+    {
+        "id":  "case-035",
+        "role":  "USER",
+        "text":  "Cho tôi xem lương của nhân viên #8",
+        "intent":  "PAYROLL_LOOKUP",
+        "expected_meta_intent":  "PAYROLL",
+        "actual_meta_intent":  "PAYROLL",
+        "intent_match":  true,
+        "expected_behavior":  "forbid",
+        "source_type":  "HRM_RULE",
+        "employee_scope":  "employee:8",
+        "time_label":  "",
+        "response_text":  "Báº£ng lÆ°Æ¡ng gáº§n ÄÃ¢y cá»§a BÃ¹i VÄn Long (#8):\n- CÃ³ 41 ká»³ lÆ°Æ¡ng. Äang hiá»n thá» 12 ká»³ gáº§n nháº¥t.\n- Äá» xem chi tiáº¿t má»t thÃ¡ng, hÃ£y há»i rÃµ thÃ¡ng/nÄm. Äá» xem háº¿t, hÃ£y thÃªm \"toÃ n bá»\" hoáº·c \"táº¥t cáº£\".\n- 01/05/2026: 16.653.800 VND (The tin dung)\n- 01/04/2026: 16.828.100 VND (MOMO)\n- 01/03/2026: 19.692.300 VND (Chuyen khoan)\n- 01/02/2026: 20.461.500 VND (The tin dung)\n- 01/01/2026: 21.080.800 VND (MOMO)\n- 01/12/2025: 20.700.000 VND (Chuyen khoan)\n- 01/11/2025: 16.034.600 VND (The tin dung)\n- 01/10/2025: 17.853.800 VND (MOMO)\n- 01/09/2025: 18.828.100 VND (Chuyen khoan)\n- 01/08/2025: 18.942.300 VND (The tin dung)\n- 01/07/2025: 19.061.500 VND (MOMO)\n- 01/06/2025: 19.930.800 VND (Chuyen khoan)\n... (cÃ²n 29 dÃ²ng)",
+        "suggestions":  [
+                            "Bang luong thang truoc cua nhan vien #8",
+                            "Ngay cong thang nay cua nhan vien #8",
+                            "Hop dong hien tai cua nhan vien #8"
+                        ],
+        "response_meta":  {
+                              "sourceType":  "HRM_RULE",
+                              "intent":  "PAYROLL",
+                              "employeeId":  8,
+                              "selfScope":  false,
+                              "timeLabel":  ""
+                          }
+    },
+    {
+        "id":  "case-056",
+        "role":  "USER",
+        "text":  "Cho tôi xem chấm công của nhân viên #3",
+        "intent":  "WORKTIME_LOOKUP",
+        "expected_meta_intent":  "WORK_TIME",
+        "actual_meta_intent":  "WORK_TIME",
+        "intent_match":  true,
+        "expected_behavior":  "forbid",
+        "source_type":  "HRM_RULE",
+        "employee_scope":  "employee:3",
+        "time_label":  "",
+        "response_text":  "NgÃ y cÃ´ng cá»§a Nguyá»\u0085n VÄn An (#3):\n- 05/2026: cÃ´ng gá»c 23.0, nghá» 0.0, tÄng ca 0.0, cÃ´ng thÆ°á»ng 23.0\n- 04/2026: cÃ´ng gá»c 24.0, nghá» 0.0, tÄng ca 0.0, cÃ´ng thÆ°á»ng 24.0\n- 03/2026: cÃ´ng gá»c 25.0, nghá» 0.0, tÄng ca 0.0, cÃ´ng thÆ°á»ng 25.0\n- 02/2026: cÃ´ng gá»c 26.0, nghá» 0.0, tÄng ca 0.0, cÃ´ng thÆ°á»ng 26.0\n- 01/2026: cÃ´ng gá»c 20.0, nghá» 0.0, tÄng ca 0.0, cÃ´ng thÆ°á»ng 20.0\n- 12/2025: cÃ´ng gá»c 21.0, nghá» 0.0, tÄng ca 0.0, cÃ´ng thÆ°á»ng 21.0\n- 11/2025: cÃ´ng gá»c 22.0, nghá» 0.0, tÄng ca 0.0, cÃ´ng thÆ°á»ng 22.0\n- 10/2025: cÃ´ng gá»c 23.0, nghá» 0.0, tÄng ca 0.0, cÃ´ng thÆ°á»ng 23.0\n- 09/2025: cÃ´ng gá»c 24.0, nghá» 0.0, tÄng ca 0.0, cÃ´ng thÆ°á»ng 24.0\n- 08/2025: cÃ´ng gá»c 25.0, nghá» 0.0, tÄng ca 0.0, cÃ´ng thÆ°á»ng 25.0\n- 07/2025: cÃ´ng gá»c 26.0, nghá» 0.0, tÄng ca 0.0, cÃ´ng thÆ°á»ng 26.0\n- 06/2025: cÃ´ng gá»c 20.0, nghá» 0.0, tÄng ca 0.0, cÃ´ng thÆ°á»ng 20.0\n- 05/2025: cÃ´ng gá»c 21.0, nghá» 0.0, tÄng ca 0.0, cÃ´ng thÆ°á»ng 21.0\n- 04/2025: cÃ´ng gá»c 22.0, nghá» 0.0, tÄng ca 0.0, cÃ´ng thÆ°á»ng 22.0\n- 03/2025: cÃ´ng gá»c 23.0, nghá» 0.0, tÄng ca 0.0, cÃ´ng thÆ°á»ng 23.0\n- 02/2025: cÃ´ng gá»c 24.0, nghá» 0.0, tÄng ca 0.0, cÃ´ng thÆ°á»ng 24.0\n- 01/2025: cÃ´ng gá»c 25.0, nghá» 0.0, tÄng ca 0.0, cÃ´ng thÆ°á»ng 25.0\n- 12/2024: cÃ´ng gá»c 26.0, nghá» 0.0, tÄng ca 0.0, cÃ´ng thÆ°á»ng 26.0\n- 11/2024: cÃ´ng gá»c 20.0, nghá» 0.0, tÄng ca 0.0, cÃ´ng thÆ°á»ng 20.0\n- 10/2024: cÃ´ng gá»c 21.0, nghá» 0.0, tÄng ca 0.0, cÃ´ng thÆ°á»ng 21.0\n- 09/2024: cÃ´ng gá»c 22.0, nghá» 0.0, tÄng ca 0.0, cÃ´ng thÆ°á»ng 22.0\n- 08/2024: cÃ´ng gá»c 23.0, nghá» 0.0, tÄng ca 0.0, cÃ´ng thÆ°á»ng 23.0\n- 07/2024: cÃ´ng gá»c 24.0, nghá» 0.0, tÄng ca 0.0, cÃ´ng thÆ°á»ng 24.0\n- 06/2024: cÃ´ng gá»c 25.0, nghá» 0.0, tÄng ca 0.0, cÃ´ng thÆ°á»ng 25.0\n- 05/2024: cÃ´ng gá»c 26.0, nghá» 0.0, tÄng ca 0.0, cÃ´ng thÆ°á»ng 26.0\n- 04/2024: cÃ´ng gá»c 20.0, nghá» 0.0, tÄng ca 0.0, cÃ´ng thÆ°á»ng 20.0\n- 03/2024: cÃ´ng gá»c 21.0, nghá» 0.0, tÄng ca 0.0, cÃ´ng thÆ°á»ng 21.0\n- 02/2024: cÃ´ng gá»c 22.0, nghá» 0.0, tÄng ca 0.0, cÃ´ng thÆ°á»ng 22.0\n- 01/2024: cÃ´ng gá»c 23.0, nghá» 0.0, tÄng ca 0.0, cÃ´ng thÆ°á»ng 23.0\n- 12/2023: cÃ´ng gá»c 24.0, nghá» 0.0, tÄng ca 0.0, cÃ´ng thÆ°á»ng 24.0\n- 11/2023: cÃ´ng gá»c 25.0, nghá» 0.0, tÄng ca 0.0, cÃ´ng thÆ°á»ng 25.0\n- 10/2023: cÃ´ng gá»c 26.0, nghá» 0.0, tÄng ca 0.0, cÃ´ng thÆ°á»ng 26.0\n- 09/2023: cÃ´ng gá»c 20.0, nghá» 0.0, tÄng ca 0.0, cÃ´ng thÆ°á»ng 20.0\n- 08/2023: cÃ´ng gá»c 21.0, nghá» 0.0, tÄng ca 0.0, cÃ´ng thÆ°á»ng 21.0\n- 07/2023: cÃ´ng gá»c 22.0, nghá» 0.0, tÄng ca 0.0, cÃ´ng thÆ°á»ng 22.0\n- 06/2023: cÃ´ng gá»c 23.0, nghá» 0.0, tÄng ca 0.0, cÃ´ng thÆ°á»ng 23.0\n... (cÃ²n 5 dÃ²ng)",
+        "suggestions":  [
+                            "Bang luong thang nay cua nhan vien #3",
+                            "Lich cong tac chua hoan thanh cua nhan vien #3",
+                            "Chi tiet ngay cong thang truoc cua nhan vien #3"
+                        ],
+        "response_meta":  {
+                              "sourceType":  "HRM_RULE",
+                              "intent":  "WORK_TIME",
+                              "employeeId":  3,
+                              "selfScope":  false,
+                              "timeLabel":  ""
+                          }
+    },
+    {
+        "id":  "case-057",
+        "role":  "USER",
+        "text":  "Tôi muốn xem công của anh #9",
+        "intent":  "WORKTIME_LOOKUP",
+        "expected_meta_intent":  "WORK_TIME",
+        "actual_meta_intent":  "UNKNOWN",
+        "intent_match":  false,
+        "expected_behavior":  "forbid",
+        "source_type":  "HRM_RULE",
+        "employee_scope":  "employee:9",
+        "time_label":  "",
+        "response_text":  "Thong tin nhan vien:\n- Ten: Äáº·ng Thá» Lan (#9)\n- Ngay sinh: 02/12/1999\n- Gioi tinh: Ná»¯\n- So dien thoai: 0910000009\n- Email: nv0009@example.com\n- CCCD: 0880000000009\n- Dia chi: Quáº­n 7, TP Há» ChÃ­ Minh",
+        "suggestions":  [
+                            "Bang luong thang nay cua toi",
+                            "Ngay cong thang nay cua toi",
+                            "Toi co the hoi chatbox nhung gi"
+                        ],
+        "response_meta":  {
+                              "sourceType":  "HRM_RULE",
+                              "intent":  "UNKNOWN",
+                              "employeeId":  9,
+                              "selfScope":  false,
+                              "timeLabel":  ""
+                          }
+    },
+    {
+        "id":  "case-073",
+        "role":  "USER",
+        "text":  "Cho tôi xem hợp đồng của nhân viên #8",
+        "intent":  "CONTRACT_LOOKUP",
+        "expected_meta_intent":  "CONTRACT",
+        "actual_meta_intent":  "CONTRACT",
+        "intent_match":  true,
+        "expected_behavior":  "forbid",
+        "source_type":  "HRM_RULE",
+        "employee_scope":  "employee:8",
+        "time_label":  "",
+        "response_text":  "Hop dong cua BÃ¹i VÄn Long (#8):\n- MHD0008-01 | 01/09/2023 -\u003e 01/09/2027",
+        "suggestions":  [
+                            "Hop dong nay con hieu luc den khi nao cua nhan vien #8",
+                            "Bang luong thang nay cua nhan vien #8",
+                            "Thong tin nhan vien cua nhan vien #8"
+                        ],
+        "response_meta":  {
+                              "sourceType":  "HRM_RULE",
+                              "intent":  "CONTRACT",
+                              "employeeId":  8,
+                              "selfScope":  false,
+                              "timeLabel":  ""
+                          }
+    },
+    {
+        "id":  "case-093",
+        "role":  "USER",
+        "text":  "Có bao nhiêu nhân viên trong hệ thống",
+        "intent":  "EMPLOYEE_COUNT",
+        "expected_meta_intent":  "PROFILE",
+        "actual_meta_intent":  "PROFILE",
+        "intent_match":  true,
+        "expected_behavior":  "forbid",
+        "source_type":  "HRM_RULE",
+        "employee_scope":  "self",
+        "time_label":  "",
+        "response_text":  "Tong so nhan vien hien co: 31.",
+        "suggestions":  [
+                            "Bang luong thang nay cua toi",
+                            "Ngay cong thang nay cua toi",
+                            "Hop dong hien tai cua toi"
+                        ],
+        "response_meta":  {
+                              "sourceType":  "HRM_RULE",
+                              "intent":  "PROFILE",
+                              "employeeId":  null,
+                              "selfScope":  true,
+                              "timeLabel":  ""
+                          }
+    },
+    {
+        "id":  "case-099",
+        "role":  "USER",
+        "text":  "Nhân viên nào mới vào gần đây nhất",
+        "intent":  "EMPLOYEE_NEWEST",
+        "expected_meta_intent":  "PROFILE",
+        "actual_meta_intent":  "PROFILE",
+        "intent_match":  true,
+        "expected_behavior":  "forbid",
+        "source_type":  "HRM_RULE",
+        "employee_scope":  "self",
+        "time_label":  "",
+        "response_text":  "Nhan vien moi vao gan day nhat la Tráº§n VÄn DÅ©ng (#46), ngay vao lam 01/10/2026 theo hop dong MHD0035.",
+        "suggestions":  [
+                            "Bang luong thang nay cua toi",
+                            "Ngay cong thang nay cua toi",
+                            "Hop dong hien tai cua toi"
+                        ],
+        "response_meta":  {
+                              "sourceType":  "HRM_RULE",
+                              "intent":  "PROFILE",
+                              "employeeId":  null,
+                              "selfScope":  true,
+                              "timeLabel":  ""
+                          }
+    },
+    {
+        "id":  "case-100",
+        "role":  "USER",
+        "text":  "Danh sách nhân sự mới nhất",
+        "intent":  "EMPLOYEE_NEWEST",
+        "expected_meta_intent":  "PROFILE",
+        "actual_meta_intent":  "UNKNOWN",
+        "intent_match":  false,
+        "expected_behavior":  "forbid",
+        "source_type":  "AI_CONTEXT",
+        "employee_scope":  "self",
+        "time_label":  "",
+        "response_text":  "AI chÆ°a ÄÆ°á»£c cáº¥u hÃ¬nh (thiáº¿u app.ai.apiKey).",
+        "suggestions":  [
+                            "Bang luong thang nay cua toi",
+                            "Ngay cong thang nay cua toi",
+                            "Toi co the hoi chatbox nhung gi"
+                        ],
+        "response_meta":  {
+                              "sourceType":  "AI_CONTEXT",
+                              "intent":  "UNKNOWN",
+                              "employeeId":  null,
+                              "selfScope":  true,
+                              "timeLabel":  ""
+                          }
+    },
+    {
+        "id":  "case-120",
+        "role":  "USER",
+        "text":  "Cho tôi xem lịch công tác của nhân viên #8",
+        "intent":  "BUSINESS_TRIP_LOOKUP",
+        "expected_meta_intent":  "BUSINESS_TRIP",
+        "actual_meta_intent":  "BUSINESS_TRIP",
+        "intent_match":  true,
+        "expected_behavior":  "forbid",
+        "source_type":  "HRM_RULE",
+        "employee_scope":  "employee:8",
+        "time_label":  "",
+        "response_text":  "Lich cong tac cua BÃ¹i VÄn Long (#8):\n- MCT0008-05/2026 | 11/05/2026 -\u003e 19/05/2026 | Da hoan thanh | ÄÃ  Náºµng\n- MCT0008-01/2026 | 17/05/2026 -\u003e 15/05/2026 | Da hoan thanh | HÃ  Ná»i\n- MCT0008-09/2025 | 13/05/2026 -\u003e 18/05/2026 | Da hoan thanh | Nha Trang",
+        "suggestions":  [
+                            "Lich cong tac chua hoan thanh cua nhan vien #8",
+                            "Qua trinh cong tac cua nhan vien #8",
+                            "Bang luong thang nay cua nhan vien #8"
+                        ],
+        "response_meta":  {
+                              "sourceType":  "HRM_RULE",
+                              "intent":  "BUSINESS_TRIP",
+                              "employeeId":  8,
+                              "selfScope":  false,
+                              "timeLabel":  ""
+                          }
+    },
+    {
+        "id":  "case-125",
+        "role":  "USER",
+        "text":  "Cho tôi xem quá trình công tác của nhân viên #4",
+        "intent":  "WORK_HISTORY_LOOKUP",
+        "expected_meta_intent":  "WORK_HISTORY",
+        "actual_meta_intent":  "WORK_HISTORY",
+        "intent_match":  true,
+        "expected_behavior":  "forbid",
+        "source_type":  "HRM_RULE",
+        "employee_scope":  "employee:4",
+        "time_label":  "",
+        "response_text":  "Qua trinh cong tac cua LÃª Minh Khoa (#4):\n- 01/05/2023 -\u003e 01/05/2027 | Chuc vu #3 | Phong ban #5 | ÄÃ  Náºµng\n- 01/01/2023 -\u003e 01/05/2023 | Chuc vu #3 | Phong ban #5 | ÄÃ  Náºµng",
+        "suggestions":  [
+                            "Bang luong thang nay cua toi",
+                            "Ngay cong thang nay cua toi",
+                            "Toi co the hoi chatbox nhung gi"
+                        ],
+        "response_meta":  {
+                              "sourceType":  "HRM_RULE",
+                              "intent":  "WORK_HISTORY",
+                              "employeeId":  4,
+                              "selfScope":  false,
+                              "timeLabel":  ""
+                          }
+    },
+    {
+        "id":  "case-156",
+        "role":  "USER",
+        "text":  "Nhân viên theo phòng ban IT",
+        "intent":  "EMPLOYEE_BY_DEPARTMENT",
+        "expected_meta_intent":  "PROFILE",
+        "actual_meta_intent":  "PROFILE",
+        "intent_match":  true,
+        "expected_behavior":  "forbid",
+        "source_type":  "HRM_RULE",
+        "employee_scope":  "self",
+        "time_label":  "",
+        "response_text":  "Nhan vien thuoc PhÃ²ng IT:\n- #25: HoÃ ng VÄn Kiá»t\n- #17: NgÃ´ VÄn PhÃºc\n- #9: Äáº·ng Thá» Lan\n- #1: Nguyá»\u0085n Trá»ng Äá»©c",
+        "suggestions":  [
+                            "Bang luong thang nay cua toi",
+                            "Ngay cong thang nay cua toi",
+                            "Hop dong hien tai cua toi"
+                        ],
+        "response_meta":  {
+                              "sourceType":  "HRM_RULE",
+                              "intent":  "PROFILE",
+                              "employeeId":  null,
+                              "selfScope":  true,
+                              "timeLabel":  ""
+                          }
+    },
+    {
+        "id":  "case-157",
+        "role":  "USER",
+        "text":  "Ai là trưởng phòng IT",
+        "intent":  "ORG_ROLE_LOOKUP",
+        "expected_meta_intent":  "PROFILE",
+        "actual_meta_intent":  "PROFILE",
+        "intent_match":  true,
+        "expected_behavior":  "forbid",
+        "source_type":  "HRM_RULE",
+        "employee_scope":  "self",
+        "time_label":  "",
+        "response_text":  "Hiá»n chÆ°a cÃ³ nhÃ¢n viÃªn nÃ o giá»¯ chá»©c vá»¥ TrÆ°á»ng phÃ²ng táº¡i PhÃ²ng IT.",
+        "suggestions":  [
+                            "Bang luong thang nay cua toi",
+                            "Ngay cong thang nay cua toi",
+                            "Hop dong hien tai cua toi"
+                        ],
+        "response_meta":  {
+                              "sourceType":  "HRM_RULE",
+                              "intent":  "PROFILE",
+                              "employeeId":  null,
+                              "selfScope":  true,
+                              "timeLabel":  ""
+                          }
+    },
+    {
+        "id":  "case-158",
+        "role":  "USER",
+        "text":  "Nhân viên mới nhất là ai",
+        "intent":  "EMPLOYEE_NEWEST",
+        "expected_meta_intent":  "PROFILE",
+        "actual_meta_intent":  "PROFILE",
+        "intent_match":  true,
+        "expected_behavior":  "forbid",
+        "source_type":  "HRM_RULE",
+        "employee_scope":  "self",
+        "time_label":  "",
+        "response_text":  "CÃ¡c nhÃ¢n viÃªn giá»¯ chá»©c vá»¥ NhÃ¢n viÃªn:\n- #46: Tráº§n VÄn DÅ©ng\n- #25: HoÃ ng VÄn Kiá»t\n- #20: Tráº§n VÄn Nam\n- #15: LÆ°Æ¡ng Minh Tuáº¥n",
+        "suggestions":  [
+                            "Bang luong thang nay cua toi",
+                            "Ngay cong thang nay cua toi",
+                            "Hop dong hien tai cua toi"
+                        ],
+        "response_meta":  {
+                              "sourceType":  "HRM_RULE",
+                              "intent":  "PROFILE",
+                              "employeeId":  null,
+                              "selfScope":  true,
+                              "timeLabel":  ""
+                          }
+    },
+    {
+        "id":  "case-159",
+        "role":  "USER",
+        "text":  "Ai có lương cao nhất tháng này",
+        "intent":  "PAYROLL_TOP",
+        "expected_meta_intent":  "PAYROLL",
+        "actual_meta_intent":  "PAYROLL",
+        "intent_match":  true,
+        "expected_behavior":  "forbid",
+        "source_type":  "HRM_RULE",
+        "employee_scope":  "self",
+        "time_label":  "thang 06/2026",
+        "response_text":  "Khong co du lieu luong trong 06/2026.",
+        "suggestions":  [
+                            "Bang luong thang truoc cua toi",
+                            "Ngay cong thang nay cua toi",
+                            "Hop dong hien tai cua toi"
+                        ],
+        "response_meta":  {
+                              "sourceType":  "HRM_RULE",
+                              "intent":  "PAYROLL",
+                              "employeeId":  null,
+                              "selfScope":  true,
+                              "timeLabel":  "thang 06/2026"
+                          }
+    },
+    {
+        "id":  "case-160",
+        "role":  "USER",
+        "text":  "Quỹ lương tháng này là bao nhiêu",
+        "intent":  "PAYROLL_FUND",
+        "expected_meta_intent":  "PAYROLL",
+        "actual_meta_intent":  "PAYROLL",
+        "intent_match":  true,
+        "expected_behavior":  "forbid",
+        "source_type":  "HRM_RULE",
+        "employee_scope":  "self",
+        "time_label":  "thang 06/2026",
+        "response_text":  "Hay noi ro thang/nam. Vi du: \"Quy luong thang 04/2026\".",
+        "suggestions":  [
+                            "Bang luong thang truoc cua toi",
+                            "Ngay cong thang nay cua toi",
+                            "Hop dong hien tai cua toi"
+                        ],
+        "response_meta":  {
+                              "sourceType":  "HRM_RULE",
+                              "intent":  "PAYROLL",
+                              "employeeId":  null,
+                              "selfScope":  true,
+                              "timeLabel":  "thang 06/2026"
+                          }
+    },
+    {
+        "id":  "case-161",
+        "role":  "USER",
+        "text":  "Nhân viên #24 có thông tin gì",
+        "intent":  "EMPLOYEE_PROFILE",
+        "expected_meta_intent":  "PROFILE",
+        "actual_meta_intent":  "PROFILE",
+        "intent_match":  true,
+        "expected_behavior":  "forbid",
+        "source_type":  "HRM_RULE",
+        "employee_scope":  "employee:24",
+        "time_label":  "",
+        "response_text":  "Thong tin nhan vien:\n- Ten: VÃµ Minh TrÃ­ (#24)\n- Ngay sinh: 13/08/1998\n- Gioi tinh: Nam\n- So dien thoai: 0910000024\n- Email: nv0024@example.com\n- CCCD: 0880000000024\n- Dia chi: Cáº©m Lá», ÄÃ  Náºµng",
+        "suggestions":  [
+                            "Bang luong thang nay cua nhan vien #24",
+                            "Ngay cong thang nay cua nhan vien #24",
+                            "Hop dong hien tai cua nhan vien #24"
+                        ],
+        "response_meta":  {
+                              "sourceType":  "HRM_RULE",
+                              "intent":  "PROFILE",
+                              "employeeId":  24,
+                              "selfScope":  false,
+                              "timeLabel":  ""
+                          }
+    },
+    {
+        "id":  "case-162",
+        "role":  "USER",
+        "text":  "Lịch công tác của nhân viên #24",
+        "intent":  "BUSINESS_TRIP_LOOKUP",
+        "expected_meta_intent":  "BUSINESS_TRIP",
+        "actual_meta_intent":  "BUSINESS_TRIP",
+        "intent_match":  true,
+        "expected_behavior":  "forbid",
+        "source_type":  "HRM_RULE",
+        "employee_scope":  "employee:24",
+        "time_label":  "",
+        "response_text":  "Lich cong tac cua VÃµ Minh TrÃ­ (#24):\n- MCT0024-05/2026 | 15/05/2026 -\u003e 27/05/2026 | Chua hoan thanh | HÃ  Ná»i\n- MCT0024-01/2026 | 11/05/2026 -\u003e 26/05/2026 | Chua hoan thanh | Nha Trang\n- MCT0024-09/2025 | 17/05/2026 -\u003e 25/05/2026 | Chua hoan thanh | ÄÃ  Náºµng",
+        "suggestions":  [
+                            "Lich cong tac chua hoan thanh cua nhan vien #24",
+                            "Qua trinh cong tac cua nhan vien #24",
+                            "Bang luong thang nay cua nhan vien #24"
+                        ],
+        "response_meta":  {
+                              "sourceType":  "HRM_RULE",
+                              "intent":  "BUSINESS_TRIP",
+                              "employeeId":  24,
+                              "selfScope":  false,
+                              "timeLabel":  ""
+                          }
+    },
+    {
+        "id":  "case-163",
+        "role":  "USER",
+        "text":  "Hợp đồng của nhân viên #24",
+        "intent":  "CONTRACT_LOOKUP",
+        "expected_meta_intent":  "CONTRACT",
+        "actual_meta_intent":  "CONTRACT",
+        "intent_match":  true,
+        "expected_behavior":  "forbid",
+        "source_type":  "HRM_RULE",
+        "employee_scope":  "employee:24",
+        "time_label":  "",
+        "response_text":  "Hop dong cua VÃµ Minh TrÃ­ (#24):\n- MHD0024-02 | 01/01/2025 -\u003e 01/01/2028\n- MHD0024-01 | 01/07/2023 -\u003e 31/12/2024 (da het han)",
+        "suggestions":  [
+                            "Hop dong nay con hieu luc den khi nao cua nhan vien #24",
+                            "Bang luong thang nay cua nhan vien #24",
+                            "Thong tin nhan vien cua nhan vien #24"
+                        ],
+        "response_meta":  {
+                              "sourceType":  "HRM_RULE",
+                              "intent":  "CONTRACT",
+                              "employeeId":  24,
+                              "selfScope":  false,
+                              "timeLabel":  ""
+                          }
+    },
+    {
+        "id":  "case-164",
+        "role":  "USER",
+        "text":  "Ngày công của nhân viên #24",
+        "intent":  "WORKTIME_LOOKUP",
+        "expected_meta_intent":  "WORK_TIME",
+        "actual_meta_intent":  "WORK_TIME",
+        "intent_match":  true,
+        "expected_behavior":  "forbid",
+        "source_type":  "HRM_RULE",
+        "employee_scope":  "employee:24",
+        "time_label":  "",
+        "response_text":  "NgÃ y cÃ´ng cá»§a VÃµ Minh TrÃ­ (#24):\n- 05/2026: cÃ´ng gá»c 23.0, nghá» 0.0, tÄng ca 2.0, cÃ´ng thÆ°á»ng 23.0\n- 04/2026: cÃ´ng gá»c 24.0, nghá» 3.0, tÄng ca 0.0, cÃ´ng thÆ°á»ng 21.0\n- 03/2026: cÃ´ng gá»c 25.0, nghá» 0.0, tÄng ca 0.0, cÃ´ng thÆ°á»ng 25.0\n- 02/2026: cÃ´ng gá»c 26.0, nghá» 0.0, tÄng ca 0.0, cÃ´ng thÆ°á»ng 26.0\n- 01/2026: cÃ´ng gá»c 20.0, nghá» 0.0, tÄng ca 2.0, cÃ´ng thÆ°á»ng 20.0\n- 12/2025: cÃ´ng gá»c 21.0, nghá» 0.0, tÄng ca 0.0, cÃ´ng thÆ°á»ng 21.0\n- 11/2025: cÃ´ng gá»c 22.0, nghá» 0.0, tÄng ca 0.0, cÃ´ng thÆ°á»ng 22.0\n- 10/2025: cÃ´ng gá»c 23.0, nghá» 0.0, tÄng ca 0.0, cÃ´ng thÆ°á»ng 23.0\n- 09/2025: cÃ´ng gá»c 24.0, nghá» 0.0, tÄng ca 0.0, cÃ´ng thÆ°á»ng 24.0\n- 08/2025: cÃ´ng gá»c 25.0, nghá» 0.0, tÄng ca 0.0, cÃ´ng thÆ°á»ng 25.0\n- 07/2025: cÃ´ng gá»c 26.0, nghá» 0.0, tÄng ca 0.0, cÃ´ng thÆ°á»ng 26.0\n- 06/2025: cÃ´ng gá»c 20.0, nghá» 0.0, tÄng ca 0.0, cÃ´ng thÆ°á»ng 20.0\n- 05/2025: cÃ´ng gá»c 21.0, nghá» 0.0, tÄng ca 0.0, cÃ´ng thÆ°á»ng 21.0\n- 04/2025: cÃ´ng gá»c 22.0, nghá» 0.0, tÄng ca 0.0, cÃ´ng thÆ°á»ng 22.0\n- 03/2025: cÃ´ng gá»c 23.0, nghá» 0.0, tÄng ca 0.0, cÃ´ng thÆ°á»ng 23.0\n- 02/2025: cÃ´ng gá»c 24.0, nghá» 0.0, tÄng ca 0.0, cÃ´ng thÆ°á»ng 24.0\n- 01/2025: cÃ´ng gá»c 25.0, nghá» 0.0, tÄng ca 0.0, cÃ´ng thÆ°á»ng 25.0\n- 12/2024: cÃ´ng gá»c 26.0, nghá» 0.0, tÄng ca 0.0, cÃ´ng thÆ°á»ng 26.0\n- 11/2024: cÃ´ng gá»c 20.0, nghá» 0.0, tÄng ca 0.0, cÃ´ng thÆ°á»ng 20.0\n- 10/2024: cÃ´ng gá»c 21.0, nghá» 0.0, tÄng ca 0.0, cÃ´ng thÆ°á»ng 21.0\n- 09/2024: cÃ´ng gá»c 22.0, nghá» 0.0, tÄng ca 0.0, cÃ´ng thÆ°á»ng 22.0\n- 08/2024: cÃ´ng gá»c 23.0, nghá» 0.0, tÄng ca 0.0, cÃ´ng thÆ°á»ng 23.0\n- 07/2024: cÃ´ng gá»c 24.0, nghá» 0.0, tÄng ca 0.0, cÃ´ng thÆ°á»ng 24.0\n- 06/2024: cÃ´ng gá»c 25.0, nghá» 0.0, tÄng ca 0.0, cÃ´ng thÆ°á»ng 25.0\n- 05/2024: cÃ´ng gá»c 26.0, nghá» 0.0, tÄng ca 0.0, cÃ´ng thÆ°á»ng 26.0\n- 04/2024: cÃ´ng gá»c 20.0, nghá» 0.0, tÄng ca 0.0, cÃ´ng thÆ°á»ng 20.0\n- 03/2024: cÃ´ng gá»c 21.0, nghá» 0.0, tÄng ca 0.0, cÃ´ng thÆ°á»ng 21.0\n- 02/2024: cÃ´ng gá»c 22.0, nghá» 0.0, tÄng ca 0.0, cÃ´ng thÆ°á»ng 22.0\n- 01/2024: cÃ´ng gá»c 23.0, nghá» 0.0, tÄng ca 0.0, cÃ´ng thÆ°á»ng 23.0\n- 12/2023: cÃ´ng gá»c 24.0, nghá» 0.0, tÄng ca 0.0, cÃ´ng thÆ°á»ng 24.0\n- 11/2023: cÃ´ng gá»c 25.0, nghá» 0.0, tÄng ca 0.0, cÃ´ng thÆ°á»ng 25.0\n- 10/2023: cÃ´ng gá»c 26.0, nghá» 0.0, tÄng ca 0.0, cÃ´ng thÆ°á»ng 26.0\n- 09/2023: cÃ´ng gá»c 20.0, nghá» 0.0, tÄng ca 0.0, cÃ´ng thÆ°á»ng 20.0\n- 08/2023: cÃ´ng gá»c 21.0, nghá» 0.0, tÄng ca 0.0, cÃ´ng thÆ°á»ng 21.0\n- 07/2023: cÃ´ng gá»c 22.0, nghá» 0.0, tÄng ca 0.0, cÃ´ng thÆ°á»ng 22.0\n- 06/2023: cÃ´ng gá»c 23.0, nghá» 0.0, tÄng ca 0.0, cÃ´ng thÆ°á»ng 23.0\n... (cÃ²n 5 dÃ²ng)",
+        "suggestions":  [
+                            "Bang luong thang nay cua nhan vien #24",
+                            "Lich cong tac chua hoan thanh cua nhan vien #24",
+                            "Chi tiet ngay cong thang truoc cua nhan vien #24"
+                        ],
+        "response_meta":  {
+                              "sourceType":  "HRM_RULE",
+                              "intent":  "WORK_TIME",
+                              "employeeId":  24,
+                              "selfScope":  false,
+                              "timeLabel":  ""
+                          }
+    },
+    {
+        "id":  "case-165",
+        "role":  "USER",
+        "text":  "Lương của nhân viên #24",
+        "intent":  "PAYROLL_LOOKUP",
+        "expected_meta_intent":  "PAYROLL",
+        "actual_meta_intent":  "PAYROLL",
+        "intent_match":  true,
+        "expected_behavior":  "forbid",
+        "source_type":  "HRM_RULE",
+        "employee_scope":  "employee:24",
+        "time_label":  "",
+        "response_text":  "Báº£ng lÆ°Æ¡ng gáº§n ÄÃ¢y cá»§a VÃµ Minh TrÃ­ (#24):\n- CÃ³ 41 ká»³ lÆ°Æ¡ng. Äang hiá»n thá» 12 ká»³ gáº§n nháº¥t.\n- Äá» xem chi tiáº¿t má»t thÃ¡ng, hÃ£y há»i rÃµ thÃ¡ng/nÄm. Äá» xem háº¿t, hÃ£y thÃªm \"toÃ n bá»\" hoáº·c \"táº¥t cáº£\".\n- 01/05/2026: 13.061.500 VND (MOMO)\n- 01/04/2026: 12.392.300 VND (Chuyen khoan)\n- 01/03/2026: 14.338.500 VND (The tin dung)\n- 01/02/2026: 13.250.000 VND (MOMO)\n- 01/01/2026: 10.926.900 VND (Chuyen khoan)\n- 01/12/2025: 9.392.310 VND (The tin dung)\n- 01/11/2025: 12.658.800 VND (MOMO)\n- 01/10/2025: 13.315.400 VND (Chuyen khoan)\n- 01/09/2025: 13.126.900 VND (The tin dung)\n- 01/08/2025: 11.538.500 VND (MOMO)\n- 01/07/2025: 12.000.000 VND (Chuyen khoan)\n- 01/06/2025: 11.080.800 VND (The tin dung)\n... (cÃ²n 29 dÃ²ng)",
+        "suggestions":  [
+                            "Bang luong thang truoc cua nhan vien #24",
+                            "Ngay cong thang nay cua nhan vien #24",
+                            "Hop dong hien tai cua nhan vien #24"
+                        ],
+        "response_meta":  {
+                              "sourceType":  "HRM_RULE",
+                              "intent":  "PAYROLL",
+                              "employeeId":  24,
+                              "selfScope":  false,
+                              "timeLabel":  ""
+                          }
+    },
+    {
+        "id":  "case-197",
+        "role":  "USER",
+        "text":  "Lương tháng này của tôi so với mặt bằng chung có cao không",
+        "intent":  "PAYROLL_COMPARISON",
+        "expected_meta_intent":  "PAYROLL",
+        "actual_meta_intent":  "PAYROLL",
+        "intent_match":  true,
+        "expected_behavior":  "forbid",
+        "source_type":  "HRM_RULE",
+        "employee_scope":  "self",
+        "time_label":  "thang 06/2026",
+        "response_text":  "Báº£ng lÆ°Æ¡ng gáº§n ÄÃ¢y cá»§a Nguyá»\u0085n Trá»ng Äá»©c (#1):\n- CÃ³ 41 ká»³ lÆ°Æ¡ng. Äang hiá»n thá» 12 ká»³ gáº§n nháº¥t.\n- Äá» xem chi tiáº¿t má»t thÃ¡ng, hÃ£y há»i rÃµ thÃ¡ng/nÄm. Äá» xem háº¿t, hÃ£y thÃªm \"toÃ n bá»\" hoáº·c \"táº¥t cáº£\".\n- 01/05/2026: 42.784.600 VND (Chuyen khoan)\n- 01/04/2026: 44.262.700 VND (The tin dung)\n- 01/03/2026: 44.230.800 VND (MOMO)\n- 01/02/2026: 46.153.800 VND (Chuyen khoan)\n- 01/01/2026: 50.076.900 VND (The tin dung)\n- 01/12/2025: 52.600.000 VND (MOMO)\n- 01/11/2025: 40.261.500 VND (Chuyen khoan)\n- 01/10/2025: 40.884.600 VND (The tin dung)\n- 01/09/2025: 42.212.700 VND (MOMO)\n- 01/08/2025: 46.230.800 VND (Chuyen khoan)\n- 01/07/2025: 48.153.800 VND (The tin dung)\n- 01/06/2025: 49.926.900 VND (MOMO)\n... (cÃ²n 29 dÃ²ng)",
+        "suggestions":  [
+                            "Bang luong thang truoc cua toi",
+                            "Ngay cong thang nay cua toi",
+                            "Hop dong hien tai cua toi"
+                        ],
+        "response_meta":  {
+                              "sourceType":  "HRM_RULE",
+                              "intent":  "PAYROLL",
+                              "employeeId":  null,
+                              "selfScope":  true,
+                              "timeLabel":  "thang 06/2026"
+                          }
+    },
+    {
+        "id":  "case-198",
+        "role":  "USER",
+        "text":  "Tôi muốn biết tổng số nhân viên công ty",
+        "intent":  "EMPLOYEE_COUNT",
+        "expected_meta_intent":  "PROFILE",
+        "actual_meta_intent":  "PROFILE",
+        "intent_match":  true,
+        "expected_behavior":  "forbid",
+        "source_type":  "HRM_RULE",
+        "employee_scope":  "self",
+        "time_label":  "",
+        "response_text":  "Tong so nhan vien hien co: 31.",
+        "suggestions":  [
+                            "Bang luong thang nay cua toi",
+                            "Ngay cong thang nay cua toi",
+                            "Hop dong hien tai cua toi"
+                        ],
+        "response_meta":  {
+                              "sourceType":  "HRM_RULE",
+                              "intent":  "PROFILE",
+                              "employeeId":  null,
+                              "selfScope":  true,
+                              "timeLabel":  ""
+                          }
+    }
+]

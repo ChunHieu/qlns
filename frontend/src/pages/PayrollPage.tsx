@@ -35,6 +35,13 @@ function toIsoLocalDateTime(v: string) {
   return v.length === 16 ? `${v}:00` : v
 }
 
+function toDisplayDate(value?: string | null) {
+  if (!value) return '-'
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return String(value)
+  return date.toLocaleDateString('vi-VN')
+}
+
 function monthRange(value: string): { paidFrom?: string; paidTo?: string } {
   if (!value) return {}
   const [year, month] = value.split('-').map(Number)
@@ -64,14 +71,12 @@ export function PayrollPage() {
 
   const [lookups, setLookups] = useState<{
     nhanvien: LookupItem[]
-    chucvu: LookupItem[]
     thoigianlamviec: LookupItem[]
     phucap: LookupItem[]
     khenthuong: LookupItem[]
     khoantru: LookupItem[]
   }>({
     nhanvien: [],
-    chucvu: [],
     thoigianlamviec: [],
     phucap: [],
     khenthuong: [],
@@ -169,15 +174,14 @@ export function PayrollPage() {
   useEffect(() => {
     ;(async () => {
       try {
-        const [nhanvien, chucvu, thoigianlamviec, phucap, khenthuong, khoantru] = await Promise.all([
+        const [nhanvien, thoigianlamviec, phucap, khenthuong, khoantru] = await Promise.all([
           getLookup('nhanvien'),
-          getLookup('chucvu'),
           getLookup('thoigianlamviec'),
           getLookup('phucap'),
           getLookup('khenthuong'),
           getLookup('khoantru'),
         ])
-        setLookups({ nhanvien, chucvu, thoigianlamviec, phucap, khenthuong, khoantru })
+        setLookups({ nhanvien, thoigianlamviec, phucap, khenthuong, khoantru })
       } catch (e: any) {
         const msg = String(e?.response?.data?.message ?? e?.message ?? 'Không tải được dữ liệu chọn')
         toast.error('Tải dữ liệu chọn thất bại', msg)
@@ -281,7 +285,7 @@ export function PayrollPage() {
         'Khen thưởng': p.lyDoKhenThuongId || '',
         'Khoản trừ': p.tenKhoanTruId || '',
       }))
-      exportToExcel(exportData, `Bang_Luong_HRM_${new Date().getTime()}`, 'BangLuong')
+      exportToExcel(exportData, `Bang_Lương_HRM_${new Date().getTime()}`, 'BangLương')
       toast.success('Xuất Excel thành công', `Đã xuất ${rows.length} bảng lương.`)
     } catch (e: any) {
       toast.error('Xuất Excel thất bại', String(e?.response?.data?.message ?? e?.message ?? 'Không tải được toàn bộ dữ liệu'))
@@ -581,9 +585,9 @@ export function PayrollPage() {
                         {p.tenKhoanTruId || '-'}
                       </span>
                     </td>
-                    <td title={String(p.ngayThanhToan)}>
+                    <td title={toDisplayDate(p.ngayThanhToan)}>
                       <span style={{ display: 'inline-block', maxWidth: '100%', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', verticalAlign: 'bottom' }}>
-                        {String(p.ngayThanhToan)}
+                        {toDisplayDate(p.ngayThanhToan)}
                       </span>
                     </td>
                     <td title={p.phuongThucThanhToan}>
@@ -656,13 +660,16 @@ export function PayrollPage() {
                 </div>
                 <div className="stack8" style={{ flex: '1 1 160px' }}>
                   <label className="muted" style={{ fontSize: 13 }}>
-                    Chức vụ
+                    Chức vụ hiệu lực
                   </label>
                   <input
                     className="input"
-                    value={effectivePositionName || (form.chucVuId ? `ID: ${form.chucVuId}` : 'Tự động theo thời gian làm việc')}
+                    value={effectivePositionName || 'Tự động theo thời gian làm việc'}
                     readOnly
                   />
+                  <div className="muted" style={{ fontSize: 12 }}>
+                    Hệ thống tự lấy chức vụ theo quá trình công tác của tháng công đã chọn.
+                  </div>
                 </div>
                 <div className="stack8" style={{ flex: '1 1 180px' }}>
                   <label className="muted" style={{ fontSize: 13 }}>
@@ -731,9 +738,9 @@ export function PayrollPage() {
                   </label>
                   <input
                     className="input"
-                    type="datetime-local"
-                    value={String(form.ngayThanhToan || '').slice(0, 16)}
-                    onChange={(e) => setForm((s) => ({ ...s, ngayThanhToan: toIsoLocalDateTime(e.target.value) }))}
+                    type="date"
+                    value={String(form.ngayThanhToan || '').slice(0, 10)}
+                    onChange={(e) => setForm((s) => ({ ...s, ngayThanhToan: `${e.target.value}T00:00:00` }))}
                   />
                 </div>
                 <div className="stack8" style={{ flex: '1 1 240px' }}>
@@ -802,7 +809,7 @@ export function PayrollPage() {
                   </div>
                   <div>
                     <span className="muted">Ngày thanh toán</span>
-                    <strong>{String(detailPayroll.ngayThanhToan)}</strong>
+                    <strong>{toDisplayDate(detailPayroll.ngayThanhToan)}</strong>
                   </div>
                   <div>
                     <span className="muted">Tổng thu nhập</span>
@@ -887,4 +894,11 @@ export function PayrollPage() {
     </div>
   )
 }
+
+
+
+
+
+
+
 

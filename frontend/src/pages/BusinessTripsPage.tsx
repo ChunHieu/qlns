@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+﻿import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import type { BusinessTrip, UpsertBusinessTrip } from '../lib/businessTripsApi'
 import {
@@ -13,21 +13,21 @@ import { useToast } from '../components/toast'
 import { Combobox } from '../components/Combobox'
 import { exportToExcel } from '../lib/excelExport'
 
-function toDatetimeLocal(value?: string | null): string {
+function toDateInput(value?: string | null): string {
   if (!value) return ''
-  return value.slice(0, 16)
+  return value.slice(0, 10)
 }
 
-function fromDatetimeLocal(value: string): string {
+function fromDateInput(value: string): string {
   if (!value) return ''
-  return value.length === 16 ? `${value}:00` : value
+  return `${value}T00:00:00`
 }
 
-function toDisplayDateTime(value?: string | null): string {
+function toDisplayDate(value?: string | null): string {
   if (!value) return '-'
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return value
-  return date.toLocaleString('vi-VN')
+  return date.toLocaleDateString('vi-VN')
 }
 
 function getTripDurationText(trip: BusinessTrip): string {
@@ -51,7 +51,7 @@ const emptyForm: UpsertBusinessTrip = {
 
 function toLocalInputValue(date: Date): string {
   const tz = date.getTimezoneOffset() * 60000
-  return new Date(date.getTime() - tz).toISOString().slice(0, 16)
+  return new Date(date.getTime() - tz).toISOString().slice(0, 10)
 }
 
 function buildDefaultTripForm(): UpsertBusinessTrip {
@@ -66,6 +66,16 @@ function buildDefaultTripForm(): UpsertBusinessTrip {
     mucDich: '',
     trangThai: false,
   }
+}
+
+function explainBusinessTripError(message: string) {
+  if (message.includes('Nhan vien chua co qua trinh cong tac hieu luc vao ngay')) {
+    return 'Lịch công tác chỉ được tạo trong khoảng thời gian nhân viên có quá trình công tác hiệu lực.'
+  }
+  if (message.includes('Nhan vien chua co qua trinh cong tac hieu luc trong thang')) {
+    return 'Nhân viên chưa có giai đoạn công tác hiệu lực trong tháng này.'
+  }
+  return message
 }
 
 export function BusinessTripsPage() {
@@ -215,8 +225,8 @@ export function BusinessTripsPage() {
   }
 
   async function onSave() {
-    const start = fromDatetimeLocal(form.ngayBatDau)
-    const end = fromDatetimeLocal(form.ngayKetThuc)
+    const start = fromDateInput(form.ngayBatDau)
+    const end = fromDateInput(form.ngayKetThuc)
     const diaDiem = String(form.diaDiem ?? '').trim()
     const mucDich = String(form.mucDich ?? '').trim()
 
@@ -273,7 +283,7 @@ export function BusinessTripsPage() {
       setOpen(false)
       await load()
     } catch (e: any) {
-      const msg = String(e?.response?.data?.message ?? e?.message ?? 'Lưu thất bại')
+      const msg = explainBusinessTripError(String(e?.response?.data?.message ?? e?.message ?? 'Lưu thất bại'))
       toast.error('Lưu thất bại', msg)
     } finally {
       setSaving(false)
@@ -445,14 +455,14 @@ export function BusinessTripsPage() {
                         </span>
                       )}
                     </td>
-                    <td title={toDatetimeLocal(b.ngayBatDau)}>
+                    <td title={toDisplayDate(b.ngayBatDau)}>
                       <span style={{ display: 'inline-block', maxWidth: '100%', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', verticalAlign: 'bottom' }}>
-                        {toDatetimeLocal(b.ngayBatDau)}
+                        {toDisplayDate(b.ngayBatDau)}
                       </span>
                     </td>
-                    <td title={toDatetimeLocal(b.ngayKetThuc)}>
+                    <td title={toDisplayDate(b.ngayKetThuc)}>
                       <span style={{ display: 'inline-block', maxWidth: '100%', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', verticalAlign: 'bottom' }}>
-                        {toDatetimeLocal(b.ngayKetThuc)}
+                        {toDisplayDate(b.ngayKetThuc)}
                       </span>
                     </td>
                     <td>{b.trangThai ? 'Đã hoàn thành' : 'Chưa hoàn thành'}</td>
@@ -528,9 +538,9 @@ export function BusinessTripsPage() {
                   </label>
                   <input
                     className="input"
-                    type="datetime-local"
-                    value={toDatetimeLocal(form.ngayBatDau)}
-                    onChange={(e) => setForm((s) => ({ ...s, ngayBatDau: fromDatetimeLocal(e.target.value) }))}
+                    type="date"
+                    value={toDateInput(form.ngayBatDau)}
+                    onChange={(e) => setForm((s) => ({ ...s, ngayBatDau: fromDateInput(e.target.value) }))}
                   />
                 </div>
                 <div className="stack8" style={{ flex: '1 1 260px' }}>
@@ -539,11 +549,15 @@ export function BusinessTripsPage() {
                   </label>
                   <input
                     className="input"
-                    type="datetime-local"
-                    value={toDatetimeLocal(form.ngayKetThuc)}
-                    onChange={(e) => setForm((s) => ({ ...s, ngayKetThuc: fromDatetimeLocal(e.target.value) }))}
+                    type="date"
+                    value={toDateInput(form.ngayKetThuc)}
+                    onChange={(e) => setForm((s) => ({ ...s, ngayKetThuc: fromDateInput(e.target.value) }))}
                   />
                 </div>
+              </div>
+
+              <div className="muted" style={{ fontSize: 12 }}>
+                Lịch công tác chỉ được tạo trong giai đoạn nhân viên có quá trình công tác hiệu lực.
               </div>
 
               <div className="stack8">
@@ -609,11 +623,11 @@ export function BusinessTripsPage() {
                 </div>
                 <div>
                   <span className="muted">Bắt đầu</span>
-                  <strong>{toDisplayDateTime(detailTrip.ngayBatDau)}</strong>
+                    <strong>{toDisplayDate(detailTrip.ngayBatDau)}</strong>
                 </div>
                 <div>
                   <span className="muted">Kết thúc</span>
-                  <strong>{toDisplayDateTime(detailTrip.ngayKetThuc)}</strong>
+                    <strong>{toDisplayDate(detailTrip.ngayKetThuc)}</strong>
                 </div>
               </div>
 
@@ -637,3 +651,4 @@ export function BusinessTripsPage() {
     </div>
   )
 }
+

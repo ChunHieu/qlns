@@ -1,8 +1,10 @@
 package com.qlns.hrmservice.payroll;
 
 import com.qlns.hrmservice.security.HrmAccess;
+import com.qlns.hrmservice.workhistory.EffectiveWorkPhaseService;
 import com.qlns.hrmservice.web.ConflictException;
 import com.qlns.hrmservice.web.NotFoundException;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -42,17 +44,20 @@ public class PayrollController {
   private final PayrollItemRepository itemRepo;
   private final JdbcTemplate jdbc;
   private final PayrollRecalculationService recalculationService;
+  private final EffectiveWorkPhaseService effectiveWorkPhaseService;
 
   public PayrollController(
       PayrollRepository repo,
       PayrollItemRepository itemRepo,
       JdbcTemplate jdbc,
-      PayrollRecalculationService recalculationService
+      PayrollRecalculationService recalculationService,
+      EffectiveWorkPhaseService effectiveWorkPhaseService
   ) {
     this.repo = repo;
     this.itemRepo = itemRepo;
     this.jdbc = jdbc;
     this.recalculationService = recalculationService;
+    this.effectiveWorkPhaseService = effectiveWorkPhaseService;
   }
 
   @GetMapping
@@ -116,7 +121,7 @@ public class PayrollController {
     if (!nhanVienId.equals(workTime.nhanVienId)) {
       throw new NotFoundException("Thoi gian lam viec khong thuoc nhan vien da chon");
     }
-    Integer chucVuId = getEffectivePositionOrThrow(nhanVienId, workTime.thang);
+    Integer chucVuId = effectiveWorkPhaseService.requireEffectivePositionId(nhanVienId, workTime.thang);
     String tenChucVu = getStringOrThrow("select TenChucVu from chucvu where ID = ?", chucVuId, "Khong tim thay chuc vu");
     EffectivePositionDto dto = new EffectivePositionDto();
     dto.chucVuId = chucVuId;
@@ -173,15 +178,21 @@ public class PayrollController {
   }
 
   private List<ResolvedPayrollItem> apply(PayrollEntity p, UpsertPayrollRequest req) {
+    WorkTimeInfo workTime = getWorkTimeOrThrow(req.thoiGianLamViecId);
+    if (!req.nhanVienId.equals(workTime.nhanVienId)) {
+      throw new ConflictException("Thoi gian lam viec khong thuoc nhan vien da chon");
+    }
+    Integer effectiveChucVuId = effectiveWorkPhaseService.requireEffectivePositionId(req.nhanVienId, workTime.thang);
+
     p.setNhanVienId(req.nhanVienId);
-    p.setChucVuId(req.chucVuId);
+    p.setChucVuId(effectiveChucVuId);
     p.setThoiGianLamViecId(req.thoiGianLamViecId);
     p.setNgayThanhToan(req.ngayThanhToan);
     p.setPhuongThucThanhToan(req.phuongThucThanhToan);
 
     Integer baseSalary = getIntOrThrow(
         "select LuongCoBan from chucvu where ID = ?",
-        req.chucVuId,
+        effectiveChucVuId,
         "Khong tim thay luong co ban cua chuc vu"
     );
     Double soNgayCongThuong = getDoubleOrThrow(
@@ -331,33 +342,13 @@ public class PayrollController {
         "select NhanVienID, Thang from thoigianlamviec where ID = ?",
         ps -> ps.setInt(1, id),
         rs -> rs.next()
-            ? new WorkTimeInfo(rs.getInt("NhanVienID"), rs.getTimestamp("Thang").toLocalDateTime())
+            ? new WorkTimeInfo(rs.getInt("NhanVienID"), rs.getDate("Thang").toLocalDate())
             : null
     );
     if (info == null) {
       throw new NotFoundException("Khong tim thay du lieu thoi gian lam viec");
     }
     return info;
-  }
-
-  private Integer getEffectivePositionOrThrow(Integer nhanVienId, LocalDateTime thang) {
-    LocalDateTime atStart = thang.withHour(0).withMinute(0).withSecond(0).withNano(0);
-    LocalDateTime atEnd = thang.withHour(23).withMinute(59).withSecond(59).withNano(0);
-    Integer id = jdbc.query(
-        "select q.ChucVuID from quatrinhcongtac q " +
-            "where q.NhanVienID = ? and q.TuNgay <= ? and (q.DenNgay is null or q.DenNgay >= ?) " +
-            "order by q.TuNgay desc limit 1",
-        ps -> {
-          ps.setInt(1, nhanVienId);
-          ps.setObject(2, atEnd);
-          ps.setObject(3, atStart);
-        },
-        rs -> rs.next() ? rs.getInt(1) : null
-    );
-    if (id == null) {
-      throw new NotFoundException("Khong tim thay chuc vu hieu luc theo thoi gian cong tac");
-    }
-    return id;
   }
 
   private String getStringOrThrow(String sql, Integer id, String notFoundMessage) {
@@ -474,9 +465,9 @@ public class PayrollController {
 
   private static class WorkTimeInfo {
     final Integer nhanVienId;
-    final LocalDateTime thang;
+    final LocalDate thang;
 
-    WorkTimeInfo(Integer nhanVienId, LocalDateTime thang) {
+    WorkTimeInfo(Integer nhanVienId, LocalDate thang) {
       this.nhanVienId = nhanVienId;
       this.thang = thang;
     }
@@ -565,7 +556,6 @@ public class PayrollController {
     @NotNull
     public Integer nhanVienId;
 
-    @NotNull
     public Integer chucVuId;
 
     @NotNull

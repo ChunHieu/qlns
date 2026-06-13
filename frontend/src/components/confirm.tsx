@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useMemo, useState } from 'react'
+﻿import { createContext, useCallback, useContext, useMemo, useState } from 'react'
 
 type ConfirmOptions = {
   title: string
@@ -71,3 +71,4 @@ export function useConfirm() {
   }
   return confirm
 }
+

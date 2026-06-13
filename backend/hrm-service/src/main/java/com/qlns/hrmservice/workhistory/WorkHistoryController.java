@@ -118,6 +118,7 @@ public class WorkHistoryController {
   private void apply(WorkHistoryEntity w, UpsertWorkHistoryRequest req) {
     validate(req, w.getId());
     w.setNhanVienId(req.nhanVienId);
+    w.setHopDongId(req.hopDongId);
     w.setTuNgay(req.tuNgay);
     w.setDenNgay(req.denNgay);
     w.setChucVuId(req.chucVuId);
@@ -164,8 +165,9 @@ public class WorkHistoryController {
       );
     }
     boolean covered = contractRepo
-        .existsByNhanVienIdAndNgayVaoLamLessThanEqualAndNgayKetThucGreaterThanEqual(
+        .existsByNhanVienIdAndTrangThaiAndNgayKyLessThanEqualAndNgayKetThucGreaterThanEqual(
             req.nhanVienId,
+            "SIGNED",
             req.tuNgay,
             req.denNgay
         );
@@ -195,6 +197,8 @@ public class WorkHistoryController {
     @NotNull
     public Integer nhanVienId;
 
+    public Integer hopDongId;
+
     @NotNull
     public LocalDateTime tuNgay;
 
@@ -218,6 +222,7 @@ public class WorkHistoryController {
   public static class WorkHistoryDto {
     public Integer id;
     public Integer nhanVienId;
+    public Integer hopDongId;
     public LocalDateTime tuNgay;
     public LocalDateTime denNgay;
     public Integer chucVuId;
@@ -229,6 +234,7 @@ public class WorkHistoryController {
       WorkHistoryDto dto = new WorkHistoryDto();
       dto.id = w.getId();
       dto.nhanVienId = w.getNhanVienId();
+      dto.hopDongId = w.getHopDongId();
       dto.tuNgay = w.getTuNgay();
       dto.denNgay = w.getDenNgay();
       dto.chucVuId = w.getChucVuId();

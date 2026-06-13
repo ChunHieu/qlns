@@ -1,4 +1,4 @@
-const MESSAGE_MAP: Record<string, string> = {
+﻿const MESSAGE_MAP: Record<string, string> = {
   'Khong tai duoc danh sach': 'Không tải được danh sách',
   'Khong tai duoc danh sach nhan vien': 'Không tải được danh sách nhân viên',
   'Khong tim thay nhan vien': 'Không tìm thấy nhân viên',
@@ -83,3 +83,4 @@ export function normalizeMessage(message: unknown, fallback = 'Có lỗi xảy r
   }
   return text
 }
+
